@@ -62,7 +62,7 @@ public sealed class LyricsChineseConversionTests
     {
         var lyrics = LrcParser.Parse("[00:01.00]音乐与爱\n[00:02.50]音樂與愛\n");
         Assert.IsNotNull(lyrics.Lines);
-        Assert.AreEqual(2, lyrics.Lines.Count);
+        Assert.HasCount(2, lyrics.Lines);
         Assert.AreEqual(1000, lyrics.Lines[0].StartTime);
         Assert.AreEqual("音乐与爱", lyrics.Lines[0].Text);
         Assert.AreEqual(2500, lyrics.Lines[1].StartTime);

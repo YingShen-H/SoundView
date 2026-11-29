@@ -54,7 +54,7 @@ public sealed class ApplicationVolumeService
         {
             var target = Math.Clamp(volumePercent, 0, 100) / 100f;
             var changed = false;
-            ForEachSession((candidate, _, _, _, _, volume) =>
+            ForEachSession((_, candidate, _, _, _, _, volume) =>
             {
                 if (!string.Equals(
                         candidate,
@@ -78,13 +78,45 @@ public sealed class ApplicationVolumeService
         }
     }
 
+    public uint? GetCurrentMediaProcessId(string? sourceId, string? sourceName)
+    {
+        if (string.IsNullOrWhiteSpace(sourceId) && string.IsNullOrWhiteSpace(sourceName))
+        {
+            return null;
+        }
+
+        lock (_syncRoot)
+        {
+            var candidates = new List<AudioSessionProcessCandidate>();
+            ForEachSession((processId, processName, displayName, state, _, _, _) =>
+                candidates.Add(new AudioSessionProcessCandidate(
+                    processId,
+                    processName,
+                    displayName,
+                    state == AudioSessionState.Active)));
+
+            var sourceKey = GetSourceKey(sourceId, sourceName);
+            var preferredProcessName = sourceKey is not null &&
+                _sourceProcessNames.TryGetValue(sourceKey, out var rememberedProcess)
+                ? rememberedProcess
+                : null;
+
+            return AudioSessionProcessResolver.Resolve(
+                candidates,
+                sourceId,
+                sourceName,
+                _localizer.Get("Main.Media.UnknownSource"),
+                preferredProcessName);
+        }
+    }
+
     private ApplicationVolumeSnapshot? GetCurrentMediaVolumeCore(
         string? sourceId,
         string? sourceName)
     {
         var applications = new Dictionary<string, ApplicationVolumeAggregate>(
             StringComparer.OrdinalIgnoreCase);
-        ForEachSession((processName, displayName, state, level, muted, _) =>
+        ForEachSession((_, processName, displayName, state, level, muted, _) =>
         {
             if (!applications.TryGetValue(processName, out var application))
             {
@@ -240,7 +272,7 @@ public sealed class ApplicationVolumeService
     }
 
     private void ForEachSession(
-        Action<string, string?, AudioSessionState, float, bool, ISimpleAudioVolume> visitor)
+        Action<uint, string, string?, AudioSessionState, float, bool, ISimpleAudioVolume> visitor)
     {
         // SoundView can route an application away from the system default endpoint.
         // Enumerate every active render endpoint so the media volume control reads and
@@ -295,7 +327,7 @@ public sealed class ApplicationVolumeService
 
     private static void ForEachSessionOnDevice(
         IMMDevice device,
-        Action<string, string?, AudioSessionState, float, bool, ISimpleAudioVolume> visitor)
+        Action<uint, string, string?, AudioSessionState, float, bool, ISimpleAudioVolume> visitor)
     {
         object? managerObject = null;
         IAudioSessionEnumerator? sessionEnumerator = null;
@@ -339,7 +371,7 @@ public sealed class ApplicationVolumeService
                     var simpleVolume = (ISimpleAudioVolume)control;
                     Marshal.ThrowExceptionForHR(simpleVolume.GetMasterVolume(out var level));
                     Marshal.ThrowExceptionForHR(simpleVolume.GetMute(out var muted));
-                    visitor(processName, displayName, state, level, muted, simpleVolume);
+                    visitor(processId, processName, displayName, state, level, muted, simpleVolume);
                 }
                 catch (COMException)
                 {

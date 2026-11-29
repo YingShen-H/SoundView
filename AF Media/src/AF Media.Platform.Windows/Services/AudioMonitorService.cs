@@ -6,8 +6,8 @@ using AFMedia.Components.BuiltIn.Audio;
 namespace AFMedia.Services;
 
 /// <summary>
-/// 通过 WASAPI 回环采集默认输出，并以复用缓冲区计算 FFT 频谱。
-/// Captures the default render loopback and computes FFT bands with reused buffers.
+/// 通过 Windows 进程级 WASAPI 回环采集指定媒体来源，并以复用缓冲区计算 FFT 频谱。
+/// Captures the selected media source with Windows process loopback and computes FFT bands with reused buffers.
 /// </summary>
 public sealed class AudioMonitorService : IDisposable
 {
@@ -21,14 +21,22 @@ public sealed class AudioMonitorService : IDisposable
     private const int ThirdCaptureRetryMilliseconds = 1_000;
     private const int MaximumCaptureRetryMilliseconds = 3_000;
     private const int NoPacketTimeoutMilliseconds = 180;
-    private const int DefaultEndpointCheckIntervalMilliseconds = 1_000;
+    private const int PropVariantBlobType = 0x0041;
+    private const string ProcessLoopbackDevicePath = "VAD\\Process_Loopback";
+    private const int ProcessLoopbackActivationType = 1;
+    private const int IncludeTargetProcessTree = 0;
     // audioclient.h / mmreg.h：WASAPI 回环、静音包和 WAVE 格式常量。
     // audioclient.h / mmreg.h: WASAPI loopback, silent-buffer, and WAVE constants.
     private const uint AudioClientStreamFlagsLoopback = 0x00020000;
+    private const uint AudioClientStreamFlagsAutoConvertPcm = 0x80000000;
     private const uint AudioCaptureBufferFlagsSilent = 0x00000002;
     private const ushort WaveFormatPcm = 0x0001;
     private const ushort WaveFormatIeeeFloat = 0x0003;
     private const ushort WaveFormatExtensibleTag = 0xFFFE;
+    private const ushort ProcessLoopbackChannels = 2;
+    private const uint ProcessLoopbackSampleRate = 44_100;
+    private const ushort ProcessLoopbackBitsPerSample = 16;
+    private readonly MtaCaptureWorker _captureWorker = new("AF Media Audio Capture");
 
     private static readonly Guid AudioClientId =
         new("1CB9AD4C-DBFA-4C32-B178-C2F568A703B2");
@@ -44,12 +52,14 @@ public sealed class AudioMonitorService : IDisposable
     private readonly double[] _fftWindow = CreateFftWindow();
     private readonly int[] _bandBinEdges = new int[BandCount + 1];
     private byte[] _packetBuffer = new byte[InitialPacketBufferSize];
-    // 这些 COM 对象跨采样复用；切换设备或 Dispose 时必须按依赖逆序释放。
+    // 这些 COM 对象跨采样复用；切换媒体进程或 Dispose 时必须按依赖逆序释放。
     // These COM objects span samples and must be released in reverse dependency order.
-    private IMMDeviceEnumerator? _deviceEnumerator;
-    private IMMDevice? _device;
     private IAudioClient? _audioClient;
     private IAudioCaptureClient? _captureClient;
+    private Task<IAudioClient>? _processLoopbackActivationTask;
+    private uint? _targetProcessId;
+    private uint? _activationProcessId;
+    private uint? _captureProcessId;
     private int _sampleWriteIndex;
     private int _sampleCount;
     private int _sampleRate;
@@ -61,9 +71,39 @@ public sealed class AudioMonitorService : IDisposable
     private long _nextCaptureAttemptTick;
     private int _captureFailureCount;
     private string? _lastCaptureFailure;
-    private string? _captureDeviceId;
-    private long _nextDefaultEndpointCheckTick;
     private bool _disposed;
+    private int _disposeStarted;
+
+    public void SetTargetProcessId(uint? processId)
+    {
+        if (processId == 0)
+        {
+            processId = null;
+        }
+
+        if (Volatile.Read(ref _disposeStarted) != 0)
+        {
+            return;
+        }
+
+        _captureWorker.Invoke(() =>
+        {
+            if (_disposed || _targetProcessId == processId)
+            {
+                return;
+            }
+
+            _targetProcessId = processId;
+            ReleaseCapture();
+            ReleasePendingActivation();
+            _captureFailureCount = 0;
+            _nextCaptureAttemptTick = 0;
+            _lastCaptureFailure = null;
+            DiagnosticsLogService.Write(
+                "audio-spectrum-source",
+                details: processId is null ? "ProcessId=none" : $"ProcessId={processId}");
+        });
+    }
 
     public bool GetSpectrum(float[] bands)
     {
@@ -72,7 +112,18 @@ public sealed class AudioMonitorService : IDisposable
             throw new ArgumentException($"At least {BandCount} bands are required.", nameof(bands));
         }
 
-        if (_disposed || !EnsureCapture())
+        if (Volatile.Read(ref _disposeStarted) != 0)
+        {
+            Array.Clear(bands, 0, BandCount);
+            return false;
+        }
+
+        return _captureWorker.Invoke(() => GetSpectrumOnWorker(bands));
+    }
+
+    private bool GetSpectrumOnWorker(float[] bands)
+    {
+        if (_disposed || _targetProcessId is null || !EnsureCapture())
         {
             Array.Clear(bands, 0, BandCount);
             return false;
@@ -83,13 +134,9 @@ public sealed class AudioMonitorService : IDisposable
             DrainCapturePackets();
             if (Environment.TickCount64 - _lastPacketTick > NoPacketTimeoutMilliseconds)
             {
-                // WASAPI can leave a capture client alive after the render endpoint
-                // or audio engine has stopped delivering packets. Keep the service
-                // self-healing instead of returning silence forever.
-                ReportCaptureFailure("capture-timeout");
-                ReleaseCaptureAndScheduleRetry();
-                Array.Clear(bands, 0, BandCount);
-                return false;
+                // Process loopback may stop sending packets while the selected player
+                // is paused or silent. Drop stale samples without restarting capture.
+                ClearSampleBuffer();
             }
 
             if (_sampleCount < FftSize)
@@ -103,7 +150,7 @@ public sealed class AudioMonitorService : IDisposable
         }
         catch (Exception exception)
         {
-            ReportCaptureFailure("capture-packets", exception: exception);
+            ReportCaptureFailure("capture-packets", exception.HResult, exception);
             ReleaseCaptureAndScheduleRetry();
             Array.Clear(bands, 0, BandCount);
             return false;
@@ -112,148 +159,305 @@ public sealed class AudioMonitorService : IDisposable
 
     public void ResetAfterEnvironmentChange()
     {
-        if (_disposed)
+        if (Volatile.Read(ref _disposeStarted) != 0)
         {
             return;
         }
 
-        ReleaseCapture();
-        ReleaseComObject(ref _deviceEnumerator);
-        _captureFailureCount = 0;
-        _nextCaptureAttemptTick = 0;
+        _captureWorker.Invoke(() =>
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            ReleaseCapture();
+            _captureFailureCount = 0;
+            _nextCaptureAttemptTick = 0;
+        });
     }
 
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposeStarted, 1) != 0)
         {
             return;
         }
 
-        // Stop 必须先于 COM 释放，否则音频引擎仍可能访问 capture client。
-        // Stop before releasing COM so the audio engine no longer uses the capture client.
-        _disposed = true;
-        ReleaseCapture();
-        ReleaseComObject(ref _deviceEnumerator);
+        try
+        {
+            _captureWorker.Invoke(() =>
+            {
+                // Stop must precede COM release while the audio engine may still be active.
+                _disposed = true;
+                ReleaseCapture();
+                ReleasePendingActivation();
+            });
+        }
+        finally
+        {
+            _captureWorker.Dispose();
+        }
+
         GC.SuppressFinalize(this);
     }
 
     private bool EnsureCapture()
     {
-        if (_captureClient is not null)
+        var targetProcessId = _targetProcessId;
+        if (targetProcessId is null)
         {
-            if (Environment.TickCount64 >= _nextDefaultEndpointCheckTick &&
-                !IsCurrentDefaultEndpoint())
-            {
-                ReportCaptureFailure("default-endpoint-changed");
-                ReleaseCaptureAndScheduleRetry();
-                return false;
-            }
+            ReleaseCapture();
+            return false;
+        }
 
+        if (_captureClient is not null && _captureProcessId == targetProcessId)
+        {
             return true;
         }
 
-        if (Environment.TickCount64 < _nextCaptureAttemptTick)
+        if (_captureClient is not null)
+        {
+            ReleaseCapture();
+        }
+
+        if (_processLoopbackActivationTask is null)
+        {
+            if (Environment.TickCount64 < _nextCaptureAttemptTick)
+            {
+                return false;
+            }
+
+            _activationProcessId = targetProcessId;
+            _processLoopbackActivationTask = ActivateProcessLoopbackAsync(targetProcessId.Value);
+            return false;
+        }
+
+        if (!_processLoopbackActivationTask.IsCompleted)
         {
             return false;
         }
 
-        nint mixFormatPointer = nint.Zero;
+        var activationTask = _processLoopbackActivationTask;
+        _processLoopbackActivationTask = null;
+        IAudioClient? activatedClient = null;
         try
         {
-            _deviceEnumerator ??= (IMMDeviceEnumerator)Activator.CreateInstance(
-                Type.GetTypeFromCLSID(
-                    new Guid("BCDE0395-E52F-467C-8E3D-C4579291692E"),
-                    throwOnError: true)!)!;
-
-            var result = _deviceEnumerator.GetDefaultAudioEndpoint(
-                    EDataFlow.Render,
-                    ERole.Multimedia,
-                    out _device);
-            if (result < 0 || _device is null)
+            activatedClient = activationTask.GetAwaiter().GetResult();
+            if (_disposed || _activationProcessId != _targetProcessId)
             {
-                ReportCaptureFailure("default-endpoint", result);
+                ReleaseComObject(ref activatedClient);
+                return false;
+            }
+
+            _audioClient = activatedClient;
+            activatedClient = null;
+            if (!InitializeProcessLoopbackCapture())
+            {
                 return FailCaptureInitialization();
             }
 
-            if (_device.GetId(out var captureDeviceId) >= 0)
-            {
-                _captureDeviceId = captureDeviceId;
-            }
+            _captureProcessId = targetProcessId;
+            _captureFailureCount = 0;
+            _nextCaptureAttemptTick = 0;
+            _lastCaptureFailure = null;
+            return true;
+        }
+        catch (Exception exception)
+        {
+            ReportCaptureFailure("activate-process-loopback", exception: exception);
+            return FailCaptureInitialization();
+        }
+        finally
+        {
+            ReleaseComObject(ref activatedClient);
+        }
+    }
 
-            var audioClientId = AudioClientId;
-            result = _device.Activate(
-                    ref audioClientId,
-                    ClsCtx.All,
-                    nint.Zero,
-                    out var clientObject);
-            if (result < 0 || clientObject is not IAudioClient audioClient)
+    private bool InitializeProcessLoopbackCapture()
+    {
+        nint formatPointer = nint.Zero;
+        try
+        {
+            formatPointer = Marshal.AllocCoTaskMem(Marshal.SizeOf<WaveFormatEx>());
+            Marshal.StructureToPtr(CreateProcessLoopbackWaveFormat(), formatPointer, false);
+            if (!ReadMixFormat(formatPointer))
             {
-                ReportCaptureFailure("activate-audio-client", result);
-                return FailCaptureInitialization();
-            }
-
-            _audioClient = audioClient;
-            result = _audioClient.GetMixFormat(out mixFormatPointer);
-            if (result < 0 ||
-                mixFormatPointer == nint.Zero ||
-                !ReadMixFormat(mixFormatPointer))
-            {
-                ReportCaptureFailure("mix-format", result);
-                return FailCaptureInitialization();
+                ReportCaptureFailure("process-loopback-format");
+                return false;
             }
 
             var sessionId = Guid.Empty;
-            result = _audioClient.Initialize(
-                    AudioClientShareMode.Shared,
-                    AudioClientStreamFlagsLoopback,
-                    1_000_000,
-                    0,
-                    mixFormatPointer,
-                    ref sessionId);
+            var result = _audioClient!.Initialize(
+                AudioClientShareMode.Shared,
+                AudioClientStreamFlagsLoopback | AudioClientStreamFlagsAutoConvertPcm,
+                1_000_000,
+                0,
+                formatPointer,
+                ref sessionId);
             if (result < 0)
             {
-                ReportCaptureFailure("initialize-loopback", result);
-                return FailCaptureInitialization();
+                ReportCaptureFailure("initialize-process-loopback", result);
+                return false;
             }
 
             var captureClientId = AudioCaptureClientId;
             result = _audioClient.GetService(ref captureClientId, out var captureObject);
             if (result < 0 || captureObject is not IAudioCaptureClient captureClient)
             {
-                ReportCaptureFailure("capture-client", result);
-                return FailCaptureInitialization();
+                ReportCaptureFailure("process-loopback-capture-client", result);
+                return false;
             }
 
             _captureClient = captureClient;
             result = _audioClient.Start();
             if (result < 0)
             {
-                ReportCaptureFailure("start-loopback", result);
-                return FailCaptureInitialization();
+                ReportCaptureFailure("start-process-loopback", result);
+                return false;
             }
 
-            _sampleWriteIndex = 0;
-            _sampleCount = 0;
+            ClearSampleBuffer();
             _lastPacketTick = Environment.TickCount64;
-            _captureFailureCount = 0;
-            _nextCaptureAttemptTick = 0;
-            _nextDefaultEndpointCheckTick =
-                Environment.TickCount64 + DefaultEndpointCheckIntervalMilliseconds;
-            _lastCaptureFailure = null;
             return true;
-        }
-        catch (Exception exception)
-        {
-            ReportCaptureFailure("initialize-exception", exception: exception);
-            return FailCaptureInitialization();
         }
         finally
         {
-            if (mixFormatPointer != nint.Zero)
+            if (formatPointer != nint.Zero)
             {
-                Marshal.FreeCoTaskMem(mixFormatPointer);
+                Marshal.FreeCoTaskMem(formatPointer);
             }
+        }
+    }
+
+    private static WaveFormatEx CreateProcessLoopbackWaveFormat()
+    {
+        var blockAlign = checked((ushort)(ProcessLoopbackChannels * ProcessLoopbackBitsPerSample / 8));
+        return new WaveFormatEx
+        {
+            FormatTag = WaveFormatPcm,
+            Channels = ProcessLoopbackChannels,
+            SamplesPerSecond = ProcessLoopbackSampleRate,
+            AverageBytesPerSecond = checked(ProcessLoopbackSampleRate * blockAlign),
+            BlockAlign = blockAlign,
+            BitsPerSample = ProcessLoopbackBitsPerSample,
+            ExtraSize = 0
+        };
+    }
+
+    private void ReleasePendingActivation()
+    {
+        var pendingActivation = _processLoopbackActivationTask;
+        _processLoopbackActivationTask = null;
+        _activationProcessId = null;
+        if (pendingActivation is null)
+        {
+            return;
+        }
+
+        _ = pendingActivation.ContinueWith(
+            task =>
+            {
+                if (task.Status == TaskStatus.RanToCompletion)
+                {
+                    var audioClient = task.Result;
+                    try
+                    {
+                        ReleaseComObject(ref audioClient);
+                    }
+                    catch (Exception exception)
+                    {
+                        DiagnosticsLogService.Write("audio-spectrum-activation-release", exception);
+                    }
+                }
+                else if (task.IsFaulted)
+                {
+                    _ = task.Exception;
+                }
+            },
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+    }
+
+    private static async Task<IAudioClient> ActivateProcessLoopbackAsync(uint processId)
+    {
+        var parameters = new AudioClientActivationParameters
+        {
+            ActivationType = ProcessLoopbackActivationType,
+            ProcessLoopback = new AudioClientProcessLoopbackParameters
+            {
+                TargetProcessId = processId,
+                ProcessLoopbackMode = IncludeTargetProcessTree
+            }
+        };
+        var parameterSize = Marshal.SizeOf<AudioClientActivationParameters>();
+        var parameterPointer = Marshal.AllocCoTaskMem(parameterSize);
+        var activationPointer = Marshal.AllocCoTaskMem(Marshal.SizeOf<PropVariantBlobHeader>());
+        var handler = new ProcessLoopbackActivationHandler();
+        nint handlerUnknown = nint.Zero;
+        nint handlerInterface = nint.Zero;
+        nint operation = nint.Zero;
+        try
+        {
+            Marshal.StructureToPtr(parameters, parameterPointer, false);
+            Marshal.StructureToPtr(
+                new PropVariantBlobHeader
+                {
+                    VariantType = PropVariantBlobType,
+                    BlobSize = checked((uint)parameterSize),
+                    BlobData = parameterPointer
+                },
+                activationPointer,
+                false);
+
+            // Hand native code the exact callback IID pointer. This avoids relying on
+            // implicit CCW interface selection for a callback that exposes multiple IIDs.
+            handlerUnknown = Marshal.GetIUnknownForObject(handler);
+            var handlerInterfaceId = typeof(IActivateAudioInterfaceCompletionHandler).GUID;
+            var queryResult = Marshal.QueryInterface(
+                handlerUnknown,
+                in handlerInterfaceId,
+                out handlerInterface);
+            if (queryResult < 0)
+            {
+                Marshal.ThrowExceptionForHR(queryResult);
+            }
+
+            var audioClientId = AudioClientId;
+            var result = ActivateAudioInterfaceAsyncNative(
+                ProcessLoopbackDevicePath,
+                ref audioClientId,
+                activationPointer,
+                handlerInterface,
+                out operation);
+            if (result < 0)
+            {
+                Marshal.ThrowExceptionForHR(result);
+            }
+
+            return (IAudioClient)await handler.ActivatedClientTask.ConfigureAwait(false);
+        }
+        finally
+        {
+            if (operation != nint.Zero)
+            {
+                Marshal.Release(operation);
+            }
+
+            if (handlerInterface != nint.Zero)
+            {
+                Marshal.Release(handlerInterface);
+            }
+
+            if (handlerUnknown != nint.Zero)
+            {
+                Marshal.Release(handlerUnknown);
+            }
+
+            Marshal.FreeCoTaskMem(activationPointer);
+            Marshal.FreeCoTaskMem(parameterPointer);
+            GC.KeepAlive(handler);
         }
     }
 
@@ -287,44 +491,6 @@ public sealed class AudioMonitorService : IDisposable
             _ => MaximumCaptureRetryMilliseconds
         };
         _nextCaptureAttemptTick = Environment.TickCount64 + retryMilliseconds;
-    }
-
-    private bool IsCurrentDefaultEndpoint()
-    {
-        if (_deviceEnumerator is null || string.IsNullOrWhiteSpace(_captureDeviceId))
-        {
-            return true;
-        }
-
-        IMMDevice? currentDevice = null;
-        try
-        {
-            var result = _deviceEnumerator.GetDefaultAudioEndpoint(
-                EDataFlow.Render,
-                ERole.Multimedia,
-                out currentDevice);
-            if (result < 0 || currentDevice is null ||
-                currentDevice.GetId(out var currentDeviceId) < 0)
-            {
-                return false;
-            }
-
-            _nextDefaultEndpointCheckTick =
-                Environment.TickCount64 + DefaultEndpointCheckIntervalMilliseconds;
-            return string.Equals(
-                _captureDeviceId,
-                currentDeviceId,
-                StringComparison.OrdinalIgnoreCase);
-        }
-        catch (Exception exception)
-        {
-            ReportCaptureFailure("default-endpoint-check", exception: exception);
-            return false;
-        }
-        finally
-        {
-            ReleaseComObject(ref currentDevice);
-        }
     }
 
     private bool ReadMixFormat(nint formatPointer)
@@ -383,16 +549,28 @@ public sealed class AudioMonitorService : IDisposable
 
     private void DrainCapturePackets()
     {
-        while (_captureClient!.GetNextPacketSize(out var frameCount) >= 0 && frameCount > 0)
+        while (true)
         {
-            if (_captureClient.GetBuffer(
-                    out var data,
-                    out frameCount,
-                    out var flags,
-                    out _,
-                    out _) < 0)
+            var result = _captureClient!.GetNextPacketSize(out var frameCount);
+            if (result < 0)
             {
-                throw new InvalidOperationException("WASAPI capture buffer unavailable.");
+                Marshal.ThrowExceptionForHR(result);
+            }
+
+            if (frameCount == 0)
+            {
+                return;
+            }
+
+            var bufferResult = _captureClient.GetBuffer(
+                out var data,
+                out frameCount,
+                out var flags,
+                out _,
+                out _);
+            if (bufferResult < 0)
+            {
+                Marshal.ThrowExceptionForHR(bufferResult);
             }
 
             try
@@ -424,6 +602,13 @@ public sealed class AudioMonitorService : IDisposable
                 _captureClient.ReleaseBuffer(frameCount);
             }
         }
+    }
+
+    private void ClearSampleBuffer()
+    {
+        Array.Clear(_sampleRing);
+        _sampleWriteIndex = 0;
+        _sampleCount = 0;
     }
 
     private void DecodeFrames(int frameCount)
@@ -572,11 +757,8 @@ public sealed class AudioMonitorService : IDisposable
 
         ReleaseComObject(ref _captureClient);
         ReleaseComObject(ref _audioClient);
-        ReleaseComObject(ref _device);
-        _sampleWriteIndex = 0;
-        _sampleCount = 0;
-        _captureDeviceId = null;
-        _nextDefaultEndpointCheckTick = 0;
+        _captureProcessId = null;
+        ClearSampleBuffer();
     }
 
     private static double[] CreateFftWindow()
@@ -601,33 +783,10 @@ public sealed class AudioMonitorService : IDisposable
         value = null;
     }
 
-    private enum EDataFlow
-    {
-        Render,
-        Capture,
-        All
-    }
-
-    private enum ERole
-    {
-        Console,
-        Multimedia,
-        Communications
-    }
-
     private enum AudioClientShareMode
     {
         Shared,
         Exclusive
-    }
-
-    [Flags]
-    private enum ClsCtx
-    {
-        InprocServer = 0x1,
-        InprocHandler = 0x2,
-        LocalServer = 0x4,
-        All = InprocServer | InprocHandler | LocalServer
     }
 
     [StructLayout(LayoutKind.Sequential, Pack = 2)]
@@ -651,45 +810,7 @@ public sealed class AudioMonitorService : IDisposable
         internal Guid SubFormat;
     }
 
-    // COM 声明来自 Windows Core Audio SDK；顺序和封送类型必须与 ABI 一致。
-    // COM declarations mirror the Core Audio SDK; method order and marshaling are ABI-sensitive.
-    // PreserveSig keeps the native HRESULT available to the retry and diagnostics paths.
-    [ComImport]
-    [Guid("A95664D2-9614-4F35-A746-DE8DB63617E6")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IMMDeviceEnumerator
-    {
-        [PreserveSig]
-        int EnumAudioEndpoints(EDataFlow dataFlow, int stateMask, out nint devices);
-        [PreserveSig]
-        int GetDefaultAudioEndpoint(EDataFlow dataFlow, ERole role, out IMMDevice device);
-        [PreserveSig]
-        int GetDevice([MarshalAs(UnmanagedType.LPWStr)] string id, out IMMDevice device);
-        [PreserveSig]
-        int RegisterEndpointNotificationCallback(nint client);
-        [PreserveSig]
-        int UnregisterEndpointNotificationCallback(nint client);
-    }
-
-    [ComImport]
-    [Guid("D666063F-1587-4E43-81F1-B948E807363F")]
-    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-    private interface IMMDevice
-    {
-        [PreserveSig]
-        int Activate(
-            ref Guid interfaceId,
-            ClsCtx classContext,
-            nint activationParameters,
-            [MarshalAs(UnmanagedType.IUnknown)] out object interfacePointer);
-        [PreserveSig]
-        int OpenPropertyStore(int accessMode, out nint properties);
-        [PreserveSig]
-        int GetId([MarshalAs(UnmanagedType.LPWStr)] out string id);
-        [PreserveSig]
-        int GetState(out int state);
-    }
-
+    // COM declarations mirror the Windows Core Audio SDK; ABI order and marshaling are significant.
     [ComImport]
     [Guid("1CB9AD4C-DBFA-4C32-B178-C2F568A703B2")]
     [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -745,5 +866,111 @@ public sealed class AudioMonitorService : IDisposable
         int ReleaseBuffer(uint frameCount);
         [PreserveSig]
         int GetNextPacketSize(out uint frameCount);
+    }
+
+    [DllImport("Mmdevapi.dll", EntryPoint = "ActivateAudioInterfaceAsync", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    [PreserveSig]
+    private static extern int ActivateAudioInterfaceAsyncNative(
+        [MarshalAs(UnmanagedType.LPWStr)] string deviceInterfacePath,
+        ref Guid interfaceId,
+        nint activationParameters,
+        nint completionHandler,
+        out nint activationOperation);
+
+    [ComVisible(true)]
+    [Guid("41D949AB-9862-444A-80F6-C261334DA5EB")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    public interface IActivateAudioInterfaceCompletionHandler
+    {
+        [PreserveSig]
+        int ActivateCompleted(IActivateAudioInterfaceAsyncOperation activateOperation);
+    }
+
+    [ComImport]
+    [Guid("72A22D78-CDE4-431D-B8CC-843A71199B6D")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    public interface IActivateAudioInterfaceAsyncOperation
+    {
+        [PreserveSig]
+        int GetActivateResult(
+            out int activationResult,
+            [MarshalAs(UnmanagedType.IUnknown)] out object? activatedInterface);
+    }
+
+    [ComVisible(true)]
+    [Guid("94EA2B94-E9CC-49E0-C0FF-EE64CA8F5B90")]
+    [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    public interface IAgileObject
+    {
+    }
+
+    [ComVisible(true)]
+    [ClassInterface(ClassInterfaceType.None)]
+    public sealed class ProcessLoopbackActivationHandler :
+        IActivateAudioInterfaceCompletionHandler,
+        IAgileObject
+    {
+        private readonly TaskCompletionSource<object> _activatedClient = new(
+            TaskCreationOptions.RunContinuationsAsynchronously);
+
+        internal Task<object> ActivatedClientTask => _activatedClient.Task;
+
+        public int ActivateCompleted(IActivateAudioInterfaceAsyncOperation activateOperation)
+        {
+            object? activatedObject = null;
+            try
+            {
+                var result = activateOperation.GetActivateResult(
+                    out var activationResult,
+                    out activatedObject);
+                Marshal.ThrowExceptionForHR(result);
+                Marshal.ThrowExceptionForHR(activationResult);
+                if (activatedObject is not IAudioClient audioClient)
+                {
+                    throw new InvalidCastException("Process loopback did not return an audio client.");
+                }
+
+                activatedObject = null;
+                _activatedClient.TrySetResult(audioClient);
+            }
+            catch (Exception exception)
+            {
+                _activatedClient.TrySetException(exception);
+            }
+            finally
+            {
+                if (activatedObject is not null && Marshal.IsComObject(activatedObject))
+                {
+                    Marshal.ReleaseComObject(activatedObject);
+                }
+            }
+
+            return 0;
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct AudioClientActivationParameters
+    {
+        internal int ActivationType;
+        internal AudioClientProcessLoopbackParameters ProcessLoopback;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct AudioClientProcessLoopbackParameters
+    {
+        internal uint TargetProcessId;
+        internal int ProcessLoopbackMode;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct PropVariantBlobHeader
+    {
+        internal ushort VariantType;
+        internal ushort Reserved1;
+        internal ushort Reserved2;
+        internal ushort Reserved3;
+        internal uint BlobSize;
+        internal nint BlobData;
     }
 }

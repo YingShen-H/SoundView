@@ -26,6 +26,8 @@ public partial class MainWindow
 {
     private const int VolumeWheelStepPercent = 2;
     private const int AudioMonitorIntervalMilliseconds = 50;
+    private const int SpectrumSourceRetryMilliseconds = 1_500;
+    private const int SpectrumProcessHealthCheckMilliseconds = 1_000;
 
     private readonly AudioDeviceService _audioDeviceService = new(WpfStringLocalizer.Instance);
     private readonly ApplicationVolumeService _applicationVolumeService = new(WpfStringLocalizer.Instance);
@@ -55,6 +57,12 @@ public partial class MainWindow
     // Increment on source changes so stale process-matching results are ignored.
     private int _volumeRefreshVersion;
     private string? _lastVolumeSourceId;
+    private string? _spectrumSourceId;
+    private string? _spectrumSourceName;
+    private int _spectrumSourceRequestVersion;
+    private uint? _spectrumTargetProcessId;
+    private long _nextSpectrumSourceResolutionTick;
+    private Task? _spectrumSourceResolutionTask;
     private bool _isUpdatingVolumeSlider;
     private bool _isDraggingVolumeSlider;
     private bool _isApplyingVolume;
@@ -121,7 +129,12 @@ public partial class MainWindow
             details: $"Enabled={_metricSettings.AudioMonitorEnabled};Expanded={_isExpanded};Vertical={_isVerticalLayout}");
         if (_metricSettings.AudioMonitorEnabled)
         {
+            var monitorServiceRecreated = _audioMonitorService is null;
             _audioMonitorService ??= new AudioMonitorService();
+            UpdateSpectrumCaptureSource(
+                _mediaSessionService.SelectedSourceId,
+                _mediaSessionService.SelectedSourceName,
+                monitorServiceRecreated);
             // A new layout/environment session should emit fresh diagnostics and
             // must not inherit the previous capture session's one-shot state.
             _audioMonitorReadyLogged = false;
@@ -133,6 +146,11 @@ public partial class MainWindow
         }
         else
         {
+            Interlocked.Increment(ref _spectrumSourceRequestVersion);
+            _spectrumSourceId = null;
+            _spectrumSourceName = null;
+            _spectrumTargetProcessId = null;
+            _nextSpectrumSourceResolutionTick = 0;
             _audioMonitorTimer.Stop();
             _audioMonitorService?.Dispose();
             _audioMonitorService = null;
@@ -149,12 +167,111 @@ public partial class MainWindow
         SetExpanded(_isExpanded, animate: false);
     }
 
+    private void UpdateSpectrumCaptureSource(
+        string? sourceId,
+        string? sourceName,
+        bool monitorServiceRecreated = false)
+    {
+        var sourceChanged =
+            !string.Equals(_spectrumSourceId, sourceId, StringComparison.OrdinalIgnoreCase) ||
+            !string.Equals(_spectrumSourceName, sourceName, StringComparison.OrdinalIgnoreCase);
+        if (!_metricSettings.AudioMonitorEnabled || _audioMonitorService is null ||
+            !SpectrumSourceResolutionPolicy.ShouldResolveSource(sourceChanged, monitorServiceRecreated))
+        {
+            return;
+        }
+
+        _spectrumSourceId = sourceId;
+        _spectrumSourceName = sourceName;
+        _spectrumTargetProcessId = null;
+        _nextSpectrumSourceResolutionTick = 0;
+        var requestVersion = Interlocked.Increment(ref _spectrumSourceRequestVersion);
+        _audioMonitorService.SetTargetProcessId(null);
+        Array.Clear(_audioSpectrum);
+        Array.Clear(_smoothedAudioSpectrum);
+        SetAudioBarHeights();
+
+        if (string.IsNullOrWhiteSpace(sourceId) && string.IsNullOrWhiteSpace(sourceName))
+        {
+            DiagnosticsLogService.Write("audio-spectrum-source-unavailable", details: "Reason=no-current-media-source");
+            return;
+        }
+
+        StartSpectrumSourceResolution(sourceId, sourceName, requestVersion);
+    }
+
+    private void StartSpectrumSourceResolution(string? sourceId, string? sourceName, int requestVersion)
+    {
+        var nowTick = Environment.TickCount64;
+        var resolutionInProgress = _spectrumSourceResolutionTask is { IsCompleted: false };
+        if (!SpectrumSourceResolutionPolicy.ShouldStartResolution(
+                resolutionInProgress,
+                nowTick,
+                _nextSpectrumSourceResolutionTick))
+        {
+            return;
+        }
+
+        _nextSpectrumSourceResolutionTick = nowTick + SpectrumSourceRetryMilliseconds;
+        _spectrumSourceResolutionTask =
+            ResolveSpectrumProcessAsync(sourceId, sourceName, requestVersion);
+    }
+
+    private async Task ResolveSpectrumProcessAsync(
+        string? sourceId,
+        string? sourceName,
+        int requestVersion)
+    {
+        uint? processId;
+        try
+        {
+            processId = await Task.Run(() =>
+                _applicationVolumeService.GetCurrentMediaProcessId(sourceId, sourceName));
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLogService.Write("audio-spectrum-source-resolution", exception);
+            return;
+        }
+
+        if (Dispatcher.HasShutdownStarted)
+        {
+            return;
+        }
+
+        await Dispatcher.InvokeAsync(() =>
+        {
+            if (requestVersion != Volatile.Read(ref _spectrumSourceRequestVersion) ||
+                !_metricSettings.AudioMonitorEnabled ||
+                _audioMonitorService is null)
+            {
+                return;
+            }
+
+            _audioMonitorService.SetTargetProcessId(processId);
+            _spectrumTargetProcessId = processId;
+            _nextSpectrumSourceResolutionTick = Environment.TickCount64 +
+                (processId is null
+                    ? SpectrumSourceRetryMilliseconds
+                    : SpectrumProcessHealthCheckMilliseconds);
+            DiagnosticsLogService.Write(
+                processId is null
+                    ? "audio-spectrum-source-unmatched"
+                    : "audio-spectrum-source-matched",
+                details: processId is null
+                    ? $"Source={sourceName ?? sourceId}"
+                    : $"Source={sourceName ?? sourceId};ProcessId={processId}");
+        });
+    }
+
     private void OnAudioMonitorTimerTick(object? sender, EventArgs e)
     {
         if (!_metricSettings.AudioMonitorEnabled || _audioMonitorService is null)
         {
             return;
         }
+
+        RetrySpectrumSourceResolutionWhenNeeded();
 
         var captureReady = _audioMonitorService.GetSpectrum(_audioSpectrum);
         if (captureReady && !_audioMonitorReadyLogged)
@@ -182,6 +299,81 @@ public partial class MainWindow
             // The layout surface owns the expanded spectrum component, so keep
             // pushing samples even when the legacy compact visualizer is hidden.
             ComponentSurface_OnSpectrumChanged(_audioSpectrum);
+        }
+    }
+
+    private void RetrySpectrumSourceResolutionWhenNeeded()
+    {
+        if (string.IsNullOrWhiteSpace(_spectrumSourceId) &&
+            string.IsNullOrWhiteSpace(_spectrumSourceName))
+        {
+            return;
+        }
+
+        var now = Environment.TickCount64;
+        if (now < _nextSpectrumSourceResolutionTick)
+        {
+            return;
+        }
+
+        var targetProcessIsAlive = IsSpectrumTargetProcessAlive(_spectrumTargetProcessId);
+        if (_spectrumTargetProcessId is not null && targetProcessIsAlive)
+        {
+            _nextSpectrumSourceResolutionTick = now + SpectrumProcessHealthCheckMilliseconds;
+            return;
+        }
+
+        if (!SpectrumSourceResolutionPolicy.ShouldRetry(
+                _spectrumTargetProcessId,
+                targetProcessIsAlive,
+                now,
+                _nextSpectrumSourceResolutionTick))
+        {
+            return;
+        }
+
+        if (_spectrumTargetProcessId is uint exitedProcessId)
+        {
+            DiagnosticsLogService.Write(
+                "audio-spectrum-source-process-exited",
+                details: $"ProcessId={exitedProcessId}");
+            _spectrumTargetProcessId = null;
+            _audioMonitorService?.SetTargetProcessId(null);
+            Array.Clear(_audioSpectrum);
+            Array.Clear(_smoothedAudioSpectrum);
+            SetAudioBarHeights();
+        }
+
+        StartSpectrumSourceResolution(
+            _spectrumSourceId,
+            _spectrumSourceName,
+            Volatile.Read(ref _spectrumSourceRequestVersion));
+    }
+
+    private static bool IsSpectrumTargetProcessAlive(uint? processId)
+    {
+        if (processId is not uint value || value > int.MaxValue)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var process = Process.GetProcessById((int)value);
+            return !process.HasExited;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            // An access failure does not prove the process has exited.
+            return true;
         }
     }
 

@@ -66,6 +66,8 @@ public partial class MainWindow
             _currentApplicationVolume = null;
         }
 
+        UpdateSpectrumCaptureSource(snapshot.SourceId, snapshot.SourceName);
+
         ApplyDisplayedMediaText(displaySnapshot);
         ArtworkImage.Source = snapshot.Artwork.AsImageSource();
         VerticalArtworkImage.Source = snapshot.Artwork.AsImageSource();
