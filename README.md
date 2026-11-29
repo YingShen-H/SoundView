@@ -83,8 +83,23 @@ dotnet test 'AF Media/tests/AF Media.Core.Tests/AF Media.Core.Tests.csproj' -p:R
 
 ## 许可与致谢
 
-新增代码及新增图标采用 [MIT](LICENSE)，版权署名映身。AF Media 基于 [Fervent-Tempo/AF-Media-Bar](https://github.com/Fervent-Tempo/AF-Media-Bar)，保留 [上游 MIT](AF%20Media/LICENSE) 与原署名。DDC/CI 参考 Twinkle Tray，交互参考 EarTrumpet。
+### 开源许可
 
-1.0.0 使用歌词库 v0.2.0 的本地源码副本，简繁转换改用 Windows 原生接口，不再捆绑 CHTCHSConv。转换不承诺区域词语/语境的智能改写。
+SoundView 新增代码及新增图标采用 **[MIT 许可证](LICENSE)**，版权署名为 **映身**。
 
-第三方依赖保留各自许可，根 MIT 不替代依赖许可。详见 [第三方声明](THIRD_PARTY_NOTICES.md) 与 [NuGet 依赖清单](DEPENDENCIES.md)。
+上游代码与第三方依赖保留各自的版权声明及许可证。
+
+### 特别致谢
+
+感谢以下开源项目及其贡献者：
+
+| 项目 | 对 SoundView 的帮助 |
+| :--- | :--- |
+| **[AF-Media-Bar](https://github.com/Fervent-Tempo/AF-Media-Bar)** | AF Media 媒体小组件的上游项目 |
+| **[Twinkle Tray](https://github.com/xanderfrangos/twinkle-tray)** | 显示器 DDC/CI 亮度控制策略参考 |
+| **[EarTrumpet](https://github.com/File-New-Project/EarTrumpet)** | 音量管理交互设计参考 |
+| **[Lyricify Lyrics Helper](https://github.com/WXRIW/Lyricify-Lyrics-Helper)** | 歌词处理支持 |
+| **[PresentMon](https://github.com/GameTechDev/PresentMon)** | FPS 数据采集 |
+| **[LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)** | 硬件温度数据采集 |
+
+完整信息请参阅 **[项目许可证](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md) · [依赖清单](DEPENDENCIES.md)**。
