@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>AF Media.Core.Tests</AssemblyName>
+    <PackageId>AF.Media.Core.Tests</PackageId>
+    <RootNamespace>AFMedia.Core.Tests</RootNamespace>
+    <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MSTest" Version="4.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\AF Media.Core\AF Media.Core.csproj" />
+    <ProjectReference Include="..\..\src\AF Media\AF Media.csproj" />
+    <ProjectReference Include="..\..\src\AF Media.Components.Wpf\AF Media.Components.Wpf.csproj" />
+    <ProjectReference Include="..\..\src\AF Media.Layout\AF Media.Layout.csproj" />
+    <ProjectReference Include="..\..\src\AF Media.LayoutEditor.Wpf\AF Media.LayoutEditor.Wpf.csproj" />
+  </ItemGroup>
+
+</Project>

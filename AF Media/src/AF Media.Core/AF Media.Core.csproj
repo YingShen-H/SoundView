@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>AF Media.Core</AssemblyName>
+    <PackageId>AF.Media.Core</PackageId>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>AFMedia</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>embedded</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AF Media.Layout\AF Media.Layout.csproj" />
+    <ProjectReference Include="..\..\..\third_party\Lyricify.Lyrics.Helper\Lyricify.Lyrics.Helper\Lyricify.Lyrics.Helper.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\..\src\SoundView.Core\Models\MonitorHardwareIdentity.cs" Link="Monitors\MonitorHardwareIdentity.cs" />
+    <Compile Include="..\..\..\src\SoundView.Core\Models\MonitorInfo.cs" Link="Monitors\MonitorInfo.cs" />
+    <Compile Include="..\..\..\src\SoundView.Core\Models\MonitorDeviceMapping.cs" Link="Monitors\MonitorDeviceMapping.cs" />
+    <Compile Include="..\..\..\src\SoundView.Core\Routing\MonitorBindingResolver.cs" Link="Monitors\MonitorBindingResolver.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,85 @@
+using System.Text.Json.Serialization;
+using AFMedia.Components.BuiltIn.Audio;
+using AFMedia.Components.BuiltIn.System;
+
+namespace AFMedia.Layout.Models;
+
+/// <summary>
+/// Schema-5 polymorphic widget settings retained as the persistence DTO boundary.
+/// Runtime composition uses the corresponding AFMedia.Components settings.
+/// </summary>
+[JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
+[JsonDerivedType(typeof(ArtworkWidgetSettings), "artwork")]
+[JsonDerivedType(typeof(MediaTextWidgetSettings), "media-text")]
+[JsonDerivedType(typeof(LyricsWidgetSettings), "lyrics")]
+[JsonDerivedType(typeof(CommandWidgetSettings), "command")]
+[JsonDerivedType(typeof(MetricsWidgetSettings), "metrics")]
+[JsonDerivedType(typeof(DedicatedMetricWidgetSettings), "dedicated-metric")]
+[JsonDerivedType(typeof(SpectrumWidgetSettings), "spectrum")]
+[JsonDerivedType(typeof(SeparatorWidgetSettings), "separator")]
+public abstract record WidgetSettings;
+
+public sealed record ArtworkWidgetSettings(
+    int CornerRadiusDip,
+    bool UseMediaPrimaryColor,
+    bool OpenSourceOnClick,
+    bool FullFrame = true) : WidgetSettings;
+
+public sealed record MediaTextWidgetSettings(
+    MediaTextKind TextKind,
+    bool EnableMarquee,
+    int FontSizeDip,
+    int MaxLines) : WidgetSettings;
+
+public enum LyricsDisplayMode
+{
+    CurrentLine = 0,
+    CurrentAndNext = 1,
+    FloatingThreeLine = 2
+}
+
+public enum LyricsTransitionKind
+{
+    Fade = 0,
+    SlideUp = 1
+}
+
+public sealed record LyricsWidgetSettings(
+    LyricsDisplayMode DisplayMode,
+    LyricsTransitionKind Transition,
+    int FontSizeDip,
+    int OffsetMilliseconds,
+    bool EnableArcScroll = false) : WidgetSettings;
+
+public sealed record CommandWidgetSettings(
+    MediaCommandKind Command,
+    int ButtonSizeDip) : WidgetSettings
+{
+    public const int DefaultButtonSizeDip = 24;
+}
+
+public sealed record MetricsWidgetSettings(
+    MetricKind Metric,
+    bool OpenTaskManagerOnClick,
+    int RefreshIntervalMilliseconds,
+    IReadOnlyList<MetricKind> CycleMetrics,
+    int FontSizeDip = MetricDisplaySettings.DefaultFontSizeDip,
+    int FontWeight = MetricDisplaySettings.DefaultFontWeight) : WidgetSettings;
+
+public sealed record DedicatedMetricWidgetSettings(
+    bool OpenTaskManagerOnClick,
+    int RefreshIntervalMilliseconds,
+    int FontSizeDip = MetricDisplaySettings.DefaultFontSizeDip,
+    int FontWeight = MetricDisplaySettings.DefaultFontWeight) : WidgetSettings;
+
+public sealed record SpectrumWidgetSettings(
+    int BandCount,
+    int RefreshRateHz,
+    int SensitivityPercent) : WidgetSettings
+{
+    public const int MaximumBandCount = SpectrumSettings.MaximumBandCount;
+}
+
+public sealed record SeparatorWidgetSettings(
+    int ThicknessDip,
+    int LengthDip) : WidgetSettings;

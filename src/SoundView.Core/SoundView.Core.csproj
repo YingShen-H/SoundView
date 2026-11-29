@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>SoundView.Core</AssemblyName>
+    <AssemblyTitle>SoundView.Core</AssemblyTitle>
+    <Product>SoundView</Product>
+    <PackageId>SoundView.Core</PackageId>
+  </PropertyGroup>
+</Project>

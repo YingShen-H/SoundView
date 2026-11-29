@@ -1,0 +1,456 @@
+{
+  "upstream": "https://github.com/WXRIW/Lyricify-Lyrics-Helper",
+  "tag": "v0.2.0",
+  "archiveUrl": "https://codeload.github.com/WXRIW/Lyricify-Lyrics-Helper/tar.gz/refs/tags/v0.2.0",
+  "archiveSha256": "a1a4f0b7ef421c25fcfe5e19bdd0c045d325e525767454a448fc3c1abe14c8e2",
+  "files": {
+    "LICENSE": {
+      "upstreamSha256": "016752c43e17086a770b5e09e838a8bb7db332ef02c68acae0d2432bdba386f1",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Decrypter/Krc/Decrypter.cs": {
+      "upstreamSha256": "0ebb8871cd04e73242f55f0e34a82b2bd14aa07eb035d94694fed92eba435b3c",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Decrypter/Krc/Helper.cs": {
+      "upstreamSha256": "b4758489690ca9510589bcd9b7329943f8340a22c5da640d8dd0faa536265778",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Decrypter/Krc/Model.cs": {
+      "upstreamSha256": "3d4a0efec1c9e932e9173c1b072099e68ec168d674ef3a0b943dc3fdf7b08263",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Decrypter/Qrc/DESHelper.cs": {
+      "upstreamSha256": "311e1f7b3fad20ad4fad7bfd52441176f7aa6a86fa11a4bffa97010824e0d0b2",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Decrypter/Qrc/Decrypter.cs": {
+      "upstreamSha256": "58a58fea498ed4ac5432f9d872e57dd3372468130498202946fb20bb9cd9868d",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Decrypter/Qrc/Helper.cs": {
+      "upstreamSha256": "a88a7b69b16c73a2310ce8ba317df36de7e58cbc0c5640cbf183f25cbd0e0cb7",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Decrypter/Qrc/Model.cs": {
+      "upstreamSha256": "0227fe8716c8d597e28f3b6497307176b5dfe0bf19b18fd486cadcbcabfe05b5",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Decrypter/Qrc/XmlUtils.cs": {
+      "upstreamSha256": "cfa322d98aeb32e6a084748677ac5bdaa59a0e05d62f999dd26145cf7b9c76e7",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Generators/KrcGenerator.cs": {
+      "upstreamSha256": "a8d0b69bc454b39271e67892ab7d1807d73c2889fba2d5f00e750c9209a077e5",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Generators/LrcGenerator.cs": {
+      "upstreamSha256": "6c2ed5a607bb13d8c94ed63760e9ca5f0269e52647f3cf9d35474d98045c812c",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Generators/LyricifyLinesGenerator.cs": {
+      "upstreamSha256": "80b732bd7c9b31687188c5feb9022d998d9b5601b8e3e8b10976c9d57fc31cf5",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Generators/LyricifySyllableGenerator.cs": {
+      "upstreamSha256": "2a40e5c6e8a4f301b517414e3054ec388fa1fab94e6ec56dcc7a868d3d03ba34",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Generators/QrcGenerator.cs": {
+      "upstreamSha256": "a46fa664024aded870e81eb72a45a7c30829deca355b5b5e2dd7ffef39ee317e",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Generators/YrcGenerator.cs": {
+      "upstreamSha256": "85629746b565df44f16a54e6a8624a96a84b1e9ff21b2f19e7a5a99b495f3ef9",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Helpers/General/ChineseHelper.cs": {
+      "upstreamSha256": "22b6a0d712561521fd64bb673057f967f50b47b3f67e614b0a401d3c5b1fe143",
+      "modified": true
+    },
+    "Lyricify.Lyrics.Helper/Helpers/General/MathHelper.cs": {
+      "upstreamSha256": "79a8fc9b04048ea56279d37612df13735093b5e77cf2a278f6150a5684bd9a4c",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Helpers/General/StringHelper.cs": {
+      "upstreamSha256": "e7f2157c66feaf2eddf06ad720207b9f48b53a6150dad44f6813a54a7fbcf7eb",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Helpers/GeneratorHelper.cs": {
+      "upstreamSha256": "fd043006e166f9783498be05ea4f4a097f257fbf6297fece594365be20a4541a",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Helpers/OffsetHelper.cs": {
+      "upstreamSha256": "6c3e22f93313a105d326b7e55283a141bf3e9042aac229ba636f47ba0d67c95a",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Helpers/Optimization/AppleMusic.cs": {
+      "upstreamSha256": "a8bd6186b4de2c744a7f8c36c4323c42e7a76302d9f197cb5cb58e92a5a4fdc1",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Helpers/Optimization/Explicit.cs": {
+      "upstreamSha256": "a708352c0f15d48380d129ce976870b1c81a35938d68a62cfc4f6e4bf69257f3",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Helpers/Optimization/InfoLines.cs": {
+      "upstreamSha256": "2419114b8a80726869aca62aa604f8957e38a51d2cdf4343bc80f94f499d4f92",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Helpers/Optimization/Musixmatch.cs": {
+      "upstreamSha256": "a0e2f90d04da43ee5998e803a537826de5c055c9a8e3e5a349ce20a439a4f1f5",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Helpers/Optimization/SyncDowngrade.cs": {
+      "upstreamSha256": "59bb5a9fd04346248d6213cc4f7e49130885185bffde2d9c7d3b428e927f442d",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Helpers/Optimization/Yrc.cs": {
+      "upstreamSha256": "bab126892add6ff229d4579207de931497af79efe08581967fe0d0dbbf696d67",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Helpers/ParseHelper.cs": {
+      "upstreamSha256": "b0dc4123bf45c059a2bcead80b7c3f7d86f342d53f61ba673dc7dfea03277496",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Helpers/ProviderHelper.cs": {
+      "upstreamSha256": "471e6a36d3dbe79c94185df326d572e8f58cba6f9612d02fc4889939ea0ff55d",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Helpers/SearchHelper.cs": {
+      "upstreamSha256": "8c32ae466993916a94da2e039fe6997209f11fb9dd4b84c09f2d92a1be39d7c2",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Helpers/TypeHelper.cs": {
+      "upstreamSha256": "f2b26be8d6b3f8c73a219bd0f5be2c14ab169ccf389d3e7ada205355d8120b6d",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Helpers/Types/Lrc.cs": {
+      "upstreamSha256": "70c3e492e5ee94777e6ecee9113e516adbda76a119b3f094120e3e0dce86e516",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Helpers/Types/LyricifyLines.cs": {
+      "upstreamSha256": "a75003bda9aeb00f7c6120dad252c8c2f1d0b4ab94156ceb4fa2d41e1b6af58a",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Lyricify.Lyrics.Helper.csproj": {
+      "upstreamSha256": "453a8c50b33e36fb258fa674c1d9bfbd34a6b6121802814dd6cf3aedac07790d",
+      "modified": true
+    },
+    "Lyricify.Lyrics.Helper/Models/AdditionalFileInfo.cs": {
+      "upstreamSha256": "519632f6fd2328298180f6913361a83ad5999d735543068e62b1d48a181189af",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Models/FileInfo.cs": {
+      "upstreamSha256": "c8d093604eb6ae743f66b348b83986d8727e13c7a37a43445fb955678a01bed3",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Models/ILineInfo.cs": {
+      "upstreamSha256": "7ca0f6fffae6cff9987ed055a7926425160648e5e20e79a65d1f04eab3fe1075",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Models/ISyllableInfo.cs": {
+      "upstreamSha256": "d57eae7d5e223cc31065fd58ce5b76b4c8d77157ea55cb1134c0103b667d4ece",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Models/ITrackMetadata.cs": {
+      "upstreamSha256": "0fbe40ed2431b12d7819b6ba712892f7a5877ea3dc4c9f7a2b73314b86516b14",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Models/LineInfo.cs": {
+      "upstreamSha256": "1c446bb846554997772993c11553c6ded3e5e9bd13ad586bdca2a0a26e9ca349",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Models/LyricsData.cs": {
+      "upstreamSha256": "7550c7ce9965c74cb4c827e99cd9b3260a1f67dafc4e613225468d232fdb5c0a",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Models/LyricsTypes.cs": {
+      "upstreamSha256": "d8eec440dea6af0787270ddbcae57ec4fe45ca3ab92de24d80eaea10b10cdac0",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Models/SyllableInfo.cs": {
+      "upstreamSha256": "4f4ffbaedbcd5903a97ee658d82ac4f5c24a6a409f5b06c95ec0fe7a10eb8355",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Models/SyncTypes.cs": {
+      "upstreamSha256": "724935e6b0c34ef45b3a2a68c42b94d2778def3b0ea9ffd95b8a408127b7adeb",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Models/TrackMetadata.cs": {
+      "upstreamSha256": "bfea8c3d97ef84c1521f4a58ec3a4536d3bc56de5418976c38a92eb2e07d2444",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Parsers/AttributesHelper.cs": {
+      "upstreamSha256": "5d5d7a9179b7b6e6da0366541b1d93314b80083897bd396236b4195097ef101f",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Parsers/KrcParser.cs": {
+      "upstreamSha256": "4c102efd6383b2d3923804c5753087e17f55319e30c30b535769b062bfdb14a6",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Parsers/LrcParser.cs": {
+      "upstreamSha256": "68cf54bac9cb541cde1b262e9caeeb41b2e2bffaed21a8dfd386d242733ac63e",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Parsers/LyricifyLinesParser.cs": {
+      "upstreamSha256": "28cfc9dd74e304b5ece7234beb635a812ad19497552b56667d42bf8f62761de3",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Parsers/LyricifySyllableParser.cs": {
+      "upstreamSha256": "90638dc01547fe513a5736ac5155579adba350cecd00b43b3dc993d40c8977eb",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Parsers/Models/Musixmatch.cs": {
+      "upstreamSha256": "03ce7a7afbb443ea5b9e15b9348b529a1931a0b359f0ae18f4c2a0b047849ba8",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Parsers/Models/Spotify.cs": {
+      "upstreamSha256": "08c40746ddb7628c35ea0da02e370bcf04702b478b3c5a884c6ed4f706663955",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Parsers/Models/Yrc.cs": {
+      "upstreamSha256": "89c84c4c4e4ed7ea1c829a8fc70901d9a30d19e8f5bfe9a2477360c32a358b67",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Parsers/MusixmatchParser.cs": {
+      "upstreamSha256": "1e7a1b4f92fd0462dee80c1b7b7ee2f8b3d927a2cba756e08814deed02da081e",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Parsers/QrcParser.cs": {
+      "upstreamSha256": "d01aa19eb0820b070ef9097bca28613b3aef732181633bdeae12e482951b280c",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Parsers/SpotifyParser.cs": {
+      "upstreamSha256": "fb9f9354735600bec2295d568cbc65208006d9be83bb38eaf5ec44ab01df1897",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Parsers/TtmlParser.cs": {
+      "upstreamSha256": "6ba20af431358f3a303a3e04a722e12ab7c14def4d72cae4d789e7b5c9c41550",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Parsers/YrcParser.cs": {
+      "upstreamSha256": "59c86c9cabb303af8a5c12b610c61ed51b9d3be6fcf1f510d2de93c42c831d6e",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/IProvider.cs": {
+      "upstreamSha256": "6e402cc202f9628620dc56941bd5639e5a8da46434714db5e8abecb36cc4c2dd",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/IProviderResult.cs": {
+      "upstreamSha256": "a1dc0159c9764b3838d01a2eb335681a4a4921e8ab1bd7c560ff5bed0a2988b2",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/KugouProviderResult.cs": {
+      "upstreamSha256": "777ed30c754f4031dd64d89443c1a496b2e229194eeaddbd0be44445bc20fa77",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/NeteaseProviderResult.cs": {
+      "upstreamSha256": "4972b02296f2308589e025d7b808360732be3335e97a69bd3fc872b9be82ba4a",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Provider.cs": {
+      "upstreamSha256": "3e7c6ef68fd445e3e3e029b44a2d65a849c8395ee8fccaa15d1884233b61c7f5",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/QQMusicProviderResult.cs": {
+      "upstreamSha256": "6c2dac942b3a28bafa8d7f14a74564dc97ca3ec4b1f5228acebb0fa5b9e6bc58",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/AppleMusic/Api.cs": {
+      "upstreamSha256": "3d783ba2deba2cb6e86bc7229d3ec93a2320e538ad9024dd74f777df212456e4",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/AppleMusic/Response.cs": {
+      "upstreamSha256": "a532133ae8b25792a1781577afb93f22c8b3047449e326c366ff0ad960644ee3",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/BaseApi.cs": {
+      "upstreamSha256": "8f25612aa276236aa5c85bebde78ed31d5285c8874a785e30086a3757d1b20a0",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/Kugou/Api.cs": {
+      "upstreamSha256": "b2f8054c82d3a7f05ad9b87f5be7b1a0d01c77830222fabfe20446060f8a382e",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/Kugou/Response.cs": {
+      "upstreamSha256": "ab5a3e6a04b3982764011f9001cc3415b72dd680b91d0aa85cb8713192e2a01f",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/LRCLIB/Api.cs": {
+      "upstreamSha256": "ed5edf5b04759f6f64d61966f48eb624b29eb8ea3448f58f790fb241a9581f16",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/LRCLIB/Response.cs": {
+      "upstreamSha256": "cedcba2f7540e7529c7618766d6e3ba95731adbc60c53d5903877d2217801c87",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/MusixMatch/Api.cs": {
+      "upstreamSha256": "582fc507ab523b8641a0aaad9615d8e98ac08ab2e50823d7516ae8107f5c1adc",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/MusixMatch/Response.cs": {
+      "upstreamSha256": "11d88968d8a934ec0722c7f912055f98ec2b6951df8d3cd200dab2fde4aab358",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/Netease/Api.cs": {
+      "upstreamSha256": "55b6293a865b8d7d34f5c42041ed21d4148e395099768eab41a440f22c88b600",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/Netease/EapiHelper.cs": {
+      "upstreamSha256": "68c0725178eb522a15a1fb01215f3e0caf7d21ec7edc5ce8f989a8d4824bd408",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/Netease/Response.cs": {
+      "upstreamSha256": "b1c39270c56f3bfeb95fc5641d73b2f48e8608fa28b43e63029c34a7aad6808e",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/Providers.cs": {
+      "upstreamSha256": "022cce9082298873614520a25fe2063ea9e3c0080f146beaa71070a9f795e427",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/Proxy.cs": {
+      "upstreamSha256": "170d3ae4543f6424e00c437656c102f29f33ad57737e353ce518e9728333ca90",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/QQMusic/Api.cs": {
+      "upstreamSha256": "6d0ef526c5a05af2e32fdc18a42326320c0197840e1cf7080ae8e7a6fc8308d4",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/QQMusic/Response.cs": {
+      "upstreamSha256": "ff642e93f51504c4971f5d1e658e6ab41f392213ac4131aa23f96b6292110a44",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/SodaMusic/Api.cs": {
+      "upstreamSha256": "76781aa416a6fce9ae0e51c3442f5522a4964c6d2beec3212defd1d972727e09",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/SodaMusic/Response.cs": {
+      "upstreamSha256": "37d76873d3bae4f0b39610bf4457af7f1171936573aadfa3840fdb9584aef8ab",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/Spotify/Api.cs": {
+      "upstreamSha256": "544a42cde0a769f3c853338f2f5b8a84fd84d572f6038e9fa4d85c02e354f5b5",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Providers/Web/Spotify/Models.cs": {
+      "upstreamSha256": "e5a6d5de8700d00ceeb681d08bbf27e199c29dab9df31fc8343cc8245a147b18",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Resources/icon.png": {
+      "upstreamSha256": "8ee913d2372ac4cc51c5aa422a143d3823f117ed4e6650e25ee1241d844b4ffe",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/AppleMusicSearchResult.cs": {
+      "upstreamSha256": "3c1f96d65ee6d953978271311ce47e7abbd3ae44f9d1a9a353134b6c087e4a0a",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/AppleMusicSearcher.cs": {
+      "upstreamSha256": "998692c890b76adefcb13660335edbae745406adf79d316ed51f9c2e9faf4326",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/Helpers/ArtistHelper.cs": {
+      "upstreamSha256": "f9c183ce2b50953595764f972e403ff2f39ab34a409a93e5adb249ff39cfe9d7",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/Helpers/CompareHelper.cs": {
+      "upstreamSha256": "e1e1c2a27160426f832ab849c3a4c9d3dc7f79df5684e5f3eeaf3c7f192ff366",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/Helpers/MatchHelpers/ArtistMatch.cs": {
+      "upstreamSha256": "bdcb2dd9263dd2da3f7b120011cb640e51c28ec6a34dabdad9c58e12fe3b1f5f",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/Helpers/MatchHelpers/DurationMatch.cs": {
+      "upstreamSha256": "046aa5ba1accfc0260f77d9c3b1159759f3453ca137838341b7e3055cc337be4",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/Helpers/MatchHelpers/NameMatch.cs": {
+      "upstreamSha256": "1f3dcf8e5bff1f0194aa746ffa238b68d9b7341e0e74360f0cc6026b5c78f33c",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/ISearchResult.cs": {
+      "upstreamSha256": "2161679f94d37079791f455db087943232f3603e73bef29ea76e9363511da4c8",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/ISearcher.cs": {
+      "upstreamSha256": "441da9526e1221b24f883d2951b6b3fbbc87eab9b24d0ac8dd98491932dcfae5",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/KugouSearchResult.cs": {
+      "upstreamSha256": "6dbc610c5262c649a68ed9bf075bd76e3dfbbcfbfaa189ca9c8682378d1d4029",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/KugouSearcher.cs": {
+      "upstreamSha256": "c80195fa23574e0bddf613712bb55b98f933de28cf2b04fcda1e63b5a17c75c8",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/LRCLIBSearchResult.cs": {
+      "upstreamSha256": "fc3507d77aef4f0e0da40b4d19e168b59e31c7b5420952cd5d021778a7a41d7b",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/LRCLIBSearcher.cs": {
+      "upstreamSha256": "b3d8d541669fe8b1c45258a0b39e42d60c2b46afbd8d98c09f577efad3b1ff93",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/MusixmatchSearchResult.cs": {
+      "upstreamSha256": "8a740277969526408ebe97ea7c6a14187ce25363739addda02587c769effabc3",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/MusixmatchSearcher.cs": {
+      "upstreamSha256": "5e986d106d831d39a9b87d4a3bf5399c142500e9e63ab669c2b1202ab730ace2",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/NeteaseSearchResult.cs": {
+      "upstreamSha256": "871933917c5be3e81658fa863f6765c0450f3756c75a767cb791292da0cba0ba",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/NeteaseSearcher.cs": {
+      "upstreamSha256": "2a38ea541d0d4c664f97daf2f058a632ffd6c8c250485c407d640c3db41e821b",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/QQMusicSearchResult.cs": {
+      "upstreamSha256": "59ef4ea954ba6260a28a8bfeb317820713f310231fede005f10c780a790b9410",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/QQMusicSearcher.cs": {
+      "upstreamSha256": "ebe919de70d2945f519536ea505c7ad0291728e8f5657388c28d3a52769deffa",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/Searcher.cs": {
+      "upstreamSha256": "852ee0a788e93bce056fbb85ca91fc70ce992783a8d8c7986ac7eb7fae3baf21",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/SearcherHelper.cs": {
+      "upstreamSha256": "54bbdc9d1e1781eb9517c4758970d33153e2307fa240942542fe044080b480fd",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/Searchers.cs": {
+      "upstreamSha256": "886b53c1c894790c5ccb0f84f52f7c9fdd33cd66161a0970fb8b8c54dd97f446",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/SearchersHelper.cs": {
+      "upstreamSha256": "bbdbdd8aed3b3a1709d575bf42dad947e66373e78bc348a3ade1c772ab15cc4d",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/SodaMusicSearchResult.cs": {
+      "upstreamSha256": "86c58deecec1b31de07d977e028151d67c30a1bcaa64f0966b6281196139f344",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/SodaMusicSearcher.cs": {
+      "upstreamSha256": "946d49e3da5e43d401e9a3a77396b6c1e1b1b8f5044417d1842dee73f353234d",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/SpotifySearchResult.cs": {
+      "upstreamSha256": "5fb83d9e77a6f8ae1cf0e3102fc62655f7f11e024c54e75b4c1b1963bfd1998d",
+      "modified": false
+    },
+    "Lyricify.Lyrics.Helper/Searchers/SpotifySearcher.cs": {
+      "upstreamSha256": "806c6f28acb65565db4490b02eb75ecc0fbc48b9458aad5b7775c38f3b1cec95",
+      "modified": false
+    },
+    "README.md": {
+      "upstreamSha256": "758fbe8baa8234df92069e224ba5ca0d11c0be208cd48d280128f6e707c24497",
+      "modified": false
+    }
+  }
+}

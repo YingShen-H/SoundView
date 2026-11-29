@@ -1,0 +1,278 @@
+<UserControl
+    x:Class="SoundView.App.Views.SettingsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:SoundView.App.ViewModels">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Dark">
+                    <CornerRadius x:Key="OverlayCornerRadius">13</CornerRadius>
+                    <Thickness x:Key="ComboBoxDropdownBorderPadding">4</Thickness>
+                    <Thickness x:Key="ComboBoxDropdownContentMargin">0,2</Thickness>
+                    <SolidColorBrush x:Key="CardBrush" Color="#08FFFFFF" />
+                    <SolidColorBrush x:Key="CardBorderBrush" Color="#0DFFFFFF" />
+                    <SolidColorBrush x:Key="PrimaryBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="SecondaryBrush" Color="#FFCBD5E1" />
+                    <SolidColorBrush x:Key="WellBrush" Color="#73000000" />
+                    <SolidColorBrush x:Key="RaisedBrush" Color="#1AFFFFFF" />
+                    <SolidColorBrush x:Key="ControlStrokeBrush" Color="#17FFFFFF" />
+                    <SolidColorBrush x:Key="TrackBrush" Color="#1FFFFFFF" />
+                    <SolidColorBrush x:Key="ThumbBrush" Color="#FFF8FAFC" />
+                    <SolidColorBrush x:Key="DividerBrush" Color="#1AFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FF1B293D" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#42FFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#1FFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#F2FFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedUnfocused" Color="#F2FFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="#FF0284C7" />
+                    <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedUnfocused" Color="#FF0284C7" />
+                    <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPointerOver" Color="#FF0369A1" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Light">
+                    <CornerRadius x:Key="OverlayCornerRadius">13</CornerRadius>
+                    <Thickness x:Key="ComboBoxDropdownBorderPadding">4</Thickness>
+                    <Thickness x:Key="ComboBoxDropdownContentMargin">0,2</Thickness>
+                    <SolidColorBrush x:Key="CardBrush" Color="#99FFFFFF" />
+                    <SolidColorBrush x:Key="CardBorderBrush" Color="#0F000000" />
+                    <SolidColorBrush x:Key="PrimaryBrush" Color="#FF0F172A" />
+                    <SolidColorBrush x:Key="SecondaryBrush" Color="#FF334155" />
+                    <SolidColorBrush x:Key="WellBrush" Color="#FFD9E1EA" />
+                    <SolidColorBrush x:Key="RaisedBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="ControlStrokeBrush" Color="#14000000" />
+                    <SolidColorBrush x:Key="TrackBrush" Color="#FFE2E8F0" />
+                    <SolidColorBrush x:Key="ThumbBrush" Color="#FFF8FAFC" />
+                    <SolidColorBrush x:Key="DividerBrush" Color="#14000000" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FFEDF1F7" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#FFF9FBFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#99FFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedUnfocused" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="#FF0284C7" />
+                    <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedUnfocused" Color="#FF0284C7" />
+                    <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPointerOver" Color="#FF0369A1" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Default">
+                    <CornerRadius x:Key="OverlayCornerRadius">13</CornerRadius>
+                    <Thickness x:Key="ComboBoxDropdownBorderPadding">4</Thickness>
+                    <Thickness x:Key="ComboBoxDropdownContentMargin">0,2</Thickness>
+                    <SolidColorBrush x:Key="CardBrush" Color="#08FFFFFF" />
+                    <SolidColorBrush x:Key="CardBorderBrush" Color="#0DFFFFFF" />
+                    <SolidColorBrush x:Key="PrimaryBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="SecondaryBrush" Color="#FFCBD5E1" />
+                    <SolidColorBrush x:Key="WellBrush" Color="#73000000" />
+                    <SolidColorBrush x:Key="RaisedBrush" Color="#1AFFFFFF" />
+                    <SolidColorBrush x:Key="ControlStrokeBrush" Color="#17FFFFFF" />
+                    <SolidColorBrush x:Key="TrackBrush" Color="#1FFFFFFF" />
+                    <SolidColorBrush x:Key="ThumbBrush" Color="#FFF8FAFC" />
+                    <SolidColorBrush x:Key="DividerBrush" Color="#1AFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FF1B293D" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#42FFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#1FFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#F2FFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedUnfocused" Color="#F2FFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="#FF0284C7" />
+                    <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedUnfocused" Color="#FF0284C7" />
+                    <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPointerOver" Color="#FF0369A1" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <CornerRadius x:Key="OverlayCornerRadius">13</CornerRadius>
+            <Thickness x:Key="ComboBoxDropdownBorderPadding">4</Thickness>
+            <Thickness x:Key="ComboBoxDropdownContentMargin">0,2</Thickness>
+
+            <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#FF0EA5E9" Offset="0" />
+                <GradientStop Color="#FF7DD3FC" Offset="1" />
+            </LinearGradientBrush>
+            <LinearGradientBrush x:Key="TrackGradient" StartPoint="0,0.5" EndPoint="1,0.5">
+                <GradientStop Color="#FF0EA5E9" Offset="0" />
+                <GradientStop Color="#FF38BDF8" Offset="0.55" />
+                <GradientStop Color="#FF818CF8" Offset="1" />
+            </LinearGradientBrush>
+
+            <Style x:Key="NeumorphicComboBoxItemStyle" TargetType="ComboBoxItem" BasedOn="{StaticResource DefaultComboBoxItemStyle}">
+                <Setter Property="MinHeight" Value="38" />
+                <Setter Property="Padding" Value="12,0,34,0" />
+                <Setter Property="CornerRadius" Value="9" />
+            </Style>
+
+            <Style x:Key="CardStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource CardBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="11" />
+                <Setter Property="Padding" Value="12,9" />
+            </Style>
+            <Style x:Key="TitleStyle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="Segoe UI Variable Text" />
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{ThemeResource PrimaryBrush}" />
+            </Style>
+            <Style x:Key="DescriptionStyle" TargetType="TextBlock">
+                <Setter Property="FontFamily" Value="Segoe UI Variable Text" />
+                <Setter Property="FontSize" Value="10" />
+                <Setter Property="FontWeight" Value="Medium" />
+                <Setter Property="Foreground" Value="{ThemeResource SecondaryBrush}" />
+            </Style>
+
+            <Style x:Key="MiniToggleStyle" TargetType="ToggleButton">
+                <Setter Property="Width" Value="38" />
+                <Setter Property="Height" Value="20" />
+                <Setter Property="Background" Value="{ThemeResource WellBrush}" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Grid Width="38" Height="20">
+                                <Border x:Name="Track" Background="{TemplateBinding Background}" CornerRadius="10" />
+                                <Border x:Name="Knob" Width="16" Height="16" Margin="2" HorizontalAlignment="Left" Background="{ThemeResource ThumbBrush}" CornerRadius="8" />
+                                <Border x:Name="FocusRing" BorderBrush="#FF38BDF8" BorderThickness="1" CornerRadius="10" Opacity="0" />
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver"><VisualState.Setters><Setter Target="Track.Opacity" Value="0.9" /></VisualState.Setters></VisualState>
+                                        <VisualState x:Name="Pressed"><VisualState.Setters><Setter Target="Knob.Opacity" Value="0.8" /></VisualState.Setters></VisualState>
+                                        <VisualState x:Name="Disabled"><VisualState.Setters><Setter Target="Track.Opacity" Value="0.45" /><Setter Target="Knob.Opacity" Value="0.55" /></VisualState.Setters></VisualState>
+                                    </VisualStateGroup>
+                                    <VisualStateGroup x:Name="CheckStates">
+                                        <VisualState x:Name="Checked"><VisualState.Setters><Setter Target="Track.Background" Value="{StaticResource AccentGradient}" /><Setter Target="Knob.HorizontalAlignment" Value="Right" /></VisualState.Setters></VisualState>
+                                        <VisualState x:Name="Unchecked"><VisualState.Setters><Setter Target="Track.Background" Value="{ThemeResource WellBrush}" /><Setter Target="Knob.HorizontalAlignment" Value="Left" /></VisualState.Setters></VisualState>
+                                        <VisualState x:Name="Indeterminate"><VisualState.Setters><Setter Target="Track.Background" Value="{ThemeResource WellBrush}" /><Setter Target="Knob.HorizontalAlignment" Value="Left" /></VisualState.Setters></VisualState>
+                                    </VisualStateGroup>
+                                    <VisualStateGroup x:Name="FocusStates">
+                                        <VisualState x:Name="Focused"><VisualState.Setters><Setter Target="FocusRing.Opacity" Value="1" /></VisualState.Setters></VisualState>
+                                        <VisualState x:Name="Unfocused" />
+                                        <VisualState x:Name="PointerFocused" />
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
+            <Style x:Key="StepButtonStyle" TargetType="Button">
+                <Setter Property="Width" Value="20" /><Setter Property="Height" Value="20" />
+                <Setter Property="MinWidth" Value="20" /><Setter Property="MinHeight" Value="20" />
+                <Setter Property="Padding" Value="0" /><Setter Property="CornerRadius" Value="10" />
+                <Setter Property="Background" Value="{ThemeResource RaisedBrush}" /><Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Foreground" Value="{ThemeResource SecondaryBrush}" /><Setter Property="FontSize" Value="14" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="VerticalContentAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="MonitorComboStyle" TargetType="ComboBox">
+                <Setter Property="MinHeight" Value="30" /><Setter Property="Height" Value="30" />
+                <Setter Property="Padding" Value="10,0,7,0" /><Setter Property="CornerRadius" Value="9" />
+                <Setter Property="ItemContainerStyle" Value="{StaticResource NeumorphicComboBoxItemStyle}" />
+                <Setter Property="Background" Value="{ThemeResource CardBrush}" /><Setter Property="BorderBrush" Value="{ThemeResource ControlStrokeBrush}" />
+                <Setter Property="BorderThickness" Value="1" /><Setter Property="Foreground" Value="{ThemeResource PrimaryBrush}" />
+                <Setter Property="FontSize" Value="11.5" /><Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <UserControl.DataContext><vm:SettingsViewModel /></UserControl.DataContext>
+
+    <Grid Padding="16">
+        <ScrollViewer x:Name="SettingsScrollViewer" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" VerticalScrollMode="Enabled" VerticalScrollBarVisibility="Hidden" HorizontalContentAlignment="Stretch">
+            <StackPanel x:Name="SettingsContentPanel" Spacing="10" MaxWidth="488">
+                <Grid ColumnDefinitions="24,*" ColumnSpacing="10" Padding="0,0,0,8">
+                    <Button Width="24" Height="24" MinWidth="24" MinHeight="24" Padding="0" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{ThemeResource CardBrush}" BorderThickness="0" CornerRadius="8" AutomationProperties.AutomationId="BackToRouteButton" Click="BackButton_Click" ToolTipService.ToolTip="返回音频路由">
+                        <FontIcon Glyph="&#xE76B;" FontFamily="Segoe Fluent Icons" FontSize="12" />
+                    </Button>
+                    <Border x:Name="DiagnosticsGestureArea" Grid.Column="1" HorizontalAlignment="Left" Background="Transparent" PointerPressed="DiagnosticsGestureArea_PointerPressed" PointerReleased="DiagnosticsGestureArea_PointerReleased">
+                        <StackPanel Spacing="0" VerticalAlignment="Center">
+                            <TextBlock Text="SoundView 设置" FontFamily="Segoe UI Variable Display" FontSize="16" FontWeight="Bold" Foreground="{ThemeResource PrimaryBrush}" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <StackPanel Spacing="8">
+                    <Border Style="{StaticResource CardStyle}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"><StackPanel Spacing="1.5"><TextBlock Text="开机自启动" Style="{StaticResource TitleStyle}" /><TextBlock Text="登录 Windows 时自动静默运行并停靠托盘" Style="{StaticResource DescriptionStyle}" /></StackPanel><ToggleButton x:Name="AutoStartToggle" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding IsAutoStartEnabled, Mode=TwoWay}" Checked="SettingsToggle_StateChanged" Unchecked="SettingsToggle_StateChanged" Style="{StaticResource MiniToggleStyle}" /></Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel Spacing="1.5"><TextBlock Text="默认切换延迟" Style="{StaticResource TitleStyle}" /><TextBlock Text="跨屏拖拽窗口时防抖等待时间" Style="{StaticResource DescriptionStyle}" /></StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                                <Border Padding="3,2" Background="{ThemeResource WellBrush}" CornerRadius="13">
+                                    <StackPanel Orientation="Horizontal"><Button Content="−" Click="DecreaseDelayButton_Click" Style="{StaticResource StepButtonStyle}" ToolTipService.ToolTip="减少 50ms" /><TextBox x:Name="DefaultDelayTextBox" Width="44" Height="20" MinHeight="20" Padding="0,2,0,0" VerticalAlignment="Center" Text="{Binding DefaultDelayMilliseconds, Mode=OneWay}" TextAlignment="Center" VerticalContentAlignment="Center" Background="Transparent" BorderThickness="0" FontFamily="Consolas" FontSize="11.5" FontWeight="SemiBold" Foreground="{ThemeResource PrimaryBrush}" LostFocus="DefaultDelayTextBox_LostFocus" KeyDown="DefaultDelayTextBox_KeyDown" /><Button Content="+" Click="IncreaseDelayButton_Click" Style="{StaticResource StepButtonStyle}" ToolTipService.ToolTip="增加 50ms" /></StackPanel>
+                                </Border>
+                                <TextBlock Text="ms" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource SecondaryBrush}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel Spacing="1.5">
+                                <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="媒体播放器功能 (AF Media)" Style="{StaticResource TitleStyle}" VerticalAlignment="Center" /><Button Padding="6,1" MinHeight="0" Background="#2614B8F5" BorderBrush="#4038BDF8" BorderThickness="1" CornerRadius="3" Click="MediaSettingsButton_Click" IsEnabled="{Binding IsMediaPlayerFeatureEnabled}" ToolTipService.ToolTip="打开媒体组件设置"><TextBlock Text="独立进程" FontSize="9" Foreground="#FF38BDF8" /></Button></StackPanel>
+                                <TextBlock Text="启动独立任务栏媒体条与系统监控子进程" Style="{StaticResource DescriptionStyle}" />
+                            </StackPanel>
+                            <ToggleButton x:Name="MediaPlayerToggle" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding IsMediaPlayerFeatureEnabled, Mode=TwoWay}" Checked="SettingsToggle_StateChanged" Unchecked="SettingsToggle_StateChanged" Style="{StaticResource MiniToggleStyle}" />
+                        </Grid>
+                    </Border>
+
+                    <Border Style="{StaticResource CardStyle}"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"><StackPanel Spacing="1.5"><TextBlock Text="弹窗失去焦点立即收起" Style="{StaticResource TitleStyle}" /><TextBlock Text="光标离开面板且点击外部时自动隐藏至托盘" Style="{StaticResource DescriptionStyle}" /></StackPanel><ToggleButton x:Name="AutoCollapseToggle" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding IsAutoCollapseEnabled, Mode=TwoWay}" Checked="SettingsToggle_StateChanged" Unchecked="SettingsToggle_StateChanged" Style="{StaticResource MiniToggleStyle}" /></Grid></Border>
+
+                    <Border Style="{StaticResource CardStyle}"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"><StackPanel Spacing="1.5"><TextBlock Text="面板背景材质" Style="{StaticResource TitleStyle}" /><TextBlock Text="切换亚克力模糊与磨砂玻璃效果" Style="{StaticResource DescriptionStyle}" /></StackPanel><ComboBox x:Name="BackdropMaterialCombo" Grid.Column="1" Width="118" HorizontalAlignment="Right" DisplayMemberPath="DisplayName" ItemsSource="{Binding BackdropMaterialOptions}" SelectedItem="{Binding SelectedBackdropMaterialOption, Mode=TwoWay}" Style="{StaticResource MonitorComboStyle}" DropDownOpened="BackdropMaterialComboBox_DropDownOpened" /></Grid></Border>
+
+                    <Border Style="{StaticResource CardStyle}"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"><StackPanel Spacing="1.5"><TextBlock Text="面板背景模糊" Style="{StaticResource TitleStyle}" /><TextBlock Text="调整当前材质的浓度与透光度" Style="{StaticResource DescriptionStyle}" /><TextBlock x:Name="BackdropPolicyNotice" Style="{StaticResource DescriptionStyle}" TextWrapping="Wrap" Visibility="Collapsed" /></StackPanel><ToggleButton x:Name="BackdropToggle" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding IsWindowBackdropEnabled, Mode=TwoWay}" Checked="SettingsToggle_StateChanged" Unchecked="SettingsToggle_StateChanged" Style="{StaticResource MiniToggleStyle}" /></Grid></Border>
+
+                    <Border x:Name="BlurSliderCard" Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="1.5">
+                            <Grid ColumnDefinitions="*,Auto"><TextBlock Text="面板背景材质强度" Style="{StaticResource TitleStyle}" /><TextBlock x:Name="BlurValueText" Grid.Column="1" Text="28" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" Foreground="#FF38BDF8" /></Grid>
+                            <TextBlock Text="5～60；原生玻璃调整材质浓度，兼容快照调整模糊程度" Style="{StaticResource DescriptionStyle}" TextWrapping="Wrap" />
+                            <Grid x:Name="BlurTrackGrid" Height="15" Margin="1,3,1,0" SizeChanged="BlurTrackGrid_SizeChanged">
+                                <Border Height="4.5" VerticalAlignment="Center" Background="{ThemeResource TrackBrush}" CornerRadius="3" />
+                                <Border x:Name="BlurTrackFill" Height="4.5" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{StaticResource TrackGradient}" CornerRadius="3" />
+                                <Canvas IsHitTestVisible="False"><Border x:Name="BlurTrackThumb" Width="22" Height="12" Background="{ThemeResource ThumbBrush}" CornerRadius="6" /></Canvas>
+                                <Slider x:Name="BlurSlider" Minimum="5" Maximum="60" StepFrequency="1" Value="{Binding PanelBlurRadius, Mode=TwoWay}" Opacity="0.01" ValueChanged="BlurSlider_ValueChanged" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Padding="12" Style="{StaticResource CardStyle}">
+                        <StackPanel Spacing="10">
+                            <Grid><TextBlock Text="显示器与输出设备自动绑定" Style="{StaticResource TitleStyle}" HorizontalAlignment="Center" /><Border Height="1" Width="172" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,-6" Background="{ThemeResource CardBorderBrush}" /></Grid>
+                            <TextBlock Text="原绑定缺少硬件身份或身份发生变化，请重新选择对应的输出设备以确认绑定。旧记录已保留。" Style="{StaticResource DescriptionStyle}" TextWrapping="Wrap" Visibility="{Binding MonitorBindingNoticeVisibility}" />
+                            <ItemsRepeater ItemsSource="{Binding MonitorMappings}">
+                                <ItemsRepeater.Layout><StackLayout Spacing="8" /></ItemsRepeater.Layout>
+                                <ItemsRepeater.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:MonitorMappingRowViewModel">
+                                        <Grid ColumnDefinitions="170,*" ColumnSpacing="12" MinHeight="36">
+                                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="5" VerticalAlignment="Center" ToolTipService.ToolTip="{x:Bind IdentityDescription}">
+                                                <FontIcon Glyph="&#xE7F4;" FontFamily="Segoe Fluent Icons" FontSize="12" Foreground="#FF7DD3FC" VerticalAlignment="Top" Margin="0,3,0,0" />
+                                                <StackPanel Grid.Column="1" Spacing="1">
+                                                    <TextBlock Text="{x:Bind DisplayLabel}" FontFamily="Segoe UI Variable Text" FontSize="11.5" FontWeight="SemiBold" Foreground="{ThemeResource PrimaryBrush}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{x:Bind HardwareDisplayName}" Visibility="{x:Bind HardwareDisplayNameVisibility}" FontFamily="Segoe UI Variable Text" FontSize="10" Foreground="{ThemeResource SecondaryBrush}" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center" DisplayMemberPath="DisplayName" ItemsSource="{x:Bind OutputDeviceOptions}" SelectedItem="{x:Bind SelectedDevice, Mode=TwoWay}" IsEnabled="{x:Bind IsBindingEnabled}" Style="{StaticResource MonitorComboStyle}" DropDownOpened="MonitorComboBox_DropDownOpened" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsRepeater.ItemTemplate>
+                            </ItemsRepeater>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        <InfoBar x:Name="DiagnosticsExportInfoBar"
+                 Margin="0,8,0,0"
+                 MaxWidth="488"
+                 HorizontalAlignment="Center"
+                 VerticalAlignment="Top"
+                 IsOpen="False"
+                 IsClosable="True"
+                 Severity="Success"
+                 Title="诊断日志"
+                 AutomationProperties.Name="诊断日志导出结果" />
+    </Grid>
+</UserControl>

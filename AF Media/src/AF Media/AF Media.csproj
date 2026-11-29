@@ -1,0 +1,72 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>icon.ico</ApplicationIcon>
+    <AssemblyName>AF Media</AssemblyName>
+    <PackageId>AF.Media</PackageId>
+    <AssemblyTitle>AF Media</AssemblyTitle>
+    <RootNamespace>AFMedia</RootNamespace>
+    <Version>1.0.0</Version>
+    <Authors>AmorFate</Authors>
+    <Copyright>Copyright (c) 2026 AmorFate</Copyright>
+    <RepositoryUrl>https://github.com/chtxz2002/SoundView</RepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Product>AF Media</Product>
+    <Description>SoundView media component for Windows 11.</Description>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>embedded</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release' and '$(RuntimeIdentifier)' == 'win-x64'">
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\..\src\Shared\BackdropPolicyMonitor.cs" Link="Shared\BackdropPolicyMonitor.cs" />
+    <Resource Include="icon.ico" />
+    <Content Include="ThirdParty\PresentMon\PresentMon.exe"
+             TargetPath="PresentMon.exe"
+             ExcludeFromSingleFile="true"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="ThirdParty\PresentMon\LICENSE-PresentMon.txt"
+             TargetPath="LICENSE-PresentMon.txt"
+             ExcludeFromSingleFile="true"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="ThirdParty\NOTICE-LibreHardwareMonitorLib.txt"
+             TargetPath="NOTICE-LibreHardwareMonitorLib.txt"
+             ExcludeFromSingleFile="true"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AF Media.Core\AF Media.Core.csproj" />
+    <ProjectReference Include="..\AF Media.Components.Wpf\AF Media.Components.Wpf.csproj" />
+    <ProjectReference Include="..\AF Media.Layout\AF Media.Layout.csproj" />
+    <ProjectReference Include="..\AF Media.LayoutEditor.Wpf\AF Media.LayoutEditor.Wpf.csproj" />
+    <ProjectReference Include="..\AF Media.Platform.Windows\AF Media.Platform.Windows.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.11" />
+    <PackageReference Include="unchihugo.WPF-UI" Version="4.4.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AF Media.Core.Tests" />
+    <Folder Include="Services\Players\" />
+  </ItemGroup>
+</Project>

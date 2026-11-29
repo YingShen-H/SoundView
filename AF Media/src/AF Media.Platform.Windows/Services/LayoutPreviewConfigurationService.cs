@@ -1,0 +1,276 @@
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using AFMedia.Layout.Serialization;
+
+namespace AFMedia.Services;
+
+/// <summary>
+/// A named snapshot of both AF Media layout orientations.
+/// </summary>
+public sealed record LayoutPreviewConfiguration(
+    string Name,
+    DateTimeOffset UpdatedAt,
+    LayoutDocument Layout);
+
+public sealed record LayoutPreviewConfigurationState(
+    IReadOnlyList<LayoutPreviewConfiguration> Configurations,
+    string? ActiveConfigurationName);
+
+/// <summary>
+/// Reads and writes named preview layouts independently from the active layout.
+/// </summary>
+public static class LayoutPreviewConfigurationService
+{
+    private const string ConfigurationDirectoryName = "profiles";
+    private const string ConfigurationFileName = "preview-configurations.json";
+    private const string BackupFileName = "preview-configurations.json.bak";
+    private const int CurrentSchemaVersion = 1;
+
+    private static readonly JsonSerializerOptions SerializerOptions = new()
+    {
+        AllowTrailingCommas = true,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        ReadCommentHandling = JsonCommentHandling.Skip,
+        PropertyNameCaseInsensitive = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true
+    };
+
+    static LayoutPreviewConfigurationService()
+    {
+        SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase));
+    }
+
+    public static string ConfigurationFilePath => Path.Combine(
+        ConfigurationDataPathService.EnsureMigratedAndGetAfMediaProfilesDirectory(),
+        ConfigurationFileName);
+
+    public static LayoutPreviewConfigurationState LoadState()
+    {
+        if (!File.Exists(ConfigurationFilePath))
+        {
+            return new LayoutPreviewConfigurationState([], null);
+        }
+
+        try
+        {
+            return LoadStateFile(ConfigurationFilePath);
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLogService.Write(
+                "layout-preview-configurations-read",
+                exception,
+                ConfigurationFilePath);
+            PreserveInvalidFile(ConfigurationFilePath);
+            return new LayoutPreviewConfigurationState([], null);
+        }
+    }
+
+    public static IReadOnlyList<LayoutPreviewConfiguration> Load() => LoadState().Configurations;
+
+    public static string? ResolveInitialActiveName(
+        LayoutPreviewConfigurationState state,
+        LayoutDocument currentLayout)
+    {
+        // Older files and files written while the active selection was cleared
+        // can contain no name (or an empty name). Treat that as missing state and
+        // recover from the layout instead of permanently showing the placeholder.
+        if (!string.IsNullOrWhiteSpace(state.ActiveConfigurationName))
+        {
+            var saved = state.Configurations.FirstOrDefault(configuration =>
+                string.Equals(
+                    configuration.Name,
+                    state.ActiveConfigurationName.Trim(),
+                    StringComparison.OrdinalIgnoreCase));
+            if (saved is not null)
+            {
+                return saved.Name;
+            }
+        }
+
+        var current = JsonSerializer.Serialize(
+            LayoutDocumentNormalizer.Normalize(currentLayout),
+            SerializerOptions);
+        var matching = state.Configurations.FirstOrDefault(configuration =>
+            JsonSerializer.Serialize(
+                LayoutDocumentNormalizer.Normalize(configuration.Layout),
+                SerializerOptions) == current);
+        return matching?.Name ?? (state.Configurations.Count == 1
+            ? state.Configurations[0].Name
+            : null);
+    }
+
+    public static void Save(
+        IEnumerable<LayoutPreviewConfiguration> configurations,
+        string? activeConfigurationName)
+    {
+        try
+        {
+            SaveFile(ConfigurationFilePath, configurations, activeConfigurationName);
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLogService.Write(
+                "layout-preview-configurations-write",
+                exception,
+                ConfigurationFilePath);
+            throw;
+        }
+    }
+
+    internal static IReadOnlyList<LayoutPreviewConfiguration> LoadFile(string path) =>
+        LoadStateFile(path).Configurations;
+
+    internal static LayoutPreviewConfigurationState LoadStateFile(string path)
+    {
+        var json = File.ReadAllText(path, Encoding.UTF8);
+        var document = JsonSerializer.Deserialize<PreviewConfigurationDocument>(json, SerializerOptions)
+            ?? throw new InvalidDataException("Preview configuration file is empty.");
+        if (document.SchemaVersion != CurrentSchemaVersion)
+        {
+            throw new InvalidDataException(
+                $"Unsupported preview configuration schema version: {document.SchemaVersion}.");
+        }
+
+        var configurations = Normalize(document.Configurations ?? []);
+        return new LayoutPreviewConfigurationState(
+            configurations,
+            NormalizeActiveName(document.ActiveConfigurationName, configurations));
+    }
+
+    internal static void SaveFile(
+        string path,
+        IEnumerable<LayoutPreviewConfiguration> configurations,
+        string? activeConfigurationName)
+    {
+        var normalized = Normalize(configurations);
+        var document = new PreviewConfigurationDocument(
+            CurrentSchemaVersion,
+            normalized,
+            NormalizeActiveName(activeConfigurationName, normalized));
+        WriteFile(path, JsonSerializer.Serialize(document, SerializerOptions));
+    }
+
+    internal static void WriteFile(string path, string json)
+    {
+        var directory = Path.GetDirectoryName(path)
+            ?? throw new InvalidOperationException("Preview configuration directory cannot be resolved.");
+        Directory.CreateDirectory(directory);
+
+        var temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
+        var backupPath = Path.Combine(directory, BackupFileName);
+        try
+        {
+            File.WriteAllText(
+                temporaryPath,
+                json,
+                new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+
+            if (!File.Exists(path))
+            {
+                File.Move(temporaryPath, path);
+                return;
+            }
+
+            try
+            {
+                File.Replace(
+                    temporaryPath,
+                    path,
+                    backupPath,
+                    ignoreMetadataErrors: true);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                DiagnosticsLogService.Write(
+                    "layout-preview-configurations-replace-fallback",
+                    exception,
+                    path);
+                File.Copy(path, backupPath, overwrite: true);
+                File.Copy(temporaryPath, path, overwrite: true);
+            }
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(temporaryPath))
+                {
+                    File.Delete(temporaryPath);
+                }
+            }
+            catch (Exception exception)
+            {
+                DiagnosticsLogService.Write(
+                    "layout-preview-configurations-temp-cleanup",
+                    exception,
+                    temporaryPath);
+            }
+        }
+    }
+
+    private static IReadOnlyList<LayoutPreviewConfiguration> Normalize(
+        IEnumerable<LayoutPreviewConfiguration> configurations)
+    {
+        var byName = new Dictionary<string, LayoutPreviewConfiguration>(StringComparer.OrdinalIgnoreCase);
+        foreach (var configuration in configurations)
+        {
+            var name = configuration.Name.Trim();
+            if (name.Length == 0)
+            {
+                continue;
+            }
+
+            byName[name] = configuration with
+            {
+                Name = name,
+                Layout = LayoutDocumentNormalizer.Normalize(configuration.Layout)
+            };
+        }
+
+        return byName.Values
+            .OrderBy(configuration => configuration.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToArray();
+    }
+
+    private static string? NormalizeActiveName(
+        string? activeConfigurationName,
+        IReadOnlyList<LayoutPreviewConfiguration> configurations)
+    {
+        if (activeConfigurationName is null or "")
+        {
+            return activeConfigurationName;
+        }
+
+        return configurations
+            .FirstOrDefault(configuration => string.Equals(
+                configuration.Name,
+                activeConfigurationName.Trim(),
+                StringComparison.OrdinalIgnoreCase))?.Name ?? string.Empty;
+    }
+
+    private static void PreserveInvalidFile(string path)
+    {
+        try
+        {
+            File.Copy(
+                path,
+                $"{path}.invalid-{DateTime.UtcNow:yyyyMMddHHmmssfff}",
+                overwrite: false);
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLogService.Write(
+                "layout-preview-configurations-preserve-invalid",
+                exception,
+                path);
+        }
+    }
+
+    private sealed record PreviewConfigurationDocument(
+        int SchemaVersion,
+        IReadOnlyList<LayoutPreviewConfiguration> Configurations,
+        string? ActiveConfigurationName = null);
+}

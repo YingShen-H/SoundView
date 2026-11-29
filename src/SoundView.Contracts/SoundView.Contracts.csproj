@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>SoundView.Contracts</AssemblyName>
+    <AssemblyTitle>SoundView.Contracts</AssemblyTitle>
+    <Product>SoundView</Product>
+    <PackageId>SoundView.Contracts</PackageId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SoundView.Core\SoundView.Core.csproj" />
+  </ItemGroup>
+</Project>

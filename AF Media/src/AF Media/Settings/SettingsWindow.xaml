@@ -1,0 +1,729 @@
+<ui:FluentWindow x:Class="AFMedia.Settings.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:editorViews="urn:soundview:af-media:layout-editor"
+        Title="{DynamicResource Settings.WindowTitle}"
+        Icon="/AF Media;component/icon.ico"
+        Width="1080"
+        Height="800"
+        MinWidth="900"
+        MinHeight="620"
+        Background="Transparent"
+        Foreground="{DynamicResource MenuPrimaryTextBrush}"
+        FontFamily="{DynamicResource AppTextFontFamily}"
+        WindowStartupLocation="CenterScreen"
+        ShowInTaskbar="False"
+        ExtendsContentIntoTitleBar="True"
+        WindowBackdropType="None"
+        TextOptions.TextFormattingMode="Ideal"
+        TextOptions.TextRenderingMode="ClearType"
+        UseLayoutRounding="True">
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.MergedDictionaries>
+        <ui:ThemesDictionary Theme="Unknown" />
+        <ui:ControlsDictionary />
+        <ResourceDictionary Source="/AF Media;component/Resources/Themes/Settings.Fluent.xaml" />
+      </ResourceDictionary.MergedDictionaries>
+      <Style TargetType="{x:Type ScrollViewer}" BasedOn="{StaticResource UiScrollViewer}">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      </Style>
+      <Style TargetType="{x:Type ui:PassiveScrollViewer}" BasedOn="{StaticResource UiScrollViewer}">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      </Style>
+      <Style TargetType="{x:Type ListBox}" BasedOn="{StaticResource DefaultListBoxStyle}">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      </Style>
+    </ResourceDictionary>
+  </Window.Resources>
+
+  <Grid x:Name="RootSurfaceGrid"
+        Background="{DynamicResource MenuBackgroundBrush}">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="48" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+    <ui:TitleBar x:Name="SettingsTitleBar"
+                 Grid.Row="0"
+                 Panel.ZIndex="2"
+                 Title="{DynamicResource Settings.WindowTitle}"
+                 HorizontalContentAlignment="Center">
+      <ui:TitleBar.Icon>
+        <ui:ImageIcon Source="/AF Media;component/icon.ico" />
+      </ui:TitleBar.Icon>
+      <ui:TitleBar.CenterContent>
+        <Grid Width="360" VerticalAlignment="Center">
+          <TextBox x:Name="SearchBox"
+                   Height="34"
+                   Padding="12,6"
+                   ToolTip="{DynamicResource Settings.Search.Placeholder}"
+                   TextChanged="SearchBox_OnTextChanged" />
+          <TextBlock x:Name="SearchPlaceholder"
+                     Margin="12,0"
+                     VerticalAlignment="Center"
+                     IsHitTestVisible="False"
+                     Foreground="{DynamicResource MenuSecondaryTextBrush}"
+                     Text="{DynamicResource Settings.Search.Placeholder}" />
+        </Grid>
+      </ui:TitleBar.CenterContent>
+    </ui:TitleBar>
+
+    <Grid Grid.Row="1" Margin="4,0,4,4">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="{Binding NavigationPaneWidth}" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
+      <Border Grid.Column="0"
+              Padding="4,0,8,0"
+              BorderBrush="{DynamicResource MenuSeparatorBrush}"
+              BorderThickness="0,0,1,0">
+        <Grid>
+          <Grid.RowDefinitions>
+            <RowDefinition Height="48" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+          <ui:Button x:Name="NavigationPaneToggle"
+                     Width="44"
+                     Height="40"
+                     HorizontalAlignment="Left"
+                     Appearance="Transparent"
+                     ToolTip="{DynamicResource Settings.Categories}"
+                     Command="{Binding ToggleNavigationPaneCommand}">
+            <ui:SymbolIcon x:Name="NavigationPaneIcon" Symbol="PanelLeftContract20" />
+          </ui:Button>
+          <ListBox x:Name="NavigationList"
+                   Grid.Row="1"
+                   Background="Transparent"
+                   BorderThickness="0"
+                   ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                   ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                   ItemContainerStyle="{StaticResource SettingsNavigationItemStyle}"
+                   SelectedIndex="0"
+                   SelectionChanged="NavigationList_OnSelectionChanged">
+            <ListBoxItem Tag="General" ToolTip="{DynamicResource Settings.Nav.General}">
+              <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon Width="32" Symbol="Settings24" />
+                <TextBlock Text="{DynamicResource Settings.Nav.General}"
+                           Style="{StaticResource SettingsNavigationLabelStyle}" />
+              </StackPanel>
+            </ListBoxItem>
+            <ListBoxItem Tag="Layout" ToolTip="{DynamicResource Settings.Nav.Layout}">
+              <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon Width="32" Symbol="ArrowMove24" />
+                <TextBlock Text="{DynamicResource Settings.Nav.Layout}"
+                           Style="{StaticResource SettingsNavigationLabelStyle}" />
+              </StackPanel>
+            </ListBoxItem>
+            <ListBoxItem Tag="LayoutEditor" ToolTip="{DynamicResource Settings.Nav.LayoutEditor}">
+              <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon Width="32" Symbol="GridDots24" />
+                <TextBlock Text="{DynamicResource Settings.Nav.LayoutEditor}"
+                           Style="{StaticResource SettingsNavigationLabelStyle}" />
+              </StackPanel>
+            </ListBoxItem>
+            <ListBoxItem Tag="Appearance" ToolTip="{DynamicResource Settings.Nav.Appearance}">
+              <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon Width="32" Symbol="Color24" />
+                <TextBlock Text="{DynamicResource Settings.Nav.Appearance}"
+                           Style="{StaticResource SettingsNavigationLabelStyle}" />
+              </StackPanel>
+            </ListBoxItem>
+          </ListBox>
+        </Grid>
+      </Border>
+
+      <ScrollViewer x:Name="SettingsPageScrollViewer"
+                    Grid.Column="1"
+                    Margin="18,12,8,0"
+                    PanningMode="VerticalOnly"
+                    HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Hidden"
+                    HorizontalContentAlignment="Stretch"
+                    SizeChanged="SettingsPageScrollViewer_OnSizeChanged">
+        <Grid MaxWidth="1000" Margin="0,0,12,24" HorizontalAlignment="Stretch">
+          <StackPanel x:Name="SearchResultsPage" Visibility="Collapsed">
+            <TextBlock Text="{DynamicResource Settings.Search.Results}" Style="{StaticResource SettingsPageTitleStyle}" />
+            <TextBlock x:Name="SearchResultsSummaryText"
+                       Margin="0,6,0,20"
+                       Style="{StaticResource SettingsRowDescriptionStyle}" />
+            <ListBox x:Name="SearchResultsList"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                     ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                     ItemContainerStyle="{StaticResource SettingsSearchResultItemStyle}"
+                     SelectionChanged="SearchResults_OnSelectionChanged">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Title}"
+                               FontSize="14"
+                               Foreground="{DynamicResource MenuPrimaryTextBrush}" />
+                    <TextBlock Grid.Column="1"
+                               Margin="18,0,0,0"
+                               VerticalAlignment="Center"
+                               FontSize="12"
+                               Foreground="{DynamicResource MenuSecondaryTextBrush}"
+                               Text="{Binding PageTitle}" />
+                  </Grid>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <TextBlock x:Name="SearchEmptyText"
+                       Text="{DynamicResource Settings.Search.NoResults}"
+                       Visibility="Collapsed"
+                       Style="{StaticResource SettingsRowDescriptionStyle}" />
+          </StackPanel>
+
+          <StackPanel x:Name="GeneralPage">
+            <TextBlock Text="{DynamicResource Settings.Nav.General}" Style="{StaticResource SettingsPageTitleStyle}" />
+            <TextBlock Text="{DynamicResource Settings.General.Description}"
+                       Margin="0,6,0,18"
+                       Style="{StaticResource SettingsRowDescriptionStyle}" />
+            <TextBlock Text="{DynamicResource Settings.General.NoMediaSectionTitle}" Style="{StaticResource SettingsSectionTitleStyle}" />
+            <TextBlock Text="{DynamicResource Settings.General.NoMediaSectionDescription}"
+                       Margin="0,0,0,10"
+                       Style="{StaticResource SettingsRowDescriptionStyle}" />
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon TextBulletListSquare24}">
+              <ui:CardControl.Header>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="240" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="0,0,16,0" VerticalAlignment="Center">
+                    <TextBlock Text="{DynamicResource Settings.General.NoMediaTextTitle}" TextWrapping="Wrap" Style="{StaticResource SettingsRowTitleStyle}" />
+                    <TextBlock Text="{DynamicResource Settings.General.NoMediaTextDescription}" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Width="240" VerticalAlignment="Center">
+                    <ComboBox x:Name="NoMediaModeComboBox"
+                              Height="34"
+                              SelectionChanged="NoMediaModeComboBox_OnSelectionChanged">
+                      <ComboBoxItem Content="{DynamicResource Settings.General.NoMediaModeCustom}" />
+                      <ComboBoxItem Content="{DynamicResource Settings.General.NoMediaModeTriggered}" />
+                    </ComboBox>
+                    <StackPanel x:Name="NoMediaCustomContentPanel" Margin="0,10,0,0">
+                      <TextBlock Text="{DynamicResource Settings.General.NoMediaTitleLabel}"
+                                 Margin="0,0,0,4"
+                                 Style="{StaticResource SettingsRowDescriptionStyle}" />
+                      <TextBox x:Name="NoMediaTitleTextBox"
+                               Height="34"
+                               Padding="12,6"
+                               MaxLength="80"
+                               LostFocus="NoMediaText_OnLostFocus" />
+                      <TextBlock Text="{DynamicResource Settings.General.NoMediaSubtitleLabel}"
+                                 Margin="0,10,0,4"
+                                 Style="{StaticResource SettingsRowDescriptionStyle}" />
+                      <TextBox x:Name="NoMediaSubtitleTextBox"
+                               Height="34"
+                               Padding="12,6"
+                               MaxLength="140"
+                               LostFocus="NoMediaText_OnLostFocus" />
+                    </StackPanel>
+                  </StackPanel>
+                </Grid>
+              </ui:CardControl.Header>
+              <CheckBox x:Name="NoMediaStateEnabledCheckBox"
+                        Style="{StaticResource SettingsNoMediaToggleStyle}"
+                        AutomationProperties.Name="{DynamicResource Settings.General.NoMediaTextTitle}"
+                        ToolTip="{DynamicResource Settings.General.NoMediaMutualExclusionHint}"
+                        ToolTipService.ShowOnDisabled="True"
+                        Checked="NoMediaToggle_OnChanged"
+                        Unchecked="NoMediaToggle_OnChanged" />
+            </ui:CardControl>
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon EyeOff24}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.General.HideArtworkWhenNoMediaTitle}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock Text="{DynamicResource Settings.General.HideArtworkWhenNoMediaDescription}" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <CheckBox x:Name="HideArtworkWhenNoMediaCheckBox" Style="{StaticResource SettingsCardToggleStyle}" Checked="WindowCheckBox_OnChanged" Unchecked="WindowCheckBox_OnChanged" />
+            </ui:CardControl>
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon EyeOff24}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.General.HideMiddleContainerWhenNoMediaTitle}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock Text="{DynamicResource Settings.General.HideMiddleContainerWhenNoMediaDescription}" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <CheckBox x:Name="HideMiddleContainerWhenNoMediaCheckBox"
+                        Style="{StaticResource SettingsNoMediaToggleStyle}"
+                        ToolTip="{DynamicResource Settings.General.NoMediaMutualExclusionHint}"
+                        ToolTipService.ShowOnDisabled="True"
+                        Checked="NoMediaToggle_OnChanged"
+                        Unchecked="NoMediaToggle_OnChanged" />
+            </ui:CardControl>
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon EyeOff24}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.General.HideTrailingContainerWhenNoMediaTitle}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock Text="{DynamicResource Settings.General.HideTrailingContainerWhenNoMediaDescription}" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <CheckBox x:Name="HideTrailingContainerWhenNoMediaCheckBox" Style="{StaticResource SettingsCardToggleStyle}" Checked="WindowCheckBox_OnChanged" Unchecked="WindowCheckBox_OnChanged" />
+            </ui:CardControl>
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon Globe24}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.Language.SectionTitle}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock Text="{DynamicResource Settings.Language.Description}" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <WrapPanel MaxWidth="520">
+                  <RadioButton x:Name="LanguageFollowSystemRadioButton" Content="{DynamicResource Settings.Language.FollowSystem}" GroupName="LanguageMode" Style="{StaticResource SettingsSegmentStyle}" Checked="LanguageRadio_OnChanged" />
+                  <RadioButton x:Name="LanguageZhCnRadioButton" Content="{DynamicResource Settings.Language.ZhCn}" GroupName="LanguageMode" Style="{StaticResource SettingsSegmentStyle}" Checked="LanguageRadio_OnChanged" />
+                  <RadioButton x:Name="LanguageZhTwRadioButton" Content="{DynamicResource Settings.Language.ZhTw}" GroupName="LanguageMode" Style="{StaticResource SettingsSegmentStyle}" Checked="LanguageRadio_OnChanged" />
+                  <RadioButton x:Name="LanguageEnUsRadioButton" Content="{DynamicResource Settings.Language.EnUs}" GroupName="LanguageMode" Style="{StaticResource SettingsSegmentStyle}" Checked="LanguageRadio_OnChanged" />
+              </WrapPanel>
+            </ui:CardControl>
+
+            <TextBlock Text="{DynamicResource Settings.Nav.Performance}" Style="{StaticResource SettingsSectionTitleStyle}" />
+            <TextBlock Text="{DynamicResource Settings.Performance.Description}"
+                       Margin="0,0,0,10"
+                       Style="{StaticResource SettingsRowDescriptionStyle}" />
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon Gauge24}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.Performance.LowPerfTitle}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock Text="{DynamicResource Settings.Performance.LowPerfDescription}" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <CheckBox x:Name="LowGpuModeCheckBox" Style="{StaticResource SettingsCardToggleStyle}" Checked="MetricCheckBox_OnChanged" Unchecked="MetricCheckBox_OnChanged" />
+            </ui:CardControl>
+            <TextBlock Text="{DynamicResource Settings.Performance.Diagnostics}" Style="{StaticResource SettingsSectionTitleStyle}" />
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon LockClosed24}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.Performance.FpsPermissionTitle}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock Text="{DynamicResource Settings.Performance.FpsPermissionDescription}" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                  <TextBlock x:Name="FpsPermissionStatusText" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <Button x:Name="ConfigureFpsPermissionButton"
+                      Content="{DynamicResource Settings.Performance.FpsPermissionAction}"
+                      Style="{StaticResource SettingsActionButtonStyle}"
+                      Click="ConfigureFpsPermission_OnClick" />
+            </ui:CardControl>
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon PlugConnected24}">
+              <ui:CardControl.Header>
+                <TextBlock Text="{DynamicResource Settings.Performance.Reconnect}" Style="{StaticResource SettingsRowTitleStyle}" />
+              </ui:CardControl.Header>
+              <Button Content="{DynamicResource Settings.Performance.Reconnect}" Style="{StaticResource SettingsActionButtonStyle}" Click="Reconnect_OnClick" />
+            </ui:CardControl>
+
+            <TextBlock Text="{DynamicResource Settings.General.Reset}" Style="{StaticResource SettingsSectionTitleStyle}" />
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon ArrowReset24}">
+              <ui:CardControl.Header>
+                <TextBlock Text="{DynamicResource Settings.General.ResetAll}" Style="{StaticResource SettingsRowTitleStyle}" />
+              </ui:CardControl.Header>
+              <Button x:Name="ResetDefaultsButton" Content="{DynamicResource Settings.General.ResetAll}" Style="{StaticResource SettingsActionButtonStyle}" Click="ResetDefaults_OnClick" />
+            </ui:CardControl>
+          </StackPanel>
+
+          <StackPanel x:Name="LayoutPage" Visibility="Collapsed">
+            <TextBlock Text="{DynamicResource Settings.Nav.Layout}" Style="{StaticResource SettingsPageTitleStyle}" />
+            <TextBlock Text="{DynamicResource Settings.Layout.Description}"
+                       Margin="0,6,0,20"
+                       Style="{StaticResource SettingsRowDescriptionStyle}" />
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon WindowConsole20}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.Layout.WindowMode}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock Text="{DynamicResource Settings.Layout.WindowModeHint}" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <WrapPanel MaxWidth="360">
+                <RadioButton x:Name="TaskbarModeRadioButton" Content="{DynamicResource Settings.Layout.DockToTaskbar}" GroupName="HostMode" Style="{StaticResource SettingsSegmentStyle}" Checked="WindowRadio_OnChanged" />
+                <RadioButton x:Name="FloatingModeRadioButton" Content="{DynamicResource Settings.Layout.Floating}" GroupName="HostMode" Style="{StaticResource SettingsSegmentStyle}" Checked="WindowRadio_OnChanged" />
+              </WrapPanel>
+            </ui:CardControl>
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon Desktop24}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.Layout.Screen}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock Text="{DynamicResource Settings.Layout.ScreenHint}" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <ComboBox x:Name="ScreenComboBox" Width="240" MinHeight="32" SelectionChanged="ScreenComboBox_OnSelectionChanged" />
+            </ui:CardControl>
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon ArrowAutofitContent24}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.Layout.Arrangement}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock Text="{DynamicResource Settings.Layout.ArrangementHint}" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <WrapPanel MaxWidth="460">
+                <RadioButton x:Name="AutomaticLayoutRadioButton" Content="{DynamicResource Settings.Common.Auto}" GroupName="LayoutMode" Style="{StaticResource SettingsSegmentStyle}" Checked="WindowRadio_OnChanged" />
+                <RadioButton x:Name="HorizontalLayoutRadioButton" Content="{DynamicResource Settings.Common.Horizontal}" GroupName="LayoutMode" Style="{StaticResource SettingsSegmentStyle}" Checked="WindowRadio_OnChanged" />
+                <RadioButton x:Name="VerticalLayoutRadioButton" Content="{DynamicResource Settings.Common.Vertical}" GroupName="LayoutMode" Style="{StaticResource SettingsSegmentStyle}" Checked="WindowRadio_OnChanged" />
+              </WrapPanel>
+            </ui:CardControl>
+
+            <TextBlock Text="{DynamicResource Settings.Layout.AvoidTaskbarTitle}" Style="{StaticResource SettingsSectionTitleStyle}" />
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon DesktopArrowRight24}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.Layout.AvoidTaskbarTitle}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock x:Name="AutomaticPlacementDescription" Text="{DynamicResource Settings.Layout.AvoidTaskbarDescription}" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <CheckBox x:Name="AutomaticPlacementCheckBox" Style="{StaticResource SettingsCardToggleStyle}" Checked="PlacementCheckBox_OnChanged" Unchecked="PlacementCheckBox_OnChanged" />
+            </ui:CardControl>
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon LockClosed24}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.Layout.LockPositionTitle}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock Text="{DynamicResource Settings.Layout.LockPositionDescription}" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <CheckBox x:Name="LockPositionCheckBox" Style="{StaticResource SettingsCardToggleStyle}" Checked="PlacementCheckBox_OnChanged" Unchecked="PlacementCheckBox_OnChanged" />
+            </ui:CardControl>
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon ArrowReset24}">
+              <ui:CardControl.Header>
+                <TextBlock Text="{DynamicResource Settings.Layout.ResetPosition}" Style="{StaticResource SettingsRowTitleStyle}" />
+              </ui:CardControl.Header>
+              <Button Content="{DynamicResource Settings.Layout.ResetPosition}" Style="{StaticResource SettingsActionButtonStyle}" Click="ResetPosition_OnClick" />
+            </ui:CardControl>
+          </StackPanel>
+
+          <Grid x:Name="LayoutEditorPage" Visibility="Collapsed">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <Grid Margin="0,0,0,8">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0">
+                <TextBlock Text="{DynamicResource Settings.Nav.LayoutEditor}" Style="{StaticResource SettingsPageTitleStyle}" />
+                <TextBlock Text="{DynamicResource Settings.Layout.EditorDescription}"
+                           Margin="0,3,0,0"
+                           TextWrapping="Wrap"
+                           Style="{StaticResource SettingsRowDescriptionStyle}" />
+              </StackPanel>
+              <TextBlock x:Name="LayoutEditorContextText"
+                         Grid.Column="1"
+                         Margin="16,4,0,0"
+                         MaxWidth="220"
+                         HorizontalAlignment="Right"
+                         VerticalAlignment="Top"
+                         FontWeight="SemiBold"
+                         TextWrapping="Wrap"
+                         TextTrimming="CharacterEllipsis"
+                         Foreground="{DynamicResource MenuPrimaryTextBrush}" />
+            </Grid>
+            <DockPanel Grid.Row="1" Margin="0,0,0,8">
+              <WrapPanel DockPanel.Dock="Right">
+                <ComboBox x:Name="LayoutPreviewConfigurationComboBox"
+                          Width="190"
+                          MinWidth="150"
+                          Margin="0,0,8,0"
+                          VerticalContentAlignment="Center"
+                          ToolTip="{DynamicResource Settings.Layout.EditorConfiguration}"
+                          SelectionChanged="LayoutPreviewConfigurationComboBox_OnSelectionChanged" />
+                <Button x:Name="LayoutSaveConfigurationButton"
+                        Content="{DynamicResource Settings.Layout.EditorSaveConfiguration}"
+                        Style="{StaticResource SettingsActionButtonStyle}"
+                        Click="LayoutSaveConfigurationButton_OnClick" />
+                <Button x:Name="LayoutResetProfileButton"
+                        Content="{DynamicResource Settings.Layout.EditorResetProfile}"
+                        Style="{StaticResource SettingsActionButtonStyle}"
+                        Click="LayoutResetProfileButton_OnClick" />
+              </WrapPanel>
+              <TextBlock Text="{DynamicResource Settings.Layout.EditorPalette}"
+                         VerticalAlignment="Center"
+                         Style="{StaticResource SettingsRowDescriptionStyle}" />
+            </DockPanel>
+            <Grid Grid.Row="2" MinHeight="0">
+              <Grid.RowDefinitions>
+                <RowDefinition x:Name="LayoutPreviewRow" Height="190" MinHeight="120" />
+                <RowDefinition Height="8" />
+                <RowDefinition Height="*" MinHeight="0" />
+              </Grid.RowDefinitions>
+              <!-- 预览只保留一层内容面板，去掉重复外框与多余内边距。 -->
+              <!-- Keep one content surface for the preview and remove the duplicated frame/chrome. -->
+              <Border Grid.Row="0"
+                      Background="Transparent"
+                      BorderThickness="0"
+                      Padding="0"
+                      AllowDrop="False">
+                <Border x:Name="LayoutVisualEditorHost"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        AllowDrop="False" />
+              </Border>
+              <!-- 底部三栏：组件库 28% / 属性设置 44% / 当前布局大纲 28%。 -->
+              <!-- Bottom three columns: palette 28% / properties 44% / layout tree 28%. -->
+              <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="1.1*" MinWidth="0" />
+                  <ColumnDefinition Width="8" />
+                  <ColumnDefinition Width="1.8*" MinWidth="0" />
+                  <ColumnDefinition Width="8" />
+                  <ColumnDefinition Width="1.1*" MinWidth="0" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0"
+                        Padding="8"
+                        Background="{DynamicResource MenuHoverBrush}"
+                        BorderBrush="{DynamicResource MenuBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        PreviewMouseLeftButtonDown="LayoutEditorOutsidePreview_OnPreviewMouseLeftButtonDown">
+                  <Grid>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <editorViews:ComponentPaletteView x:Name="LayoutPaletteView"
+                                                      DataContext="{Binding}"
+                                                      ItemInvoked="LayoutPaletteView_OnItemInvoked"
+                                                      ItemDragRequested="LayoutPaletteView_OnItemDragRequested" />
+                    <TabControl x:Name="LayoutComponentCategories"
+                                Visibility="Collapsed"
+                                Style="{StaticResource LayoutCategoryTabControlStyle}" />
+                  </Grid>
+                </Border>
+                <Border Grid.Column="2"
+                        Padding="10,8,10,8"
+                        Background="{DynamicResource MenuHoverBrush}"
+                        BorderBrush="{DynamicResource MenuBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        PreviewMouseLeftButtonDown="LayoutEditorOutsidePreview_OnPreviewMouseLeftButtonDown">
+                  <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden">
+                    <StackPanel>
+                      <DockPanel Margin="0,0,0,8">
+                        <Button x:Name="LayoutRemoveButton"
+                                DockPanel.Dock="Right"
+                                Content="{DynamicResource Settings.Layout.EditorRemove}"
+                                Style="{StaticResource SettingsActionButtonStyle}"
+                                Click="LayoutRemoveButton_OnClick" />
+                        <TextBlock x:Name="LayoutEditorSelectionText"
+                                   VerticalAlignment="Center"
+                                   FontWeight="SemiBold"
+                                   TextTrimming="CharacterEllipsis"
+                                   Text="{DynamicResource Settings.Layout.EditorNoSelection}" />
+                      </DockPanel>
+                      <TextBlock x:Name="LayoutEditorMessageText"
+                                 Margin="0,0,0,6"
+                                 TextWrapping="Wrap"
+                                 Style="{StaticResource SettingsRowDescriptionStyle}" />
+                      <editorViews:LayoutInspectorView Margin="0,0,0,6" />
+                      <Border x:Name="LayoutPropertyHost" />
+                    </StackPanel>
+                  </ScrollViewer>
+                </Border>
+                <Border x:Name="LayoutObjectTreePanel"
+                        Grid.Column="4"
+                        Padding="8"
+                        Background="{DynamicResource MenuHoverBrush}"
+                        BorderBrush="{DynamicResource MenuBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="6"
+                        PreviewMouseLeftButtonDown="LayoutEditorOutsidePreview_OnPreviewMouseLeftButtonDown">
+                  <Grid>
+                    <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                  </Grid.RowDefinitions>
+                    <DockPanel Margin="2,0,0,6">
+                      <TextBlock Text="{DynamicResource Settings.Layout.EditorObjects}"
+                                 FontWeight="SemiBold"
+                                 VerticalAlignment="Center"
+                                 Margin="2,0,0,0" />
+                    </DockPanel>
+                    <editorViews:LayoutTreeView Grid.Row="1"
+                                                DataContext="{Binding}"
+                                                ItemSelected="LayoutTreeView_OnItemSelected" />
+                    <TreeView x:Name="LayoutObjectTree"
+                              Grid.Row="1"
+                              Visibility="Collapsed"
+                              Background="Transparent"
+                              BorderThickness="0"
+                              ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                              ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                              ItemContainerStyle="{StaticResource LayoutTreeViewItemStyle}"
+                              SelectedItemChanged="LayoutObjectTree_OnSelectedItemChanged">
+                      <TreeView.Resources>
+                        <Style TargetType="TreeViewItem" BasedOn="{StaticResource LayoutTreeViewItemStyle}" />
+                      </TreeView.Resources>
+                    </TreeView>
+                  </Grid>
+                </Border>
+              </Grid>
+            </Grid>
+          </Grid>
+
+          <StackPanel x:Name="AppearancePage" Visibility="Collapsed">
+            <TextBlock Text="{DynamicResource Settings.Nav.Appearance}" Style="{StaticResource SettingsPageTitleStyle}" />
+            <TextBlock Text="{DynamicResource Settings.Appearance.Description}"
+                       Margin="0,6,0,20"
+                       Style="{StaticResource SettingsRowDescriptionStyle}" />
+            <TextBlock Text="{DynamicResource Settings.Appearance.Fonts}" Style="{StaticResource SettingsSectionTitleStyle}" />
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon TextFont24}">
+              <ui:CardControl.Header>
+                <!-- 小字说明放标题下方（与“游戏帧率权限”卡同格式），内容区只留两个字体下拉，卡片更紧凑。 -->
+                <!-- The hint sits under the title (same format as the FPS-permission card) and the
+                     content keeps only the two font combos, keeping the card compact. -->
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.Appearance.Fonts}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <!-- MaxWidth + 换行约束：Header 里的长句不约束会一行撑到窗口外，把右侧控件挤出可视区。 -->
+                  <!-- MaxWidth + wrapping: an unconstrained long hint in the header stretches one line past
+                       the window edge and pushes the right-side controls out of view. -->
+                  <TextBlock
+                      Text="{DynamicResource Settings.Appearance.FontsHint}"
+                      MaxWidth="430"
+                      TextWrapping="Wrap"
+                      HorizontalAlignment="Left"
+                      Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <Grid Width="300">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.Appearance.LatinFont}" Margin="0,0,0,4" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                  <ComboBox x:Name="FontLatinComboBox"
+                            IsEditable="False"
+                            IsReadOnly="True"
+                            SelectionChanged="FontComboBox_OnSelectionChanged">
+                    <ComboBoxItem Content="{DynamicResource Settings.Appearance.FontSegoeUi}" />
+                    <ComboBoxItem Content="Arial" />
+                    <ComboBoxItem Content="Calibri" />
+                    <ComboBoxItem Content="Verdana" />
+                    <ComboBoxItem Content="Consolas" />
+                    <ComboBoxItem Content="Times New Roman" />
+                    <ComboBoxItem Content="{DynamicResource Settings.Appearance.FontFollowCjk}" />
+                  </ComboBox>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <TextBlock Text="{DynamicResource Settings.Appearance.CjkFont}" Margin="0,0,0,4" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                  <ComboBox x:Name="FontCjkComboBox"
+                            IsEditable="False"
+                            IsReadOnly="True"
+                            SelectionChanged="FontComboBox_OnSelectionChanged">
+                    <ComboBoxItem Content="{DynamicResource Settings.Appearance.FontSystemDefault}" />
+                    <ComboBoxItem Content="{DynamicResource Settings.Appearance.FontMsYaHei}" />
+                    <ComboBoxItem Content="{DynamicResource Settings.Appearance.FontDengXian}" />
+                    <ComboBoxItem Content="{DynamicResource Settings.Appearance.FontSimSun}" />
+                    <ComboBoxItem Content="{DynamicResource Settings.Appearance.FontSimHei}" />
+                    <ComboBoxItem Content="{DynamicResource Settings.Appearance.FontKaiTi}" />
+                    <ComboBoxItem Content="{DynamicResource Settings.Appearance.FontFangSong}" />
+                  </ComboBox>
+                </StackPanel>
+              </Grid>
+            </ui:CardControl>
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon TextFontSize24}">
+              <ui:CardControl.Header>
+                <TextBlock Text="{DynamicResource Settings.Appearance.FontWeight}" Style="{StaticResource SettingsRowTitleStyle}" />
+              </ui:CardControl.Header>
+              <!-- 导轨长度按用户指定固定为 350 DIP，其余布局（数值文字位置等）保持不变。 -->
+              <!-- The track is fixed at the user-specified 350 DIP; everything else stays unchanged. -->
+              <Grid Width="420">
+                <Slider x:Name="FontWeightSlider"
+                        Width="350"
+                        HorizontalAlignment="Left"
+                        Margin="0,0,8,0"
+                        Style="{StaticResource SettingsHorizontalSliderStyle}"
+                        Minimum="300"
+                        Maximum="900"
+                        TickFrequency="50"
+                        IsSnapToTickEnabled="False"
+                        ValueChanged="FontWeightSlider_OnValueChanged" />
+                <TextBlock x:Name="FontWeightValueText"
+                           Panel.ZIndex="1"
+                           HorizontalAlignment="Right"
+                           VerticalAlignment="Center"
+                           FontSize="14"
+                           Margin="0,0,2,0" />
+              </Grid>
+            </ui:CardControl>
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon TextCaseTitle24}">
+              <ui:CardControl.Header>
+                <TextBlock Text="{DynamicResource Settings.Appearance.FontPreview}" Style="{StaticResource SettingsRowTitleStyle}" />
+              </ui:CardControl.Header>
+              <TextBlock x:Name="FontPreviewText" Text="{DynamicResource Settings.Appearance.FontPreview}" FontSize="14" Foreground="{DynamicResource MenuPrimaryTextBrush}" />
+            </ui:CardControl>
+
+            <TextBlock Text="{DynamicResource Settings.Appearance.PlayerText}" Style="{StaticResource SettingsSectionTitleStyle}" />
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon TextColor24}">
+              <ui:CardControl.Header>
+                <TextBlock Text="{DynamicResource Settings.Appearance.PlayerText}" Style="{StaticResource SettingsRowTitleStyle}" />
+              </ui:CardControl.Header>
+              <WrapPanel MaxWidth="430">
+                <RadioButton x:Name="AutomaticForegroundRadioButton" Content="{DynamicResource Settings.Common.Auto}" GroupName="ForegroundMode" Style="{StaticResource SettingsSegmentStyle}" Checked="ThemeRadio_OnChanged" />
+                <RadioButton x:Name="LightForegroundRadioButton" Content="{DynamicResource Settings.Appearance.LightText}" GroupName="ForegroundMode" Style="{StaticResource SettingsSegmentStyle}" Checked="ThemeRadio_OnChanged" />
+                <RadioButton x:Name="DarkForegroundRadioButton" Content="{DynamicResource Settings.Appearance.DarkText}" GroupName="ForegroundMode" Style="{StaticResource SettingsSegmentStyle}" Checked="ThemeRadio_OnChanged" />
+              </WrapPanel>
+            </ui:CardControl>
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon Eye24}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.Appearance.ReadabilityTitle}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock Text="{DynamicResource Settings.Appearance.ReadabilityDescription}" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <CheckBox x:Name="EnhancedReadabilityCheckBox" Style="{StaticResource SettingsCardToggleStyle}" Checked="ThemeCheckBox_OnChanged" Unchecked="ThemeCheckBox_OnChanged" />
+            </ui:CardControl>
+
+            <TextBlock Text="{DynamicResource Settings.Appearance.MenuTheme}" Style="{StaticResource SettingsSectionTitleStyle}" />
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon Color24}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.Appearance.MenuTheme}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock Text="{DynamicResource Settings.Appearance.MenuThemeHint}" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <WrapPanel MaxWidth="380">
+                <RadioButton x:Name="AutomaticMenuThemeRadioButton" Content="{DynamicResource Settings.Common.Auto}" GroupName="MenuThemeMode" Style="{StaticResource SettingsSegmentStyle}" Checked="MenuThemeRadio_OnChanged" />
+                <RadioButton x:Name="LightMenuThemeRadioButton" Content="{DynamicResource Settings.Common.Light}" GroupName="MenuThemeMode" Style="{StaticResource SettingsSegmentStyle}" Checked="MenuThemeRadio_OnChanged" />
+                <RadioButton x:Name="DarkMenuThemeRadioButton" Content="{DynamicResource Settings.Common.Dark}" GroupName="MenuThemeMode" Style="{StaticResource SettingsSegmentStyle}" Checked="MenuThemeRadio_OnChanged" />
+              </WrapPanel>
+            </ui:CardControl>
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon Blur24}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.Appearance.BackdropTitle}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock Text="{DynamicResource Settings.Appearance.BackdropDescription}" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                  <TextBlock x:Name="MenuBackdropStatusText"
+                             Visibility="Collapsed"
+                             TextWrapping="Wrap"
+                             MaxWidth="460"
+                             HorizontalAlignment="Left"
+                             Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <CheckBox x:Name="MenuBackdropCheckBox"
+                        Style="{StaticResource SettingsCardToggleStyle}"
+                        Checked="MenuBackdropCheckBox_OnChanged"
+                        Unchecked="MenuBackdropCheckBox_OnChanged" />
+            </ui:CardControl>
+
+            <TextBlock Text="{DynamicResource Settings.Nav.Interaction}" Style="{StaticResource SettingsSectionTitleStyle}" />
+            <TextBlock Text="{DynamicResource Settings.Interaction.Description}"
+                       Margin="0,0,0,10"
+                       Style="{StaticResource SettingsRowDescriptionStyle}" />
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon WindowMultiple20}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.Interaction.TopMostTitle}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock Text="{DynamicResource Settings.Interaction.TopMostDescription}" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <CheckBox x:Name="AlwaysOnTopCheckBox" Style="{StaticResource SettingsCardToggleStyle}" Checked="WindowCheckBox_OnChanged" Unchecked="WindowCheckBox_OnChanged" />
+            </ui:CardControl>
+          </StackPanel>
+        </Grid>
+      </ScrollViewer>
+    </Grid>
+  </Grid>
+</ui:FluentWindow>

@@ -1,0 +1,164 @@
+using System.IO;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+using AFMedia.Components.BuiltIn;
+using AFMedia.Controls;
+using AFMedia.Layout.Widgets;
+using AFMedia.LayoutEditor.Wpf.ViewModels;
+using AFMedia.LayoutEditor.Wpf.Views;
+using AFMedia.Services;
+using AFMedia.Settings;
+
+namespace AFMedia.Core.Tests;
+
+[TestClass]
+[DoNotParallelize]
+public sealed class LayoutEditorContentFramesTests
+{
+    [STATestMethod]
+    public void SelectingContentEntriesSwitchesTheRealEditorPreviewAndInspector()
+    {
+        var originalRoot = ConfigurationDataPathService.RootDirectory;
+        var originalMigration = ConfigurationDataPathService.AllowLegacyMigration;
+        var originalLocalSettings = ConfigurationDataPathService.UseLocalSettings;
+        var root = Directory.CreateTempSubdirectory("af-media-content-frames-");
+        var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var language = new ResourceDictionary
+        {
+            Source = new Uri("/AF Media;component/Resources/Languages/zh-CN.xaml", UriKind.Relative)
+        };
+        app.Resources.MergedDictionaries.Add(language);
+        try
+        {
+            ConfigurationDataPathService.Configure(root.FullName, allowLegacyMigration: false, useLocalSettings: true);
+            var registry = new BuiltInComponentRegistry();
+            var coordinator = new SettingsCoordinator();
+            var initialLayout = coordinator.Current.Layout;
+            var window = new SettingsWindow(coordinator, new SettingsWindowViewModel(), registry,
+                new Schema5ComponentSettingsMapper(registry));
+            try
+            {
+                window.Width = 1100;
+                window.Height = 820;
+                window.WindowStartupLocation = WindowStartupLocation.Manual;
+                window.Left = -10000;
+                window.Top = -10000;
+                window.ShowInTaskbar = false;
+                window.Show();
+                var navigation = (ListBox)window.FindName("NavigationList");
+                navigation.SelectedItem = navigation.Items.OfType<ListBoxItem>()
+                    .Single(item => Equals(item.Tag, "LayoutEditor"));
+                Layout();
+                var treeView = Descendants(window).OfType<LayoutTreeView>().Single();
+                var tree = (TreeView)treeView.Content;
+                var model = (LayoutEditorViewModel)treeView.DataContext;
+                var selectionChanges = 0;
+                model.PropertyChanged += (_, args) =>
+                {
+                    if (args.PropertyName == nameof(model.SelectedInstanceId) && ++selectionChanges > 20)
+                        throw new InvalidOperationException("选择组件造成了组件与内容入口之间的重复选中。");
+                };
+                var stateCases = new[]
+                {
+                    (Id: "media-interaction::slot::triggered", Title: "触发时内容 - 应用触发条件", Index: 2),
+                    (Id: "media-interaction::slot::secondary", Title: "靠近时内容", Index: 1),
+                    (Id: "media-interaction", Title: "离开时内容", Index: 0)
+                };
+                foreach (var state in stateCases)
+                {
+                    selectionChanges = 0;
+                    var entry = model.Roots.Single(item => item.InstanceId == state.Id);
+                    tree.UpdateLayout();
+                    var item = (TreeViewItem)tree.ItemContainerGenerator.ContainerFromItem(entry);
+                    Assert.IsNotNull(item);
+                    item.IsSelected = true;
+                    Layout();
+                    Assert.AreEqual(state.Id, model.SelectedInstanceId);
+                    Assert.AreEqual(state.Title, ((TextBlock)window.FindName("LayoutEditorSelectionText")).Text);
+                    var surface = Descendants(window).OfType<ComponentLayoutSurface>().First();
+                    var host = Descendants(surface).OfType<Grid>()
+                        .First(grid => grid.Children.Count == 3 && grid.Children.OfType<Grid>().Count() == 3);
+                    for (var index = 0; index < 3; index++)
+                    {
+                        Assert.AreEqual(index == state.Index ? Visibility.Visible : Visibility.Hidden,
+                            host.Children[index].Visibility, state.Title);
+                    }
+                    Assert.IsFalse(Descendants(tree).OfType<TextBlock>().Any(text => text.Text == "悬停切换容器"));
+                    SaveCapture(window, $"content-state-{state.Index}.png");
+                    if (entry.Children.FirstOrDefault(child => child.Kind == LayoutEditorNodeKind.Widget) is { } widget)
+                    {
+                        selectionChanges = 0;
+                        var childItem = (TreeViewItem)item.ItemContainerGenerator.ContainerFromItem(widget);
+                        Assert.IsNotNull(childItem);
+                        childItem.IsSelected = true;
+                        Layout();
+                        Assert.AreEqual(widget.InstanceId, model.SelectedInstanceId, "点击子组件后不应跳回其内容框。");
+                    }
+                }
+                Assert.AreEqual(initialLayout, coordinator.Current.Layout, "切换编辑入口不应改写布局配置。");
+                selectionChanges = 0;
+                var leaveEntry = model.Roots.Single(item => item.InstanceId == "media-interaction");
+                ((TreeViewItem)tree.ItemContainerGenerator.ContainerFromItem(leaveEntry)).IsSelected = true;
+                Layout();
+                ((Button)window.FindName("LayoutRemoveButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Layout();
+                var before = initialLayout.Horizontal.Containers.Single(item => item.InstanceId == "media-interaction");
+                var after = coordinator.Current.Layout.Horizontal.Containers.SingleOrDefault(item => item.InstanceId == "media-interaction");
+                Assert.IsNotNull(after, "删除离开内容不应删除靠近/触发内容所属的内部容器。");
+                Assert.HasCount(0, after.PrimarySlot.Children);
+                Assert.AreEqual(JsonSerializer.Serialize(before.SecondarySlot), JsonSerializer.Serialize(after.SecondarySlot));
+                Assert.AreEqual(JsonSerializer.Serialize(before.TriggeredSlot), JsonSerializer.Serialize(after.TriggeredSlot));
+                CollectionAssert.AreEqual(before.ApplicationTriggers.ToArray(), after.ApplicationTriggers.ToArray());
+                Assert.AreEqual(before.GridBounds, after.GridBounds);
+
+                void Layout()
+                {
+                    var size = new Size(window.Width, window.Height);
+                    window.Measure(size);
+                    window.Arrange(new Rect(size));
+                    window.UpdateLayout();
+                    window.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+                }
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+        finally
+        {
+            app.Resources.MergedDictionaries.Remove(language);
+            ConfigurationDataPathService.Configure(originalRoot, originalMigration, originalLocalSettings);
+            root.Delete(recursive: true);
+        }
+    }
+
+    private static void SaveCapture(Window window, string name)
+    {
+        var directory = Environment.GetEnvironmentVariable("AF_MEDIA_EDITOR_CAPTURE_DIRECTORY");
+        if (string.IsNullOrWhiteSpace(directory)) return;
+        var content = (FrameworkElement)window.Content;
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(content.ActualWidth),
+            (int)Math.Ceiling(content.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(content);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bitmap));
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, name);
+        using (var file = File.Create(path)) encoder.Save(file);
+    }
+
+    private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
+    {
+        for (var index = 0; index < VisualTreeHelper.GetChildrenCount(root); index++)
+        {
+            var child = VisualTreeHelper.GetChild(root, index);
+            yield return child;
+            foreach (var nested in Descendants(child)) yield return nested;
+        }
+    }
+}

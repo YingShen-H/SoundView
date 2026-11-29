@@ -1,0 +1,112 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using AFMedia.Components.Abstractions;
+using AFMedia.LayoutEditor.Wpf.ViewModels;
+
+namespace AFMedia.LayoutEditor.Wpf.Views;
+
+public partial class ComponentPaletteView : UserControl
+{
+    private const double FixedPreviewHorizontalCorrectionDip = 4;
+    private Point _dragStart;
+    private readonly Dictionary<ContentControl, ComponentPaletteItemViewModel?> _previewHosts = [];
+    private Func<ComponentPaletteItemViewModel, FrameworkElement?>? _previewFactory;
+
+    public ComponentPaletteView() => InitializeComponent();
+
+    public event EventHandler<ComponentPaletteItemViewModel>? ItemInvoked;
+    public event EventHandler<ComponentPaletteDragEventArgs>? ItemDragRequested;
+    public Func<ComponentPaletteItemViewModel, FrameworkElement?>? PreviewFactory
+    {
+        get => _previewFactory;
+        set
+        {
+            if (_previewFactory == value) return;
+            _previewFactory = value;
+            ClearPreviews();
+            foreach (var host in _previewHosts.Keys.ToArray()) UpdatePreview(host);
+        }
+    }
+
+    // The window calls this before disposing its preview surfaces. Collapsing a
+    // page does not unload WPF controls, so never retain a disposed preview.
+    public void ClearPreviews()
+    {
+        foreach (var host in _previewHosts.Keys.ToArray())
+        {
+            host.Content = null;
+            _previewHosts[host] = null;
+        }
+    }
+
+    private void PaletteButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: ComponentPaletteItemViewModel item })
+        {
+            ItemInvoked?.Invoke(this, item);
+        }
+    }
+
+    private void Preview_OnLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is ContentControl host)
+        {
+            _previewHosts.TryAdd(host, null);
+            UpdatePreview(host);
+        }
+    }
+
+    private void Preview_OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is ContentControl host) _previewHosts.Remove(host);
+    }
+
+    private void Preview_OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (sender is ContentControl host && _previewHosts.ContainsKey(host)) UpdatePreview(host);
+    }
+
+    private void UpdatePreview(ContentControl host)
+    {
+        var item = host.DataContext as ComponentPaletteItemViewModel;
+        if (item is not null && ReferenceEquals(_previewHosts[host], item) && host.Content is not null) return;
+
+        host.Content = item is null ? null : _previewFactory?.Invoke(item);
+        _previewHosts[host] = item;
+        host.RenderTransform = item?.TypeId is ComponentTypeIds.PlaybackCommand
+            or ComponentTypeIds.OutputDevice or ComponentTypeIds.Volume
+            ? new TranslateTransform(FixedPreviewHorizontalCorrectionDip, 0)
+            : Transform.Identity;
+    }
+
+    private void PaletteButton_OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) =>
+        _dragStart = e.GetPosition(this);
+
+    private void PaletteButton_OnPreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (e.LeftButton != MouseButtonState.Pressed ||
+            sender is not Button { DataContext: ComponentPaletteItemViewModel item } button)
+        {
+            return;
+        }
+
+        var point = e.GetPosition(this);
+        if (Math.Abs(point.X - _dragStart.X) < SystemParameters.MinimumHorizontalDragDistance &&
+            Math.Abs(point.Y - _dragStart.Y) < SystemParameters.MinimumVerticalDragDistance)
+        {
+            return;
+        }
+
+        ItemDragRequested?.Invoke(this, new ComponentPaletteDragEventArgs(item, button));
+    }
+}
+
+public sealed class ComponentPaletteDragEventArgs(
+    ComponentPaletteItemViewModel item,
+    FrameworkElement source) : EventArgs
+{
+    public ComponentPaletteItemViewModel Item { get; } = item;
+    public FrameworkElement Source { get; } = source;
+}

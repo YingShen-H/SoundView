@@ -1,0 +1,15 @@
+SoundView includes a modified source build of Lyricify Lyrics Helper v0.2.0.
+
+Upstream author: XY Wang (WXRIW) and contributors.
+Upstream: https://github.com/WXRIW/Lyricify-Lyrics-Helper/tree/v0.2.0
+License: Apache License, Version 2.0. See LICENSE-Lyricify-Lyrics-Helper.txt.
+
+SoundView changes by 映身, 2026-11-29:
+- Replace ChineseHelper.S2T/T2S calls to CHTCHSConv with the Windows
+  LCMapStringEx API; remove the CHTCHSConv package dependency.
+- Adapt the project to one netstandard2.1 target and build from source.
+
+The corresponding modified source is included in the SoundView source
+repository under third_party/Lyricify.Lyrics.Helper, together with the
+upstream license, source provenance and modification notice.
+This does not imply upstream endorsement or adoption of these changes.

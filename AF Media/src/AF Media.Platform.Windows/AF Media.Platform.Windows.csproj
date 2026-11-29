@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <AssemblyName>AF Media.Platform.Windows</AssemblyName>
+    <PackageId>AF.Media.Platform.Windows</PackageId>
+    <TargetFramework>net10.0-windows10.0.17763.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>AFMedia</RootNamespace>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>embedded</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="AF Media.Core.Tests" />
+    <Compile Include="..\..\..\src\SoundView.Core\Configuration\DeploymentPaths.cs" Link="Configuration\DeploymentPaths.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AF Media.Core\AF Media.Core.csproj" />
+    <ProjectReference Include="..\AF Media.Layout\AF Media.Layout.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\..\src\SoundView.Contracts\IMonitorMapper.cs" Link="Monitors\IMonitorMapper.cs" />
+    <Compile Include="..\..\..\src\SoundView.Platform\Windows\NativeMethods.cs" Link="Monitors\NativeMethods.cs" />
+    <Compile Include="..\..\..\src\SoundView.Platform\Windows\DisplayConfigMonitorMap.cs" Link="Monitors\DisplayConfigMonitorMap.cs" />
+    <Compile Include="..\..\..\src\SoundView.Platform\Windows\MonitorDeviceIdentity.cs" Link="Monitors\MonitorDeviceIdentity.cs" />
+    <Compile Include="..\..\..\src\SoundView.Platform\Windows\MonitorHardwareIdentityReader.cs" Link="Monitors\MonitorHardwareIdentityReader.cs" />
+    <Compile Include="..\..\..\src\SoundView.Platform\Windows\WmiMonitorIdentitySource.cs" Link="Monitors\WmiMonitorIdentitySource.cs" />
+    <Compile Include="..\..\..\src\SoundView.Platform\Windows\MonitorEnumerator.cs" Link="Monitors\MonitorEnumerator.cs" />
+    <PackageReference Include="System.Management" Version="10.0.2" />
+  </ItemGroup>
+</Project>

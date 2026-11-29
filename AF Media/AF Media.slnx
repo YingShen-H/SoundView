@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AF Media/AF Media.csproj" />
+    <Project Path="src/AF Media.PermissionHelper/AF Media.PermissionHelper.csproj" />
+    <Project Path="src/AF Media.TemperatureHelper/AF Media.TemperatureHelper.csproj" />
+    <Project Path="src/AF Media.Core/AF Media.Core.csproj" />
+    <Project Path="src/AF Media.Components/AF Media.Components.csproj" />
+    <Project Path="src/AF Media.Components.Wpf/AF Media.Components.Wpf.csproj" />
+    <Project Path="src/AF Media.Layout/AF Media.Layout.csproj" />
+    <Project Path="src/AF Media.LayoutEditor.Wpf/AF Media.LayoutEditor.Wpf.csproj" />
+    <Project Path="src/AF Media.Platform.Windows/AF Media.Platform.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AF Media.Core.Tests/AF Media.Core.Tests.csproj" />
+    <Project Path="tests/AF Media.Components.Tests/AF Media.Components.Tests.csproj" />
+  </Folder>
+</Solution>

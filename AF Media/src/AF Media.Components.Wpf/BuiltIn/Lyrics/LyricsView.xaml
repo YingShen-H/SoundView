@@ -1,0 +1,166 @@
+<UserControl x:Class="AFMedia.Components.Wpf.BuiltIn.Lyrics.LyricsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             HorizontalContentAlignment="Stretch"
+             VerticalContentAlignment="Stretch">
+  <UserControl.Resources>
+    <DropShadowEffect x:Key="LyricsFloatingShadowEffect"
+                      Color="#CCFFFFFF"
+                      BlurRadius="8"
+                      ShadowDepth="2"
+                      Direction="270"
+                      Opacity="0.32" />
+  </UserControl.Resources>
+  <Grid x:Name="LyricsHost" ClipToBounds="True">
+    <StackPanel x:Name="LyricsContent"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Center"
+                RenderTransformOrigin="0.5,0.5">
+      <StackPanel.RenderTransform>
+        <TranslateTransform />
+      </StackPanel.RenderTransform>
+      <Grid x:Name="LyricsVisualContent"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Center">
+        <StackPanel x:Name="StandardLyricsContent"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Center">
+        <Grid x:Name="PrimaryViewport" ClipToBounds="True">
+          <Canvas>
+            <TextBlock x:Name="PrimaryTextBlock" Text="{Binding PrimaryText}"
+                       HorizontalAlignment="Left"
+                       FontSize="{Binding FontSizeDip}"
+                       FontFamily="{DynamicResource AppDisplayFontFamily}"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TaskbarPrimaryTextBrush}"
+                       TextAlignment="Left"
+                       TextWrapping="NoWrap">
+              <TextBlock.RenderTransform>
+                <TranslateTransform x:Name="PrimaryScrollTransform" />
+              </TextBlock.RenderTransform>
+            </TextBlock>
+            <TextBlock x:Name="HighlightTextBlock" Text="{Binding PrimaryText}"
+                       Width="{Binding Width, ElementName=PrimaryTextBlock}"
+                       FontSize="{Binding FontSizeDip}"
+                       FontFamily="{DynamicResource AppDisplayFontFamily}"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TaskbarPrimaryTextBrush}"
+                       TextAlignment="Left"
+                       TextWrapping="NoWrap"
+                       RenderTransform="{Binding RenderTransform, ElementName=PrimaryTextBlock}"
+                       IsHitTestVisible="False" />
+          </Canvas>
+          <Canvas x:Name="ArcPrimaryCanvas"
+                  Visibility="Collapsed"
+                  ClipToBounds="True"
+                  Panel.ZIndex="2"
+                  IsHitTestVisible="False" />
+        </Grid>
+        <TextBlock Text="{Binding SecondaryText}"
+                   Margin="0,2,0,0"
+                   FontSize="{Binding SecondaryFontSizeDip}"
+                   FontFamily="{DynamicResource AppTextFontFamily}"
+                   Foreground="{DynamicResource TaskbarSecondaryTextBrush}"
+                   TextAlignment="Center"
+                   TextTrimming="CharacterEllipsis">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock">
+              <Setter Property="Visibility" Value="Collapsed" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding ShowSecondary}" Value="True">
+                  <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+        </StackPanel>
+
+      <!-- Compact faux-3D ticker: dim neighbour lines sit behind the active line. -->
+      <Grid x:Name="FloatingLyricsContent"
+            Visibility="Collapsed"
+            HorizontalAlignment="Stretch"
+            VerticalAlignment="Center"
+            ClipToBounds="True">
+        <TextBlock x:Name="FloatingPreviousTextBlock"
+                   Text="{Binding PreviousText}"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   Margin="0,0,0,34"
+                   FontSize="{Binding SecondaryFontSizeDip}"
+                   FontFamily="{DynamicResource AppTextFontFamily}"
+                   Foreground="{DynamicResource TaskbarSecondaryTextBrush}"
+                   Opacity="0.72"
+                   TextAlignment="Center"
+                   TextTrimming="CharacterEllipsis"
+                   IsHitTestVisible="False"
+                   RenderTransformOrigin="0.5,0.5">
+          <TextBlock.RenderTransform>
+            <ScaleTransform ScaleX="0.78" ScaleY="0.78" />
+          </TextBlock.RenderTransform>
+        </TextBlock>
+        <Grid x:Name="FloatingPrimaryViewport"
+              ClipToBounds="True"
+              HorizontalAlignment="Stretch"
+              VerticalAlignment="Center">
+          <Canvas>
+            <TextBlock x:Name="FloatingPrimaryTextBlock"
+                       Text="{Binding PrimaryText}"
+                       HorizontalAlignment="Left"
+                       FontSize="{Binding FontSizeDip}"
+                       FontFamily="{DynamicResource AppDisplayFontFamily}"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TaskbarPrimaryTextBrush}"
+                       TextAlignment="Left"
+                       TextWrapping="NoWrap"
+                       Effect="{DynamicResource LyricsFloatingShadowEffect}">
+              <TextBlock.RenderTransform>
+                <TranslateTransform x:Name="FloatingPrimaryScrollTransform" />
+              </TextBlock.RenderTransform>
+            </TextBlock>
+            <TextBlock x:Name="FloatingHighlightTextBlock"
+                       Text="{Binding PrimaryText}"
+                       Width="{Binding Width, ElementName=FloatingPrimaryTextBlock}"
+                       FontSize="{Binding FontSizeDip}"
+                       FontFamily="{DynamicResource AppDisplayFontFamily}"
+                       FontWeight="SemiBold"
+                       Foreground="{DynamicResource TaskbarPrimaryTextBrush}"
+                       TextAlignment="Left"
+                       TextWrapping="NoWrap"
+                       RenderTransform="{Binding RenderTransform, ElementName=FloatingPrimaryTextBlock}"
+                       IsHitTestVisible="False" />
+          </Canvas>
+          <Canvas x:Name="FloatingArcPrimaryCanvas"
+                  Visibility="Collapsed"
+                  ClipToBounds="True"
+                  Panel.ZIndex="2"
+                  IsHitTestVisible="False" />
+        </Grid>
+        <TextBlock x:Name="FloatingNextTextBlock"
+                   Text="{Binding SecondaryText}"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   Margin="0,34,0,0"
+                   FontSize="{Binding SecondaryFontSizeDip}"
+                   FontFamily="{DynamicResource AppTextFontFamily}"
+                   Foreground="{DynamicResource TaskbarSecondaryTextBrush}"
+                   Opacity="0.72"
+                   TextAlignment="Center"
+                   TextTrimming="CharacterEllipsis"
+                   IsHitTestVisible="False"
+                   RenderTransformOrigin="0.5,0.5">
+          <TextBlock.RenderTransform>
+            <ScaleTransform ScaleX="0.78" ScaleY="0.78" />
+          </TextBlock.RenderTransform>
+        </TextBlock>
+      </Grid>
+      </Grid>
+    </StackPanel>
+    <Image x:Name="OutgoingLyrics"
+           Visibility="Collapsed"
+           HorizontalAlignment="Left"
+           VerticalAlignment="Top"
+           Stretch="Fill"
+           IsHitTestVisible="False" />
+  </Grid>
+</UserControl>

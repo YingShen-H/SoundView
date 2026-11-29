@@ -1,0 +1,41 @@
+# Build and IDE output
+**/bin/
+**/obj/
+.vs/
+.vscode/
+*.user
+*.suo
+**/TestResults/
+artifacts/
+**/.publish-*/
+.worktrees/
+.superpowers/
+.build/
+.nuget/
+
+# Local deployments, personal data and diagnostics
+/AUTO-FOLLOW-test/
+/AUTO-FOLLOW-win-x64/
+/AUTO-FOLLOW-data/
+/data/
+/logs/
+*.log
+*.log.*
+*.trx
+*.dmp
+/screenshots/
+/test-screenshots/
+/.autofollow-publish.json
+*.lnk
+/SoundView-install.ini
+/autofollow-install.ini
+
+# Archives and internal development records
+/release-backups/
+/.release-backups/
+/.test-archives/
+/.formal-archives/
+/git-archives/
+AF Media/.git-upstream/
+
+# Required icons, default layouts and PresentMon.exe remain tracked.

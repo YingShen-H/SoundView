@@ -1,0 +1,11 @@
+AF Media bundles LibreHardwareMonitorLib 0.9.6.
+
+Copyright: LibreHardwareMonitor contributors
+License: Mozilla Public License 2.0 (MPL-2.0)
+
+Project: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+Package: https://www.nuget.org/packages/LibreHardwareMonitorLib/0.9.6
+License text: https://licenses.nuget.org/MPL-2.0
+
+LibreHardwareMonitorLib is used only by AFMediaTemperatureHelper.exe to read
+CPU and GPU temperature sensors. AF Media does not modify the library.

@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>SoundView.Platform</AssemblyName>
+    <AssemblyTitle>SoundView.Platform</AssemblyTitle>
+    <Product>SoundView</Product>
+    <PackageId>SoundView.Platform</PackageId>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SoundView.Platform.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="NAudio" Version="2.2.1" />
+    <PackageReference Include="System.Management" Version="10.0.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SoundView.Core\SoundView.Core.csproj" />
+    <ProjectReference Include="..\SoundView.Contracts\SoundView.Contracts.csproj" />
+  </ItemGroup>
+</Project>

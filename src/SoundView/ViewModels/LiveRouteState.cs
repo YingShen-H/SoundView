@@ -1,0 +1,594 @@
+using SoundView.Core.Configuration;
+using SoundView.Core.Models;
+using SoundView.Core.Routing;
+using SoundView.Platform.Audio;
+
+namespace SoundView.App.ViewModels;
+
+internal static class LiveRouteState
+{
+    internal const int MinimumPanelBlurRadius = 5;
+    internal const int MaximumPanelBlurRadius = 60;
+
+    private static readonly object SyncRoot = new();
+    private static readonly Dictionary<string, AppRouteSettings> AppSettings = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, bool> DeviceGroupExpansionStates = new(StringComparer.Ordinal);
+    private static readonly List<MonitorDeviceMapping> MonitorMappings = [];
+    private static JsonRouteConfigurationStore _configurationStore = new(GetDefaultConfigurationPath());
+    private static IReadOnlyList<AudioDeviceInfo> _devices = [];
+    private static int _defaultDelayMilliseconds = 650;
+    private static long _routingStateVersion;
+    private static bool _isAutoCollapseEnabled;
+    private static bool _isWindowBackdropEnabled = true;
+    private static int _panelBlurRadius = 28;
+    private static BackdropMaterialMode _backdropMaterialMode = BackdropMaterialMode.Acrylic;
+    private static bool _isLoaded;
+    private static bool _isMediaPlayerFeatureEnabled;
+
+    public static event EventHandler? MediaFeatureChanged;
+
+    public static event EventHandler? WindowBackdropChanged;
+
+    public static int DefaultDelayMilliseconds
+    {
+        get
+        {
+            lock (SyncRoot)
+            {
+                EnsureLoadedCore();
+                return _defaultDelayMilliseconds;
+            }
+        }
+    }
+
+    public static bool IsMediaPlayerFeatureEnabled
+    {
+        get
+        {
+            lock (SyncRoot)
+            {
+                EnsureLoadedCore();
+                return _isMediaPlayerFeatureEnabled;
+            }
+        }
+    }
+
+    public static bool IsAutoCollapseEnabled
+    {
+        get
+        {
+            lock (SyncRoot)
+            {
+                EnsureLoadedCore();
+                return _isAutoCollapseEnabled;
+            }
+        }
+    }
+
+    public static bool IsWindowBackdropEnabled
+    {
+        get
+        {
+            lock (SyncRoot)
+            {
+                EnsureLoadedCore();
+                return _isWindowBackdropEnabled;
+            }
+        }
+    }
+
+    public static int PanelBlurRadius
+    {
+        get
+        {
+            lock (SyncRoot)
+            {
+                EnsureLoadedCore();
+                return _panelBlurRadius;
+            }
+        }
+    }
+
+    public static BackdropMaterialMode BackdropMaterialMode
+    {
+        get
+        {
+            lock (SyncRoot)
+            {
+                EnsureLoadedCore();
+                return _backdropMaterialMode;
+            }
+        }
+    }
+
+    public static RouteConfiguration CreateConfiguration(
+        IReadOnlyList<AudioDeviceInfo> devices,
+        IReadOnlyList<AudioSessionInfo> sessions,
+        IReadOnlyList<MonitorInfo> monitors)
+        => CreateConfiguration(devices, sessions, monitors, out _);
+
+    public static RouteConfiguration CreateConfiguration(
+        IReadOnlyList<AudioDeviceInfo> devices,
+        IReadOnlyList<AudioSessionInfo> sessions,
+        IReadOnlyList<MonitorInfo> monitors,
+        out long routingStateVersion)
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            UpdateEnvironmentCore(devices, monitors);
+
+            var addedApplication = false;
+            var activeSettings = new List<AppRouteSettings>();
+            foreach (var session in sessions
+                         .GroupBy(item => item.App.StableId, StringComparer.Ordinal)
+                         .Select(group => group.First()))
+            {
+                var currentDeviceId = ResolveAvailableDeviceId(session.OutputDeviceId);
+                if (!AppSettings.TryGetValue(session.App.StableId, out var settings))
+                {
+                    settings = new AppRouteSettings(
+                        session.App,
+                        AppRouteMode.Manual,
+                        currentDeviceId,
+                        null,
+                        currentDeviceId);
+                    addedApplication = true;
+                }
+                else
+                {
+                    settings = settings with
+                    {
+                        Identity = session.App,
+                        LastOutputDeviceId = currentDeviceId,
+                    };
+                }
+
+                AppSettings[session.App.StableId] = settings;
+                activeSettings.Add(settings.Mode == AppRouteMode.Manual
+                    ? settings with { ManualDeviceId = ResolveAvailableDeviceId(settings.ManualDeviceId) }
+                    : settings);
+            }
+
+            if (addedApplication)
+            {
+                TrySaveCore();
+            }
+
+            var runtimeMappings = MonitorMappings
+                .Select(mapping => mapping.IsPresent
+                    ? mapping with { OutputDeviceId = ResolveOptionalAvailableDeviceId(mapping.OutputDeviceId) }
+                    : mapping)
+                .Select(mapping => mapping.RequiresConfirmation || !MonitorBindingResolver.CanBind(mapping.HardwareIdentity)
+                    ? mapping with { OutputDeviceId = null }
+                    : mapping)
+                .ToArray();
+
+            routingStateVersion = _routingStateVersion;
+            return new RouteConfiguration(
+                TimeSpan.FromMilliseconds(_defaultDelayMilliseconds),
+                activeSettings,
+                runtimeMappings,
+                _isMediaPlayerFeatureEnabled,
+                _isAutoCollapseEnabled,
+                DeviceGroupExpansionStates.ToDictionary(
+                    pair => pair.Key,
+                    pair => pair.Value,
+                    StringComparer.Ordinal),
+                _isWindowBackdropEnabled,
+                _panelBlurRadius,
+                _backdropMaterialMode);
+        }
+    }
+
+    public static bool IsDeviceGroupExpanded(string deviceId)
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            return !DeviceGroupExpansionStates.TryGetValue(deviceId, out var isExpanded)
+                || isExpanded;
+        }
+    }
+
+    public static void SetDeviceGroupExpanded(string deviceId, bool isExpanded)
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            if (DeviceGroupExpansionStates.TryGetValue(deviceId, out var current)
+                && current == isExpanded)
+            {
+                return;
+            }
+
+            DeviceGroupExpansionStates[deviceId] = isExpanded;
+            TrySaveCore();
+        }
+    }
+
+    public static void SetAppMode(string stableId, AppRouteMode mode)
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            if (!AppSettings.TryGetValue(stableId, out var settings))
+            {
+                return;
+            }
+
+            var manualDeviceId = mode == AppRouteMode.Manual
+                ? ResolveAvailableDeviceId(settings.ManualDeviceId ?? settings.LastOutputDeviceId)
+                : settings.ManualDeviceId;
+            AppSettings[stableId] = settings with { Mode = mode, ManualDeviceId = manualDeviceId };
+            _routingStateVersion++;
+            TrySaveCore();
+        }
+    }
+
+    public static void SetManualDevice(string stableId, string? deviceId)
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            if (AppSettings.TryGetValue(stableId, out var settings))
+            {
+                AppSettings[stableId] = settings with { ManualDeviceId = ResolveAvailableDeviceId(deviceId) };
+                _routingStateVersion++;
+                TrySaveCore();
+            }
+        }
+    }
+
+    public static void SetDefaultDelayMilliseconds(int milliseconds)
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            _defaultDelayMilliseconds = Math.Clamp(milliseconds, 0, 5000);
+            TrySaveCore();
+        }
+    }
+
+    public static void SetMediaPlayerFeatureEnabled(bool isEnabled)
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            _isMediaPlayerFeatureEnabled = isEnabled;
+            TrySaveCore();
+        }
+
+        MediaFeatureChanged?.Invoke(null, EventArgs.Empty);
+    }
+
+    public static void SetAutoCollapseEnabled(bool isEnabled)
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            _isAutoCollapseEnabled = isEnabled;
+            TrySaveCore();
+        }
+    }
+
+    public static void SetWindowBackdropEnabled(bool isEnabled)
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            _isWindowBackdropEnabled = isEnabled;
+            TrySaveCore();
+        }
+
+        WindowBackdropChanged?.Invoke(null, EventArgs.Empty);
+    }
+
+    public static void SetPanelBlurRadius(int radius)
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            var normalized = Math.Clamp(
+                radius,
+                MinimumPanelBlurRadius,
+                MaximumPanelBlurRadius);
+            if (_panelBlurRadius == normalized)
+            {
+                return;
+            }
+
+            _panelBlurRadius = normalized;
+            TrySaveCore();
+        }
+
+        WindowBackdropChanged?.Invoke(null, EventArgs.Empty);
+    }
+
+    public static void SetBackdropMaterialMode(BackdropMaterialMode mode)
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            if (!Enum.IsDefined(mode))
+            {
+                mode = BackdropMaterialMode.Acrylic;
+            }
+
+            if (_backdropMaterialMode == mode)
+            {
+                return;
+            }
+
+            _backdropMaterialMode = mode;
+            TrySaveCore();
+        }
+
+        WindowBackdropChanged?.Invoke(null, EventArgs.Empty);
+    }
+
+    public static void UpdateEnvironment(
+        IReadOnlyList<AudioDeviceInfo> devices,
+        IReadOnlyList<MonitorInfo> monitors)
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            UpdateEnvironmentCore(devices, monitors);
+        }
+    }
+
+    public static IReadOnlyList<AudioDeviceInfo> GetDevices()
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            return _devices.ToArray();
+        }
+    }
+
+    internal static long GetRoutingStateVersion()
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            return _routingStateVersion;
+        }
+    }
+
+    public static IReadOnlyList<MonitorDeviceMapping> GetMonitorMappings()
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            return MonitorMappings.ToArray();
+        }
+    }
+
+    public static void SetMonitorMapping(
+        string monitorId,
+        string? deviceId,
+        string? savedOutputDeviceName = null,
+        MonitorHardwareIdentity? expectedIdentity = null)
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            var index = MonitorMappings.FindIndex(mapping =>
+                mapping.IsPresent &&
+                MonitorBindingResolver.CanBind(mapping.HardwareIdentity) &&
+                string.Equals(mapping.MonitorId, monitorId, StringComparison.Ordinal) &&
+                (expectedIdentity is null || mapping.HardwareIdentity == expectedIdentity));
+            if (index >= 0)
+            {
+                var normalizedDeviceId = PreserveConfiguredDeviceId(deviceId);
+                var resolvedOutputDeviceName = string.IsNullOrWhiteSpace(normalizedDeviceId)
+                    ? null
+                    : savedOutputDeviceName
+                        ?? _devices.FirstOrDefault(device =>
+                            string.Equals(device.Id, normalizedDeviceId, StringComparison.OrdinalIgnoreCase))?.DisplayName
+                        ?? MonitorMappings[index].SavedOutputDeviceName;
+
+                MonitorMappings[index] = MonitorMappings[index] with
+                {
+                    // Keep the user's binding even when Core Audio is temporarily
+                    // rebuilding its endpoint list. Runtime routing still filters
+                    // unavailable devices in CreateConfiguration.
+                    OutputDeviceId = normalizedDeviceId,
+                    SavedOutputDeviceName = resolvedOutputDeviceName,
+                    RequiresConfirmation = false,
+                };
+                _routingStateVersion++;
+                TrySaveCore();
+            }
+        }
+    }
+
+    public static void UpdateMonitorDeviceName(
+        string monitorId,
+        string deviceId,
+        string savedOutputDeviceName,
+        MonitorHardwareIdentity? expectedIdentity)
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            var index = MonitorMappings.FindIndex(mapping =>
+                mapping.IsPresent && mapping.HardwareIdentity == expectedIdentity &&
+                string.Equals(mapping.MonitorId, monitorId, StringComparison.Ordinal) &&
+                string.Equals(mapping.OutputDeviceId, deviceId, StringComparison.OrdinalIgnoreCase));
+            if (index >= 0 && MonitorMappings[index].SavedOutputDeviceName != savedOutputDeviceName)
+            {
+                MonitorMappings[index] = MonitorMappings[index] with { SavedOutputDeviceName = savedOutputDeviceName };
+                TrySaveCore();
+            }
+        }
+    }
+
+    internal static void ConfigureStoreForTests(JsonRouteConfigurationStore configurationStore)
+    {
+        lock (SyncRoot)
+        {
+            _configurationStore = configurationStore;
+            _isLoaded = false;
+            _devices = [];
+            _routingStateVersion = 0;
+            _defaultDelayMilliseconds = 650;
+            _isAutoCollapseEnabled = false;
+            _isWindowBackdropEnabled = true;
+            _panelBlurRadius = 28;
+            _backdropMaterialMode = BackdropMaterialMode.Acrylic;
+            _isMediaPlayerFeatureEnabled = false;
+            AppSettings.Clear();
+            DeviceGroupExpansionStates.Clear();
+            MonitorMappings.Clear();
+        }
+    }
+
+    private static void EnsureLoadedCore()
+    {
+        if (_isLoaded)
+        {
+            return;
+        }
+
+        RouteConfiguration configuration;
+        try
+        {
+            configuration = _configurationStore.LoadAsync(CancellationToken.None).GetAwaiter().GetResult();
+        }
+        catch (IOException)
+        {
+            configuration = RouteConfiguration.CreateDefault();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            configuration = RouteConfiguration.CreateDefault();
+        }
+
+        _defaultDelayMilliseconds = Math.Clamp(
+            (int)configuration.DefaultSwitchDelay.TotalMilliseconds,
+            0,
+            5000);
+        _isMediaPlayerFeatureEnabled = configuration.IsMediaPlayerFeatureEnabled;
+        _isAutoCollapseEnabled = configuration.IsAutoCollapseEnabled;
+        _isWindowBackdropEnabled = configuration.IsWindowBackdropEnabled;
+        _panelBlurRadius = Math.Clamp(
+            configuration.PanelBlurRadius,
+            MinimumPanelBlurRadius,
+            MaximumPanelBlurRadius);
+        _backdropMaterialMode = Enum.IsDefined(configuration.BackdropMaterialMode)
+            ? configuration.BackdropMaterialMode
+            : BackdropMaterialMode.Acrylic;
+
+        AppSettings.Clear();
+        foreach (var settings in configuration.Apps)
+        {
+            AppSettings[settings.Identity.StableId] = settings;
+        }
+
+        DeviceGroupExpansionStates.Clear();
+        if (configuration.DeviceGroupExpansionStates is not null)
+        {
+            foreach (var pair in configuration.DeviceGroupExpansionStates)
+            {
+                DeviceGroupExpansionStates[pair.Key] = pair.Value;
+            }
+        }
+
+        MonitorMappings.Clear();
+        MonitorMappings.AddRange(configuration.MonitorMappings.Select(mapping => mapping with { IsPresent = false }));
+        _isLoaded = true;
+    }
+
+    private static void TrySaveCore()
+    {
+        var configuration = new RouteConfiguration(
+            TimeSpan.FromMilliseconds(_defaultDelayMilliseconds),
+            AppSettings.Values.ToArray(),
+            MonitorMappings.ToArray(),
+            _isMediaPlayerFeatureEnabled,
+            _isAutoCollapseEnabled,
+            DeviceGroupExpansionStates.ToDictionary(
+                pair => pair.Key,
+                pair => pair.Value,
+                StringComparer.Ordinal),
+            _isWindowBackdropEnabled,
+            _panelBlurRadius,
+            _backdropMaterialMode);
+
+        try
+        {
+            _configurationStore.SaveAsync(configuration, CancellationToken.None).GetAwaiter().GetResult();
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
+    }
+
+    private static string? ResolveAvailableDeviceId(string? deviceId)
+    {
+        return ResolveOptionalAvailableDeviceId(deviceId)
+            ?? _devices.FirstOrDefault(device => device.IsSystemDefault)?.Id
+            ?? _devices.FirstOrDefault()?.Id;
+    }
+
+    private static string? ResolveOptionalAvailableDeviceId(string? deviceId)
+    {
+        return string.IsNullOrWhiteSpace(deviceId)
+            ? null
+            : _devices.FirstOrDefault(device =>
+                string.Equals(device.Id, deviceId, StringComparison.OrdinalIgnoreCase))?.Id;
+    }
+
+    private static string? PreserveConfiguredDeviceId(string? deviceId)
+    {
+        if (string.IsNullOrWhiteSpace(deviceId))
+        {
+            return null;
+        }
+
+        return _devices.FirstOrDefault(device =>
+            string.Equals(device.Id, deviceId, StringComparison.OrdinalIgnoreCase))?.Id
+            ?? deviceId;
+    }
+
+    private static void UpdateEnvironmentCore(
+        IReadOnlyList<AudioDeviceInfo> devices,
+        IReadOnlyList<MonitorInfo> monitors)
+    {
+        _devices = devices.Where(device => device.IsAvailable).ToArray();
+        SyncMonitorMappings(monitors);
+    }
+
+    private static void SyncMonitorMappings(IReadOnlyList<MonitorInfo> monitors)
+    {
+        var synchronized = MonitorBindingResolver.Synchronize(MonitorMappings, monitors);
+        if (MonitorMappings.SequenceEqual(synchronized))
+        {
+            return;
+        }
+
+        MonitorMappings.Clear();
+        MonitorMappings.AddRange(synchronized);
+        _routingStateVersion++;
+        TrySaveCore();
+    }
+
+    private static string GetDefaultConfigurationPath()
+    {
+        var path = SharedConfigurationPaths.GetSoundViewSettingsPath();
+        ConfigurationFileMigration.TryCopyIfMissing(
+            path,
+            Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "AudioRoute",
+                "settings.json"),
+            allowLegacyMigration: DeploymentPaths.Resolve().AllowLegacyMigration);
+        return path;
+    }
+
+}

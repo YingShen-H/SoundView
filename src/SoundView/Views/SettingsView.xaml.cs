@@ -1,0 +1,373 @@
+using System.Globalization;
+using SoundView.App.ViewModels;
+using SoundView.App.Services;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Controls.Primitives;
+using Microsoft.UI.Xaml.Input;
+using SoundView.Shared;
+
+namespace SoundView.App.Views;
+
+public sealed partial class SettingsView : UserControl
+{
+    private const int DelayStep = 50;
+    private bool _isInitialized;
+    private readonly DiagnosticsGestureRecognizer _diagnosticsGesture = new();
+    private SystemBackdropPolicy? _backdropPolicy;
+
+    public event EventHandler? BackRequested;
+    public event EventHandler? MediaSettingsRequested;
+    public event EventHandler? ContentSizeChanged;
+
+    public SettingsView()
+    {
+        InitializeComponent();
+        Loaded += OnLoaded;
+        SettingsContentPanel.SizeChanged += (_, _) => ContentSizeChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    public ScrollViewer ScrollViewer => SettingsScrollViewer;
+
+    public int GetDesiredWindowHeight(int windowWidth)
+    {
+        var contentWidth = Math.Max(0, windowWidth - 32);
+        SettingsContentPanel.Measure(new Windows.Foundation.Size(contentWidth, double.PositiveInfinity));
+        // ItemsRepeater realizes its final row after the first measure pass. The extra
+        // bottom inset keeps the binding card's rounded edge clear of the window border.
+        return (int)Math.Ceiling(SettingsContentPanel.DesiredSize.Height + 48);
+    }
+
+    public void RefreshMonitorMappings()
+    {
+        if (DataContext is SettingsViewModel viewModel)
+        {
+            CommitDefaultDelay(viewModel);
+            viewModel.RefreshMonitorMappings();
+            SyncToggleVisualStates(viewModel);
+            UpdateBackdropCard(viewModel.IsWindowBackdropEnabled);
+            UpdateBlurTrack(viewModel.PanelBlurRadius);
+        }
+    }
+
+    public void CloseOpenDropDowns()
+    {
+        if (DataContext is SettingsViewModel viewModel)
+        {
+            CommitDefaultDelay(viewModel);
+        }
+
+        NeumorphicComboBoxFlyout.CloseAll(this);
+        CloseOpenDropDowns(this);
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        _isInitialized = true;
+        if (DataContext is SettingsViewModel viewModel)
+        {
+            RestoreDefaultDelayDisplay(viewModel.DefaultDelayMilliseconds);
+            SyncToggleVisualStates(viewModel);
+            UpdateBackdropCard(viewModel.IsWindowBackdropEnabled);
+            UpdateBlurTrack(viewModel.PanelBlurRadius);
+        }
+
+        ContentSizeChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void MonitorComboBox_DropDownOpened(object sender, object e)
+    {
+        if (sender is ComboBox combo)
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                combo.IsDropDownOpen = false;
+                DispatcherQueue.TryEnqueue(() => NeumorphicComboBoxFlyout.Show(combo));
+            });
+        }
+    }
+
+    private void BackdropMaterialComboBox_DropDownOpened(object sender, object e)
+    {
+        if (sender is ComboBox combo)
+        {
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                combo.IsDropDownOpen = false;
+                DispatcherQueue.TryEnqueue(() => NeumorphicComboBoxFlyout.Show(combo));
+            });
+        }
+    }
+
+    private void DecreaseDelayButton_Click(object sender, RoutedEventArgs e) => StepDelay(-DelayStep);
+
+    private void IncreaseDelayButton_Click(object sender, RoutedEventArgs e) => StepDelay(DelayStep);
+
+    private void StepDelay(int delta)
+    {
+        if (DataContext is not SettingsViewModel viewModel)
+        {
+            return;
+        }
+
+        CommitDefaultDelay(viewModel);
+        viewModel.DefaultDelayMilliseconds = Math.Clamp(
+            viewModel.DefaultDelayMilliseconds + delta,
+            SettingsViewModel.MinimumDefaultDelayMilliseconds,
+            SettingsViewModel.MaximumDefaultDelayMilliseconds);
+        RestoreDefaultDelayDisplay(viewModel.DefaultDelayMilliseconds);
+    }
+
+    private void DefaultDelayTextBox_LostFocus(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is SettingsViewModel viewModel)
+        {
+            CommitDefaultDelay(viewModel);
+        }
+    }
+
+    private void DefaultDelayTextBox_KeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key != Windows.System.VirtualKey.Enter || DataContext is not SettingsViewModel viewModel)
+        {
+            return;
+        }
+
+        CommitDefaultDelay(viewModel);
+        SettingsScrollViewer.Focus(FocusState.Programmatic);
+        e.Handled = true;
+    }
+
+    private void CommitDefaultDelay(SettingsViewModel viewModel)
+    {
+        var value = SettingsViewModel.NormalizeDefaultDelayText(
+            DefaultDelayTextBox.Text,
+            viewModel.DefaultDelayMilliseconds,
+            CultureInfo.CurrentCulture);
+        viewModel.DefaultDelayMilliseconds = value;
+        RestoreDefaultDelayDisplay(value);
+    }
+
+    private void RestoreDefaultDelayDisplay(int value)
+    {
+        DefaultDelayTextBox.Text = value.ToString(CultureInfo.CurrentCulture);
+    }
+
+    private void SettingsToggle_StateChanged(object sender, RoutedEventArgs e)
+    {
+        if (!_isInitialized
+            || sender is not ToggleButton toggle
+            || DataContext is not SettingsViewModel viewModel)
+        {
+            return;
+        }
+
+        var isEnabled = toggle.IsChecked == true;
+        if (ReferenceEquals(toggle, AutoStartToggle))
+        {
+            viewModel.IsAutoStartEnabled = isEnabled;
+        }
+        else if (ReferenceEquals(toggle, MediaPlayerToggle))
+        {
+            viewModel.IsMediaPlayerFeatureEnabled = isEnabled;
+        }
+        else if (ReferenceEquals(toggle, AutoCollapseToggle))
+        {
+            viewModel.IsAutoCollapseEnabled = isEnabled;
+        }
+        else if (ReferenceEquals(toggle, BackdropToggle))
+        {
+            viewModel.IsWindowBackdropEnabled = isEnabled;
+            UpdateBackdropCard(isEnabled);
+        }
+
+        DiagnosticsLogService.Write(
+            "setting-changed",
+            details: $"Setting={GetToggleName(toggle)};Enabled={isEnabled}");
+        SyncToggleVisualState(toggle, isEnabled);
+    }
+
+    private static string GetToggleName(ToggleButton toggle)
+    {
+        if (toggle.Name == nameof(AutoStartToggle))
+        {
+            return "AutoStart";
+        }
+
+        if (toggle.Name == nameof(MediaPlayerToggle))
+        {
+            return "MediaPlayer";
+        }
+
+        if (toggle.Name == nameof(AutoCollapseToggle))
+        {
+            return "AutoCollapse";
+        }
+
+        if (toggle.Name == nameof(BackdropToggle))
+        {
+            return "Backdrop";
+        }
+
+        return toggle.Name;
+    }
+
+    private void SyncToggleVisualStates(SettingsViewModel viewModel)
+    {
+        SyncToggleVisualState(AutoStartToggle, viewModel.IsAutoStartEnabled);
+        SyncToggleVisualState(MediaPlayerToggle, viewModel.IsMediaPlayerFeatureEnabled);
+        SyncToggleVisualState(AutoCollapseToggle, viewModel.IsAutoCollapseEnabled);
+        SyncToggleVisualState(BackdropToggle, viewModel.IsWindowBackdropEnabled);
+    }
+
+    private static void SyncToggleVisualState(ToggleButton toggle, bool isEnabled)
+    {
+        VisualStateManager.GoToState(
+            toggle,
+            isEnabled ? "Checked" : "Unchecked",
+            useTransitions: false);
+    }
+
+    private void UpdateBackdropCard(bool isEnabled)
+    {
+        VisualStateManager.GoToState(
+            BackdropToggle,
+            isEnabled ? "Checked" : "Unchecked",
+            useTransitions: false);
+        BlurSliderCard.Visibility = isEnabled ? Visibility.Visible : Visibility.Collapsed;
+        UpdateBackdropPolicyNotice(isEnabled);
+        ContentSizeChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    internal void SetBackdropPolicy(SystemBackdropPolicy policy)
+    {
+        if (_backdropPolicy == policy) return;
+        _backdropPolicy = policy;
+        UpdateBackdropPolicyNotice(BackdropToggle.IsChecked == true);
+        ContentSizeChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void UpdateBackdropPolicyNotice(bool isEnabled)
+    {
+        var reason = _backdropPolicy?.Reason;
+        BackdropPolicyNotice.Text = reason switch
+        {
+            "transparency-disabled" => "Windows 透明效果已关闭，当前使用兼容快照模糊。请在 Windows 设置 → 个性化 → 颜色中开启透明效果，恢复实时玻璃。",
+            "energy-saver" => "Windows 节能模式限制了原生玻璃，当前使用兼容快照模糊。关闭节能模式后会自动恢复实时玻璃。",
+            "high-contrast" => "Windows 高对比度已开启，当前使用实色背景以保持文字清晰。",
+            "remote-session" => "远程会话中使用兼容快照模糊，返回本地会话后会自动恢复实时玻璃。",
+            "advanced-effects-disabled" => "Windows 已限制高级视觉效果，当前使用兼容快照模糊。系统允许后会自动恢复实时玻璃。",
+            _ => string.Empty,
+        };
+        BackdropPolicyNotice.Visibility = isEnabled && BackdropPolicyNotice.Text.Length > 0
+            ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void BlurSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        UpdateBlurTrack((int)Math.Round(e.NewValue));
+    }
+
+    private void BlurTrackGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        UpdateBlurTrack((int)Math.Round(BlurSlider.Value));
+    }
+
+    private void UpdateBlurTrack(int radius)
+    {
+        if (BlurTrackGrid.ActualWidth <= 0)
+        {
+            return;
+        }
+
+        var progress = Math.Clamp(
+            (radius - LiveRouteState.MinimumPanelBlurRadius)
+                / (double)(LiveRouteState.MaximumPanelBlurRadius - LiveRouteState.MinimumPanelBlurRadius),
+            0d,
+            1d);
+        var trackWidth = BlurTrackGrid.ActualWidth;
+        BlurTrackFill.Width = trackWidth * progress;
+        Canvas.SetLeft(BlurTrackThumb, Math.Clamp((trackWidth * progress) - 11, 0, Math.Max(0, trackWidth - 22)));
+        Canvas.SetTop(BlurTrackThumb, 1.5);
+        BlurValueText.Text = radius.ToString(CultureInfo.CurrentCulture);
+    }
+
+    private static void CloseOpenDropDowns(DependencyObject root)
+    {
+        var count = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (var index = 0; index < count; index++)
+        {
+            var child = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetChild(root, index);
+            if (child is ComboBox { IsDropDownOpen: true } combo)
+            {
+                combo.IsDropDownOpen = false;
+            }
+
+            CloseOpenDropDowns(child);
+        }
+    }
+
+    private void BackButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is SettingsViewModel viewModel)
+        {
+            CommitDefaultDelay(viewModel);
+        }
+
+        BackRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void MediaSettingsButton_Click(object sender, RoutedEventArgs e)
+    {
+        MediaSettingsRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void DiagnosticsGestureArea_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        if (sender is UIElement element)
+        {
+            element.CapturePointer(e.Pointer);
+        }
+
+        _diagnosticsGesture.ProcessDown(DateTimeOffset.UtcNow);
+        e.Handled = true;
+    }
+
+    private async void DiagnosticsGestureArea_PointerReleased(object sender, PointerRoutedEventArgs e)
+    {
+        if (sender is UIElement element)
+        {
+            element.ReleasePointerCapture(e.Pointer);
+        }
+
+        _diagnosticsGesture.ProcessUp(DateTimeOffset.UtcNow);
+        if (_diagnosticsGesture.ConsumeExportRequest())
+        {
+            DiagnosticsLogService.Write("diagnostics-export-requested");
+            var afMediaLogPath = DiagnosticsLogService.AfMediaLogFilePath;
+            var exportPath = await Task.Run(
+                () => DiagnosticsLogService.ExportCombinedSnapshot(afMediaLogPath));
+            if (string.IsNullOrWhiteSpace(exportPath))
+            {
+                ShowDiagnosticsExportNotification(
+                    DiagnosticsExportNotification.FormatFailureMessage(),
+                    InfoBarSeverity.Error);
+            }
+            else
+            {
+                ShowDiagnosticsExportNotification(
+                    DiagnosticsExportNotification.FormatSuccessMessage(exportPath),
+                    InfoBarSeverity.Success);
+            }
+        }
+
+        e.Handled = true;
+    }
+
+    private void ShowDiagnosticsExportNotification(string message, InfoBarSeverity severity)
+    {
+        DiagnosticsExportInfoBar.Message = message;
+        DiagnosticsExportInfoBar.Severity = severity;
+        DiagnosticsExportInfoBar.IsOpen = true;
+    }
+}
