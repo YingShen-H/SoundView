@@ -32,13 +32,11 @@ public sealed class LayoutEditorResizeInteractionTests
     public void TrailingContainerKeepsResizedGeometryWhenSwitchingPreviewGroups(int initialState)
     {
         var oldRoot = ConfigurationDataPathService.RootDirectory;
-        var oldMigration = ConfigurationDataPathService.AllowLegacyMigration;
-        var oldLocal = ConfigurationDataPathService.UseLocalSettings;
         var directory = Directory.CreateTempSubdirectory("af-media-switch-resize-");
         _ = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         try
         {
-            ConfigurationDataPathService.Configure(directory.FullName, false, true);
+            ConfigurationDataPathService.Configure(directory.FullName );
             var registry = new BuiltInComponentRegistry();
             var coordinator = new SettingsCoordinator();
             var window = new SettingsWindow(coordinator, new SettingsWindowViewModel(), registry,
@@ -121,7 +119,7 @@ public sealed class LayoutEditorResizeInteractionTests
         }
         finally
         {
-            ConfigurationDataPathService.Configure(oldRoot, oldMigration, oldLocal);
+            ConfigurationDataPathService.Configure(oldRoot);
             directory.Delete(true);
         }
     }
@@ -130,15 +128,13 @@ public sealed class LayoutEditorResizeInteractionTests
     public void RepeatedContainerResizesKeepSelectionAndHitTestableHandlesAfterCommit()
     {
         var oldRoot = ConfigurationDataPathService.RootDirectory;
-        var oldMigration = ConfigurationDataPathService.AllowLegacyMigration;
-        var oldLocal = ConfigurationDataPathService.UseLocalSettings;
         var directory = Directory.CreateTempSubdirectory("af-media-resize-");
         var nativeInput = Environment.GetEnvironmentVariable("AF_MEDIA_NATIVE_RESIZE_TEST") == "1";
         Native.GetCursorPos(out var originalCursor);
         _ = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         try
         {
-            ConfigurationDataPathService.Configure(directory.FullName, false, true);
+            ConfigurationDataPathService.Configure(directory.FullName );
             var registry = new BuiltInComponentRegistry();
             var coordinator = new SettingsCoordinator();
             var window = new SettingsWindow(coordinator, new SettingsWindowViewModel(), registry,
@@ -271,7 +267,7 @@ public sealed class LayoutEditorResizeInteractionTests
         }
         finally
         {
-            ConfigurationDataPathService.Configure(oldRoot, oldMigration, oldLocal);
+            ConfigurationDataPathService.Configure(oldRoot);
             directory.Delete(true);
             if (nativeInput) Native.SetCursorPos(originalCursor.X, originalCursor.Y);
         }

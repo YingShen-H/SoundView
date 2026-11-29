@@ -23,7 +23,7 @@ pwsh -NoProfile -File scripts/Build-Installer.ps1 -Version 1.0.0
 - 卸载删除该套配置、日志与登记，不删除其他独立安装或外部迁移源。需要数据时请先备份。
 - 不允许独立安装目录相互包含；遇到无可信标记的旧程序目录、目录联接或文件占用会保护性停止。
 
-标记为 `SoundView-install.ini`，schema 2 使用 `DataDirectory=data` 与独立 `InstanceId`。仍识别旧标记 `autofollow-install.ini`，旧文件名通过冻结清单兼容清理。`Software\AUTO FOLLOW` 是跨版本兼容身份；安装脚本入口为 `SoundView.iss`，保留项详见根目录 `NAMING.md`。
+安装标记为 `SoundView-install.ini`，schema 2 使用 `DataDirectory=data` 与独立 `InstanceId`。安装脚本入口为 `SoundView.iss`。
 
 ```powershell
 & './SoundView-1.0.0-win-x64-setup.exe' /VERYSILENT /SUPPRESSMSGBOXES /NORESTART '/DIR=D:\Applications\SoundView' /TASKS=desktopicon /NORUN

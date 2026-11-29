@@ -7,18 +7,6 @@ namespace AFMedia.Core.Tests;
 public sealed class PresentMonFpsTests
 {
     [TestMethod]
-    [DataRow("AFMediaFps_1", true)]
-    [DataRow("AFMediaFps_52852", true)]
-    [DataRow("AFMediaFps", false)]
-    [DataRow("AFMediaFps_", false)]
-    [DataRow("AFMediaFps_current", false)]
-    [DataRow("Other_52852", false)]
-    public void LegacySessionMatcherOnlyAcceptsPidBasedAfMediaNames(string name, bool expected)
-    {
-        Assert.AreEqual(expected, EtwTraceSessionService.IsLegacyPresentMonSessionName(name));
-    }
-
-    [TestMethod]
     public void PresentMonUsesOneStableTraceSessionNameAcrossRestarts()
     {
         Assert.AreEqual("AFMediaFps", PresentMonFpsService.TraceSessionName);

@@ -12,15 +12,11 @@ public sealed class PhysicalMonitorSettingsPersistenceTests
 {
     private string _testRoot = null!;
     private string _originalRoot = null!;
-    private bool _originalMigration;
-    private bool _originalLocalSettings;
 
     [TestInitialize]
     public void Initialize()
     {
         _originalRoot = ConfigurationDataPathService.RootDirectory;
-        _originalMigration = ConfigurationDataPathService.AllowLegacyMigration;
-        _originalLocalSettings = ConfigurationDataPathService.UseLocalSettings;
         _testRoot = Path.Combine(Path.GetTempPath(), "af-media-monitor-settings-" + Guid.NewGuid().ToString("N"));
         Configure("A");
     }
@@ -28,7 +24,7 @@ public sealed class PhysicalMonitorSettingsPersistenceTests
     [TestCleanup]
     public void Cleanup()
     {
-        ConfigurationDataPathService.Configure(_originalRoot, _originalMigration, _originalLocalSettings);
+        ConfigurationDataPathService.Configure(_originalRoot);
         if (Directory.Exists(_testRoot))
         {
             Directory.Delete(_testRoot, recursive: true);
@@ -179,7 +175,7 @@ public sealed class PhysicalMonitorSettingsPersistenceTests
     }
 
     private void Configure(string installation) => ConfigurationDataPathService.Configure(
-        Path.Combine(_testRoot, installation, "data"), allowLegacyMigration: false, useLocalSettings: true);
+        Path.Combine(_testRoot, installation, "data"));
 
     private static void ReplaceStoredValue(string name, JsonNode? value)
     {

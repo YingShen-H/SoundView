@@ -25,7 +25,7 @@ public partial class App : Application
     private const string SoundViewManagedArgument = "--soundview-managed";
     private const string SoundViewLogDirectoryArgument = "--soundview-log-directory=";
     private const string SoundViewDataDirectoryArgument = "--soundview-data-directory=";
-    private const string ManagedBoundsMapPrefix = "AutoFollow.MediaBar.Bounds.";
+    private const string ManagedBoundsMapPrefix = "SoundView.AFMedia.Bounds.";
     private const int ManagedBoundsMapSize = 32;
     private const int ManagedBoundsSequenceOffset = 0;
     private const int ManagedBoundsLeftOffset = 8;
@@ -59,8 +59,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         IsSoundViewManaged = e.Args.Any(argument =>
-            string.Equals(argument, SoundViewManagedArgument, StringComparison.OrdinalIgnoreCase)
-            || string.Equals(argument, "--auto-follow-managed", StringComparison.OrdinalIgnoreCase));
+            string.Equals(argument, SoundViewManagedArgument, StringComparison.OrdinalIgnoreCase));
         SoundViewParentProcessId = ParseParentProcessId(e.Args);
         try
         {
@@ -88,8 +87,8 @@ public partial class App : Application
             reason => (MainWindow as MainWindow)?.RequestEnvironmentRecovery(reason));
         _exceptionCoordinator.Register();
         var mutexName = IsSoundViewManaged
-            ? "AFMedia.AutoFollow.SingleInstance"
-            : "AFMedia.SingleInstance";
+            ? "SoundView.AFMedia.Managed.SingleInstance"
+            : "SoundView.AFMedia.SingleInstance";
         _singleInstanceMutex = new Mutex(true, mutexName, out var isFirstInstance);
         if (!isFirstInstance)
         {
@@ -99,22 +98,6 @@ public partial class App : Application
         }
 
         base.OnStartup(e);
-        try
-        {
-            // AF Media 的自启动开关已随产品合并进 SoundView 移除；
-            // 这里清理旧版本可能残留的 Run 注册表值，避免开机时拉起孤儿媒体条。
-            // The standalone auto-start toggle was removed when AF Media merged into
-            // SoundView; clean any leftover Run values so no orphan media bar
-            // launches at boot.
-            if (ConfigurationDataPathService.AllowLegacyMigration)
-                RemoveLegacyStartupRegistrations();
-        }
-        catch (Exception exception)
-        {
-            // A locked Run key must not prevent the application from starting.
-            DiagnosticsLogService.Write("startup-registration-migration", exception);
-        }
-
         _serviceHost = new ApplicationServiceHost(
             this,
             () => _shutdownRequested,
@@ -192,7 +175,7 @@ public partial class App : Application
             // grant foreground rights; without this, SoundView's SetForegroundWindow is
             // denied and the route page collapses when the foreground wait times out.
             Interop.NativeMethods.AllowSetForegroundWindow((uint)parentProcessId);
-            using var openEvent = EventWaitHandle.OpenExisting($"AutoFollow.MediaBar.Open.{parentProcessId}");
+            using var openEvent = EventWaitHandle.OpenExisting($"SoundView.AFMedia.Open.{parentProcessId}");
             openEvent.Set();
         }
         catch (WaitHandleCannotBeOpenedException)
@@ -271,32 +254,6 @@ public partial class App : Application
         base.OnSessionEnding(e);
     }
 
-    /// <summary>
-    /// 删除旧版自启动功能可能残留的 Run 注册表值（含历次产品名迁移的旧值名）。
-    /// Removes Run values the removed standalone auto-start toggle may have left
-    /// behind, including names from earlier product renames.
-    /// </summary>
-    private static void RemoveLegacyStartupRegistrations()
-    {
-        using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(
-            @"Software\Microsoft\Windows\CurrentVersion\Run",
-            writable: true);
-        if (key is null)
-        {
-            return;
-        }
-
-        foreach (var valueName in (string[])[
-            "AF Media",
-            "AF Media Bar",
-            "AFShell",
-            "TaskbarPlayer",
-        ])
-        {
-            key.DeleteValue(valueName, throwOnMissingValue: false);
-        }
-    }
-
     protected override void OnExit(ExitEventArgs e)
     {
         DiagnosticsLogService.Write(
@@ -329,7 +286,7 @@ public partial class App : Application
         _managedExitEvent = new EventWaitHandle(
             false,
             EventResetMode.ManualReset,
-            $"AutoFollow.MediaBar.Exit.{parentProcessId}");
+            $"SoundView.AFMedia.Exit.{parentProcessId}");
         _managedExitRegistration = ThreadPool.RegisterWaitForSingleObject(
             _managedExitEvent,
             (_, _) => Dispatcher.BeginInvoke(RequestShutdown),
@@ -339,7 +296,7 @@ public partial class App : Application
         _managedSettingsEvent = new EventWaitHandle(
             false,
             EventResetMode.AutoReset,
-            $"AutoFollow.MediaBar.Settings.{parentProcessId}");
+            $"SoundView.AFMedia.Settings.{parentProcessId}");
         _managedSettingsRegistration = ThreadPool.RegisterWaitForSingleObject(
             _managedSettingsEvent,
             (_, _) => Dispatcher.BeginInvoke(ShowSettingsWindow),
@@ -377,16 +334,11 @@ public partial class App : Application
     private static string? ParseLogDirectory(IEnumerable<string> arguments) =>
         ReadManagedOption(arguments, SoundViewLogDirectoryArgument);
 
-    // Accept the previous host protocol while emitting only SoundView options.
     private static string? ReadManagedOption(IEnumerable<string> arguments, string prefix)
     {
-        var values = arguments.ToArray();
-        var current = values.FirstOrDefault(argument =>
+        var value = arguments.FirstOrDefault(argument =>
             argument.StartsWith(prefix, StringComparison.OrdinalIgnoreCase));
-        if (current is not null) return current[prefix.Length..];
-        var legacyPrefix = prefix.Replace("--soundview-", "--auto-follow-", StringComparison.Ordinal);
-        var legacy = values.FirstOrDefault(argument =>
-            argument.StartsWith(legacyPrefix, StringComparison.OrdinalIgnoreCase));
-        return legacy is null ? null : legacy[legacyPrefix.Length..];
+        return value is null ? null : value[prefix.Length..];
     }
+
 }

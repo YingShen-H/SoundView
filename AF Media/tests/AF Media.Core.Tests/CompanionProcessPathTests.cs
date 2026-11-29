@@ -38,7 +38,6 @@ public sealed class CompanionProcessPathTests
     [DataRow("SoundView")]
     [DataRow("soundview")]
     [DataRow("AF Media")]
-    [DataRow("AUTO FOLLOW")]
     public void FrameRateCollectionSkipsEveryProductHostName(string processName)
     {
         Assert.IsTrue(PresentMonFpsService.IsIgnoredProcessName(processName));

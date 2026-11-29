@@ -1,32 +1,13 @@
 using System.Text;
-using System.Text.Json;
 
 namespace SoundView.Core.Configuration;
 
 public sealed record DeploymentPathSettings(string RootDirectory, string LogDirectory, bool IsInstalled)
 {
     public string? InstanceId { get; init; }
-    public bool AllowLegacyMigration { get; init; } = true;
-    internal bool UsesSoundViewInstallationMarker { get; init; }
+    public string SoundViewDataDirectory => Path.Combine(RootDirectory, "SoundView");
+    public string AfMediaDataDirectory => Path.Combine(RootDirectory, "AF Media");
 
-    public string SoundViewDataDirectory => GetProductDataDirectory("SoundView", "AudioRoute");
-    public string AfMediaDataDirectory => GetProductDataDirectory("AF Media", "AFMediaBar");
-
-    private string GetProductDataDirectory(string currentName, string legacyName)
-    {
-        var legacyDirectory = Path.Combine(RootDirectory, legacyName);
-        if (InstanceId is null)
-        {
-            return legacyDirectory;
-        }
-
-        var currentDirectory = Path.Combine(RootDirectory, currentName);
-        var preferredDirectory = UsesSoundViewInstallationMarker ? currentDirectory : legacyDirectory;
-        var alternateDirectory = UsesSoundViewInstallationMarker ? legacyDirectory : currentDirectory;
-        return Directory.Exists(preferredDirectory) || !Directory.Exists(alternateDirectory)
-            ? preferredDirectory
-            : alternateDirectory;
-    }
 }
 
 /// <summary>
@@ -35,32 +16,18 @@ public sealed record DeploymentPathSettings(string RootDirectory, string LogDire
 /// </summary>
 public static class DeploymentPaths
 {
-    public const string LegacyRootDirectory = @"F:\音频自动切换\AUTO-FOLLOW-data";
     public const string InstallationMarkerFileName = "SoundView-install.ini";
-    private const string LegacyInstallationMarkerFileName = "autofollow-install.ini";
 
-    public static DeploymentPathSettings Resolve() => Resolve(
-        AppContext.BaseDirectory,
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-        LegacyRootDirectory);
+    public static DeploymentPathSettings Resolve() => Resolve(AppContext.BaseDirectory);
 
-    public static DeploymentPathSettings Resolve(
-        string baseDirectory,
-        string localApplicationDataDirectory,
-        string legacyRootDirectory)
+    public static DeploymentPathSettings Resolve(string baseDirectory)
     {
         var programDirectory = NormalizeDirectory(baseDirectory);
         var markerPath = FindInstallationMarker(programDirectory);
-        if (markerPath is not null)
-        {
-            return ReadInstalledSettings(markerPath);
-        }
+        if (markerPath is not null) return ReadInstalledSettings(markerPath);
 
-        var legacyDirectory = NormalizeDirectory(legacyRootDirectory);
-        var dataDirectory = HasLegacyConfiguration(legacyDirectory)
-            ? legacyDirectory
-            : Path.Combine(NormalizeDirectory(localApplicationDataDirectory), "AUTO FOLLOW");
-        return new(dataDirectory, Path.Combine(GetProductDirectory(programDirectory), "logs"), IsInstalled: false);
+        var dataDirectory = Path.Combine(GetProductDirectory(programDirectory), "data");
+        return new(dataDirectory, Path.Combine(dataDirectory, "logs"), IsInstalled: false);
     }
 
     /// <summary>Returns the public entry directory for a consolidated publish, or the original directory.</summary>
@@ -85,19 +52,12 @@ public static class DeploymentPaths
     }
 
     private static bool IsConsolidatedDeployment(string directory) =>
-        (File.Exists(Path.Combine(directory, "SoundView.exe"))
-            && File.Exists(Path.Combine(directory, "app", "SoundView.dll")))
-        || (File.Exists(Path.Combine(directory, "AUTO FOLLOW.exe"))
-            && File.Exists(Path.Combine(directory, "app", "AUTO FOLLOW.dll")))
-        || (File.Exists(Path.Combine(directory, "AudioRoute.App.exe"))
-            && File.Exists(Path.Combine(directory, "app", "AudioRoute.App.dll")));
+        File.Exists(Path.Combine(directory, "SoundView.exe"))
+        && File.Exists(Path.Combine(directory, "app", "SoundView.dll"));
 
-    private static bool IsMediaDirectory(string directory)
-    {
-        var name = Path.GetFileName(Path.TrimEndingDirectorySeparator(directory));
-        return string.Equals(name, "AF Media", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(name, "MediaBar", StringComparison.OrdinalIgnoreCase);
-    }
+    private static bool IsMediaDirectory(string directory) =>
+        string.Equals(Path.GetFileName(Path.TrimEndingDirectorySeparator(directory)),
+            "AF Media", StringComparison.OrdinalIgnoreCase);
 
     private static string NormalizeDirectory(string directory)
     {
@@ -139,8 +99,7 @@ public static class DeploymentPaths
             return markerPath;
         }
 
-        var legacyMarkerPath = Path.Combine(directory, LegacyInstallationMarkerFileName);
-        return MarkerExists(legacyMarkerPath) ? legacyMarkerPath : null;
+        return null;
     }
 
     private static bool MarkerExists(string path)
@@ -167,7 +126,6 @@ public static class DeploymentPaths
             string? schemaVersion = null;
             string? dataDirectory = null;
             string? instanceId = null;
-            string? migrateLegacySettings = null;
             var inInstallationSection = false;
             foreach (var rawLine in File.ReadLines(markerPath, new UTF8Encoding(false, throwOnInvalidBytes: true)))
             {
@@ -224,15 +182,6 @@ public static class DeploymentPaths
 
                     instanceId = value;
                 }
-                else if (string.Equals(key, "MigrateLegacySettings", StringComparison.OrdinalIgnoreCase))
-                {
-                    if (migrateLegacySettings is not null)
-                    {
-                        throw InvalidMarker(markerPath, "MigrateLegacySettings is specified more than once.");
-                    }
-
-                    migrateLegacySettings = value;
-                }
             }
 
             if (schemaVersion == "2")
@@ -247,37 +196,14 @@ public static class DeploymentPaths
                     throw InvalidMarker(markerPath, "Schema 2 DataDirectory must be data relative to the installation.");
                 }
 
-                if (migrateLegacySettings is not null and not "0" and not "1")
-                {
-                    throw InvalidMarker(markerPath, "MigrateLegacySettings must be 0 or 1.");
-                }
-
                 var localDataDirectory = Path.Combine(Path.GetDirectoryName(markerPath)!, "data");
                 return new(localDataDirectory, Path.Combine(localDataDirectory, "logs"), IsInstalled: true)
                 {
-                    InstanceId = installationId.ToString("D").ToUpperInvariant(),
-                    AllowLegacyMigration = migrateLegacySettings == "1",
-                    UsesSoundViewInstallationMarker = string.Equals(Path.GetFileName(markerPath),
-                        InstallationMarkerFileName, StringComparison.OrdinalIgnoreCase)
+                    InstanceId = installationId.ToString("D").ToUpperInvariant()
                 };
             }
 
-            if (schemaVersion != "1")
-            {
-                throw InvalidMarker(markerPath, "SchemaVersion must be 1 or 2.");
-            }
-
-            if (string.IsNullOrWhiteSpace(dataDirectory)
-                || !Path.IsPathFullyQualified(dataDirectory)
-                || dataDirectory.IndexOfAny(Path.GetInvalidPathChars()) >= 0
-                || dataDirectory.IndexOfAny(['*', '?']) >= 0
-                || dataDirectory.IndexOf(':', 2) >= 0)
-            {
-                throw InvalidMarker(markerPath, "DataDirectory must be a valid absolute directory path.");
-            }
-
-            var installedDataDirectory = Path.GetFullPath(dataDirectory);
-            return new(installedDataDirectory, Path.Combine(installedDataDirectory, "logs"), IsInstalled: true);
+            throw InvalidMarker(markerPath, "SchemaVersion must be 2.");
         }
         catch (InvalidDataException)
         {
@@ -293,34 +219,4 @@ public static class DeploymentPaths
     private static InvalidDataException InvalidMarker(string markerPath, string reason, Exception? innerException = null) =>
         new($"Invalid installation marker '{markerPath}': {reason}", innerException);
 
-    private static bool HasLegacyConfiguration(string directory)
-    {
-        if (IsConfigurationFile(Path.Combine(directory, "AudioRoute", "settings.json")))
-        {
-            return true;
-        }
-
-        var profilesDirectory = Path.Combine(directory, "AFMediaBar", "profiles");
-        return Directory.Exists(profilesDirectory)
-            && Directory.EnumerateFiles(profilesDirectory, "*.json").Any(IsConfigurationFile);
-    }
-
-    private static bool IsConfigurationFile(string path)
-    {
-        if (!File.Exists(path))
-        {
-            return false;
-        }
-
-        try
-        {
-            using var stream = File.OpenRead(path);
-            using var document = JsonDocument.Parse(stream);
-            return document.RootElement.ValueKind is JsonValueKind.Object or JsonValueKind.Array;
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
-    }
 }

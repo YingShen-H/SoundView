@@ -63,9 +63,9 @@ begin
   CheckCommand('directory-prefix', '"' + TestPath + '.other"', TestPath, False);
   CheckCommand('unclosed-quote', '"' + TestPath, TestPath, False);
   CheckCommand('empty-command', '', TestPath, False);
-  TestPath := 'F:\音频自动切换\程序 SoundView\AudioRoute.App.exe';
-  CheckCommand('legacy-quoted-with-arguments', '"' + TestPath + '" --tray', TestPath, True);
-  CheckCommand('legacy-new-host-is-different', '"F:\音频自动切换\程序 SoundView\SoundView.exe"', TestPath, False);
+  TestPath := 'F:\音频自动切换\程序 SoundView\SoundView.exe';
+  CheckCommand('current-quoted-with-arguments', '"' + TestPath + '" --tray', TestPath, True);
+  CheckCommand('old-host-is-different', '"F:\音频自动切换\程序 SoundView\AUTO FOLLOW.exe"', TestPath, False);
   Result := False;
 end;
 '@

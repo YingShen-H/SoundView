@@ -43,7 +43,7 @@ public static class LayoutPreviewConfigurationService
     }
 
     public static string ConfigurationFilePath => Path.Combine(
-        ConfigurationDataPathService.EnsureMigratedAndGetAfMediaProfilesDirectory(),
+        ConfigurationDataPathService.GetAfMediaProfilesDirectory(),
         ConfigurationFileName);
 
     public static LayoutPreviewConfigurationState LoadState()

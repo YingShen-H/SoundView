@@ -7,7 +7,7 @@ namespace SoundView.App;
 
 public partial class App : Application
 {
-    private const string SingleInstanceMutexName = "Local\\AUTO-FOLLOW.SingleInstance";
+    private const string SingleInstanceMutexName = "Local\\SoundView.SingleInstance";
     private const uint MessageBoxOk = 0x00000000;
     private const uint MessageBoxInformation = 0x00000040;
     private Mutex? _singleInstanceMutex;
@@ -68,7 +68,6 @@ public partial class App : Application
             return;
         }
 
-        AutoStartService.MigrateLegacyEntries();
         _window = new MainWindow();
         if (_window is MainWindow mainWindow)
         {

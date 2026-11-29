@@ -10,7 +10,6 @@ namespace SoundView.App.Services;
 public static class DiagnosticsLogService
 {
     private const string LogFileName = "soundview.log";
-    private const string LegacyLogFileName = "auto-follow.log";
     private const string ExportDirectoryName = "exports";
     private const string ExportFileName = "soundview-diagnostics.log";
     private const long DefaultMaxLogBytes = 1_048_576;
@@ -100,7 +99,6 @@ public static class DiagnosticsLogService
                 AppendLogSet(
                     builder,
                     "SoundView",
-                    Path.Combine(_logDirectory, LegacyLogFileName),
                     Path.Combine(_logDirectory, LogFileName));
                 AppendLogSet(builder, "AF Media", afMediaLogPath);
                 File.WriteAllText(exportPath, builder.ToString(), Utf8NoBom);

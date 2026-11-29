@@ -17,8 +17,7 @@ $permissionHostDirectory = Join-Path $mediaOutputPath "Helpers/Permission"
 $temperatureHostDirectory = Join-Path $mediaOutputPath "Helpers/Temperature"
 $presentMonHostDirectory = Join-Path $mediaOutputPath "Helpers/PresentMon"
 $localDotnet = Join-Path $env:LOCALAPPDATA "SoundView/dotnet/dotnet.exe"
-$legacyDotnet = Join-Path $env:LOCALAPPDATA "AutoFollow/dotnet/dotnet.exe"
-$mediaDotnet = if (Test-Path -LiteralPath $localDotnet) { $localDotnet } elseif (Test-Path -LiteralPath $legacyDotnet) { $legacyDotnet } else { "dotnet" }
+$mediaDotnet = if (Test-Path -LiteralPath $localDotnet) { $localDotnet } else { "dotnet" }
 $appDotnet = "dotnet"
 $appProjectPath = Join-Path $repositoryRoot "src/SoundView/SoundView.csproj"
 

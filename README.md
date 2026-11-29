@@ -67,7 +67,7 @@ dotnet test 'AF Media/tests/AF Media.Core.Tests/AF Media.Core.Tests.csproj' -p:R
 
 在 SoundView 设置标题处按住超过 10 秒后松开可导出日志，界面会提示路径。导出只保留最新一份；分享前请检查其中的设备名称、程序路径等信息。
 
-本仓库不包含个人配置。安装版将配置和日志保存在安装目录的 `data` 文件夹中；未安装的开发版保留旧便携数据兼容逻辑。源码目录、项目、命名空间和构建入口均已统一为 SoundView；AF Media 的命名空间为 AFMedia。仅旧配置、注册表、跨版本通信及卸载识别保留历史标识，详见 [命名与兼容说明](NAMING.md)。
+本仓库不包含个人配置。安装版和开发版均使用各自程序目录下的 `data` 文件夹；安装版由安装标记定位配置和日志。源码目录、项目、命名空间和构建入口均使用 SoundView；AF Media 的命名空间为 AFMedia。
 
 ## 目录
 

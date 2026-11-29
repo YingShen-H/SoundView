@@ -18,9 +18,6 @@ internal sealed class PresentMonFpsService : IDisposable
     {
         "SoundView",
         "AF Media",
-        "AUTO FOLLOW",
-        "AFMedia",
-        "AudioRoute.App",
         "PresentMon",
         "dwm",
         "explorer",
@@ -38,7 +35,6 @@ internal sealed class PresentMonFpsService : IDisposable
     private int _targetProcessId;
     private DateTimeOffset _retryAfter;
     private string? _lastError;
-    private bool _legacySessionCleanupAttempted;
     private bool _disposed;
 
     public int? Sample(bool enabled)
@@ -89,12 +85,6 @@ internal sealed class PresentMonFpsService : IDisposable
             ReportError("The frame-rate collection helper was not found in the AF Media installation.");
             _retryAfter = DateTimeOffset.UtcNow + RetryDelay;
             return;
-        }
-
-        if (!_legacySessionCleanupAttempted)
-        {
-            _legacySessionCleanupAttempted = true;
-            EtwTraceSessionService.StopLegacyPresentMonSessions();
         }
 
         var startInfo = new ProcessStartInfo(executablePath)

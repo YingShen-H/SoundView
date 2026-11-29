@@ -34,7 +34,7 @@ public static class LayoutSettingsService
     }
 
     public static string LayoutFilePath => Path.Combine(
-        ConfigurationDataPathService.EnsureMigratedAndGetAfMediaProfilesDirectory(),
+        ConfigurationDataPathService.GetAfMediaProfilesDirectory(),
         LayoutFileName);
 
     public static LayoutDocument Load(

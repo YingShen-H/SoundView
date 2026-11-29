@@ -4,23 +4,18 @@ using Microsoft.Win32;
 namespace AFMedia.Services;
 
 /// <summary>
-/// Keeps existing setting validation while selecting either legacy registry storage
-/// or the installation's own atomic JSON store. A writable handle serializes a whole
-/// settings update so independent services cannot overwrite one another's values.
+/// Stores settings in this deployment's atomic JSON file. A writable handle
+/// serializes the whole update so services cannot overwrite one another.
 /// </summary>
 internal sealed class SettingsStoreKey : IDisposable
 {
-    private const string LegacyKeyPath = @"Software\AFMediaBar";
     private static readonly object FileSync = new();
-    private readonly RegistryKey? _registry;
     private readonly string? _path;
     private readonly Dictionary<string, JsonElement>? _values;
     private readonly bool _writable;
     private readonly bool _recovered;
     private bool _changed;
     private bool _disposed;
-
-    private SettingsStoreKey(RegistryKey registry) => _registry = registry;
 
     private SettingsStoreKey(string path, Dictionary<string, JsonElement> values, bool writable, bool recovered)
     {
@@ -32,38 +27,12 @@ internal sealed class SettingsStoreKey : IDisposable
 
     public static SettingsStoreKey? Open(bool writable)
     {
-        if (!ConfigurationDataPathService.UseLocalSettings)
-        {
-            var registry = writable
-                ? Registry.CurrentUser.CreateSubKey(LegacyKeyPath, writable: true)
-                : Registry.CurrentUser.OpenSubKey(LegacyKeyPath, writable: false);
-            return registry is null ? null : new SettingsStoreKey(registry);
-        }
-
         Monitor.Enter(FileSync);
         try
         {
             var path = ConfigurationDataPathService.SettingsFilePath;
             var exists = File.Exists(path) || File.Exists(path + ".bak");
             var values = ReadValues(path, out var recovered);
-            if (!exists && ConfigurationDataPathService.AllowLegacyMigration)
-            {
-                // Write even an empty imported snapshot: migration is one-time and must
-                // never re-read another installation's later registry changes.
-                using var legacy = Registry.CurrentUser.OpenSubKey(LegacyKeyPath, writable: false);
-                if (legacy is not null)
-                {
-                    foreach (var name in legacy.GetValueNames())
-                    {
-                        var value = legacy.GetValue(name);
-                        if (value is int or long or string)
-                            values[name] = JsonSerializer.SerializeToElement(value);
-                    }
-                }
-                WriteValues(path, values, recovered: false);
-                exists = true;
-            }
-
             if (!writable && !exists) return null;
             var key = new SettingsStoreKey(path, values, writable, recovered);
             if (writable) return key; // Dispose releases this write transaction's lock.
@@ -82,7 +51,6 @@ internal sealed class SettingsStoreKey : IDisposable
 
     public object? GetValue(string name)
     {
-        if (_registry is not null) return _registry.GetValue(name);
         if (!_values!.TryGetValue(name, out var value)) return null;
         return value.ValueKind switch
         {
@@ -93,11 +61,10 @@ internal sealed class SettingsStoreKey : IDisposable
         };
     }
 
-    public string[] GetValueNames() => _registry?.GetValueNames() ?? _values!.Keys.ToArray();
+    public string[] GetValueNames() => _values!.Keys.ToArray();
 
     public void SetValue(string name, object value, RegistryValueKind kind)
     {
-        if (_registry is not null) { _registry.SetValue(name, value, kind); return; }
         EnsureWritable();
         _values![name] = JsonSerializer.SerializeToElement(value);
         _changed = true;
@@ -105,7 +72,6 @@ internal sealed class SettingsStoreKey : IDisposable
 
     public void DeleteValue(string name, bool throwOnMissingValue)
     {
-        if (_registry is not null) { _registry.DeleteValue(name, throwOnMissingValue); return; }
         EnsureWritable();
         if (_values!.Remove(name)) _changed = true;
         else if (throwOnMissingValue) throw new ArgumentException($"Setting does not exist: {name}");
@@ -121,7 +87,6 @@ internal sealed class SettingsStoreKey : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
-        if (_registry is not null) { _registry.Dispose(); return; }
         if (!_writable) return;
         try
         {

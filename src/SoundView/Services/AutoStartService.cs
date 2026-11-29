@@ -11,7 +11,6 @@ internal static class AutoStartService
     private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
 
     public const string ValueName = "SoundView";
-    private const string LegacyValueName = "AUTO FOLLOW";
 
     internal static string GetValueName(string? instanceId) => instanceId is null
         ? ValueName
@@ -24,66 +23,8 @@ internal static class AutoStartService
         .Select(entry => entry.Key)
         .ToArray();
 
-    internal sealed record StartupMigration(string ValueName, string Command, IReadOnlyList<string> ValuesToRemove);
-
-    internal static StartupMigration? GetStartupMigration(
-        IEnumerable<KeyValuePair<string, string>> entries, string executablePath, string? instanceId)
-    {
-        var allEntries = entries.ToArray();
-        var name = GetValueName(instanceId);
-        // 静默迁移不能接管其他安装已经拥有的新名称启动项。
-        if (allEntries.Any(entry => string.Equals(entry.Key, name, StringComparison.OrdinalIgnoreCase)
-            && !MatchesOwnedExecutableCommand(entry.Value, executablePath))) return null;
-
-        var ownedEntries = allEntries.Where(entry => IsProductValueName(entry.Key)
-            && MatchesOwnedExecutableCommand(entry.Value, executablePath)).ToArray();
-        if (ownedEntries.Length == 0) return null;
-        var preferred = ownedEntries.FirstOrDefault(entry =>
-            string.Equals(entry.Key, name, StringComparison.OrdinalIgnoreCase)
-            && MatchesExecutableCommand(entry.Value, executablePath));
-        if (preferred.Key is null) preferred = ownedEntries[0];
-
-        var command = preferred.Value.Trim();
-        var argumentStart = command[0] == '"' ? command.IndexOf('"', 1) + 1 : command.Length;
-        if (command[0] != '"' && !GetOwnedExecutablePaths(executablePath).Any(path =>
-            string.Equals(path, command, StringComparison.OrdinalIgnoreCase)))
-        {
-            argumentStart = 0;
-            while (argumentStart < command.Length && !char.IsWhiteSpace(command[argumentStart])) argumentStart++;
-        }
-        var newCommand = $"\"{executablePath}\"{command[argumentStart..]}";
-        var remove = ownedEntries.Where(entry => !string.Equals(entry.Key, name, StringComparison.OrdinalIgnoreCase))
-            .Select(entry => entry.Key).ToArray();
-        return remove.Length == 0 && string.Equals(preferred.Key, name, StringComparison.Ordinal)
-            && string.Equals(preferred.Value, newCommand, StringComparison.Ordinal)
-            ? null : new(name, newCommand, remove);
-    }
-
-    public static void MigrateLegacyEntries()
-    {
-        try
-        {
-            var executablePath = Environment.ProcessPath;
-            if (string.IsNullOrWhiteSpace(executablePath)) return;
-            using var key = OpenRunKey(writable: true);
-            if (key is null) return;
-            var entries = key.GetValueNames().Select(name =>
-                new KeyValuePair<string, string>(name, key.GetValue(name) as string ?? string.Empty));
-            var migration = GetStartupMigration(entries, executablePath, DeploymentPaths.Resolve().InstanceId);
-            if (migration is null) return;
-
-            // 写入成功后再删除旧名称；权限错误时保留原有启动项。
-            key.SetValue(migration.ValueName, migration.Command);
-            foreach (var name in migration.ValuesToRemove) key.DeleteValue(name, throwOnMissingValue: false);
-        }
-        catch
-        {
-            // 自启动迁移失败不能阻止正常启动。
-        }
-    }
-
     private static bool IsProductValueName(string name) =>
-        IsValueNameForProduct(name, ValueName) || IsValueNameForProduct(name, LegacyValueName);
+        IsValueNameForProduct(name, ValueName);
 
     private static bool IsValueNameForProduct(string name, string productName) =>
         string.Equals(name, productName, StringComparison.OrdinalIgnoreCase)
@@ -160,24 +101,8 @@ internal static class AutoStartService
             MatchesOwnedExecutableCommand(value, executablePath);
     }
 
-    private static bool MatchesOwnedExecutableCommand(string? value, string executablePath)
-    {
-        return GetOwnedExecutablePaths(executablePath).Any(path => MatchesExecutableCommand(value, path));
-    }
-
-    private static IEnumerable<string> GetOwnedExecutablePaths(string executablePath)
-    {
-        yield return executablePath;
-        var executableName = Path.GetFileName(executablePath);
-        var isSoundView = string.Equals(executableName, "SoundView.exe", StringComparison.OrdinalIgnoreCase);
-        if (!isSoundView && !string.Equals(executableName, "AUTO FOLLOW.exe",
-            StringComparison.OrdinalIgnoreCase)) yield break;
-
-        // 文件更名后只承接同一安装目录的旧入口，不影响其他安装的启动项。
-        var directory = Path.GetDirectoryName(executablePath) ?? string.Empty;
-        if (isSoundView) yield return Path.Combine(directory, "AUTO FOLLOW.exe");
-        yield return Path.Combine(directory, "AudioRoute.App.exe");
-    }
+    private static bool MatchesOwnedExecutableCommand(string? value, string executablePath) =>
+        MatchesExecutableCommand(value, executablePath);
 
     internal static bool MatchesExecutableCommand(string? value, string executablePath)
     {
@@ -201,7 +126,7 @@ internal static class AutoStartService
         }
         else if (string.Equals(command, executablePath, StringComparison.OrdinalIgnoreCase))
         {
-            // Preserve recognition of old bare-path entries, including spaces.
+            // A bare executable path may contain spaces when it has no arguments.
             return true;
         }
         else

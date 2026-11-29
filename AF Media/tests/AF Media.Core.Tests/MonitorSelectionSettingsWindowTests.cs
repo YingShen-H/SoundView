@@ -23,8 +23,6 @@ public sealed class MonitorSelectionSettingsWindowTests
         int legacyLeft, bool alreadySaved, int? migratedX, int? migratedY)
     {
         var originalRoot = ConfigurationDataPathService.RootDirectory;
-        var originalMigration = ConfigurationDataPathService.AllowLegacyMigration;
-        var originalLocalSettings = ConfigurationDataPathService.UseLocalSettings;
         var root = Path.Combine(Path.GetTempPath(), "af-media-screen-options-" + Guid.NewGuid().ToString("N"));
         var application = Application.Current ?? new Application();
         var language = new ResourceDictionary
@@ -34,7 +32,7 @@ public sealed class MonitorSelectionSettingsWindowTests
         application.Resources.MergedDictionaries.Add(language);
         try
         {
-            ConfigurationDataPathService.Configure(root, allowLegacyMigration: false, useLocalSettings: true);
+            ConfigurationDataPathService.Configure(root);
             var legacyPlacement = new ScreenPlacementState(100, 24, 4);
             const string deskPlacementKey = "hardware:serial:desk";
             WindowSettingsService.Save(WindowSettings.Default with
@@ -101,7 +99,7 @@ public sealed class MonitorSelectionSettingsWindowTests
         finally
         {
             application.Resources.MergedDictionaries.Remove(language);
-            ConfigurationDataPathService.Configure(originalRoot, originalMigration, originalLocalSettings);
+            ConfigurationDataPathService.Configure(originalRoot);
             if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
         }
     }

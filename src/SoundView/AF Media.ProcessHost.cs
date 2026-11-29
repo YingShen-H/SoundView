@@ -9,7 +9,7 @@ namespace SoundView.App;
 
 internal sealed class AfMediaProcessHost : IDisposable
 {
-    private const string BoundsMapNamePrefix = "AutoFollow.MediaBar.Bounds.";
+    private const string BoundsMapNamePrefix = "SoundView.AFMedia.Bounds.";
     private const int BoundsMapSize = 32;
     private const int BoundsSequenceOffset = 0;
     private const int BoundsLeftOffset = 8;
@@ -37,15 +37,15 @@ internal sealed class AfMediaProcessHost : IDisposable
         _openEvent = new EventWaitHandle(
             false,
             EventResetMode.AutoReset,
-            $"AutoFollow.MediaBar.Open.{_parentProcessId}");
+            $"SoundView.AFMedia.Open.{_parentProcessId}");
         _exitEvent = new EventWaitHandle(
             false,
             EventResetMode.ManualReset,
-            $"AutoFollow.MediaBar.Exit.{_parentProcessId}");
+            $"SoundView.AFMedia.Exit.{_parentProcessId}");
         _settingsEvent = new EventWaitHandle(
             false,
             EventResetMode.AutoReset,
-            $"AutoFollow.MediaBar.Settings.{_parentProcessId}");
+            $"SoundView.AFMedia.Settings.{_parentProcessId}");
         _openRegistration = ThreadPool.RegisterWaitForSingleObject(
             _openEvent,
             (_, _) => DispatchOpenRequest(),
@@ -142,12 +142,6 @@ internal sealed class AfMediaProcessHost : IDisposable
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "SoundView",
             "dotnet");
-        if (!Directory.Exists(localDotnet))
-        {
-            // Compatibility with an existing developer SDK installation.
-            localDotnet = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AutoFollow", "dotnet");
-        }
         if (Directory.Exists(localDotnet))
         {
             startInfo.Environment["DOTNET_ROOT"] = localDotnet;
@@ -406,9 +400,6 @@ internal sealed class AfMediaProcessHost : IDisposable
             // groups both processes; its assembly and UI remain AF Media.
             Path.Combine(applicationBaseDirectory, "AF Media", "SoundView.exe"),
             Path.Combine(applicationBaseDirectory, "AF Media", "AF Media.exe"),
-            // Existing installations may still use the previous directory and apphost names.
-            Path.Combine(applicationBaseDirectory, "MediaBar", "AudioRoute.App.exe"),
-            Path.Combine(applicationBaseDirectory, "MediaBar", "AFMedia.exe"),
             Path.Combine(
                 sourceRoot,
                 "AF Media", "src", "AF Media", "bin", "Release",

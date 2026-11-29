@@ -1,7 +1,6 @@
 using System.IO;
 using AFMedia.Models;
 using AFMedia.Services;
-using Microsoft.Win32;
 
 namespace AFMedia.Core.Tests;
 
@@ -11,15 +10,11 @@ public sealed class InstallationSettingsIsolationTests
 {
     private string _root = null!;
     private string _originalRoot = null!;
-    private bool _originalMigration;
-    private bool _originalLocalSettings;
 
     [TestInitialize]
     public void Initialize()
     {
         _originalRoot = ConfigurationDataPathService.RootDirectory;
-        _originalMigration = ConfigurationDataPathService.AllowLegacyMigration;
-        _originalLocalSettings = ConfigurationDataPathService.UseLocalSettings;
         _root = Path.Combine(Path.GetTempPath(), "af-media-isolated-" + Guid.NewGuid().ToString("N"));
         Configure("A");
     }
@@ -27,7 +22,7 @@ public sealed class InstallationSettingsIsolationTests
     [TestCleanup]
     public void Cleanup()
     {
-        ConfigurationDataPathService.Configure(_originalRoot, _originalMigration, _originalLocalSettings);
+        ConfigurationDataPathService.Configure(_originalRoot);
         if (Directory.Exists(_root)) Directory.Delete(_root, recursive: true);
     }
 
@@ -129,7 +124,7 @@ public sealed class InstallationSettingsIsolationTests
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, "{broken json");
         File.WriteAllText(path + ".bak", "{}");
-        ConfigurationDataPathService.Configure(ConfigurationDataPathService.RootDirectory, true, true);
+        ConfigurationDataPathService.Configure(ConfigurationDataPathService.RootDirectory);
         Assert.AreEqual(AppLanguage.FollowSystem, LanguageSettingsService.Load());
         Assert.AreEqual(ThemeSettings.Default, ThemeSettingsService.Load());
         LanguageSettingsService.Save(AppLanguage.EnUs);
@@ -153,24 +148,15 @@ public sealed class InstallationSettingsIsolationTests
     }
 
     [TestMethod]
-    public void LegacyMigrationSnapshotsRegistryOnceWithoutModifyingIt()
+    public void FreshSettingsDoNotImportGlobalRegistry()
     {
-        using var registry = Registry.CurrentUser.OpenSubKey(@"Software\AFMediaBar", writable: false);
-        var before = registry?.GetValueNames().Order().ToDictionary(name => name, name => registry.GetValue(name)?.ToString());
-        var legacyLanguage = registry?.GetValue("AppLanguage") is int value && Enum.IsDefined(typeof(AppLanguage), value)
-            ? (AppLanguage)value : AppLanguage.FollowSystem;
-        ConfigurationDataPathService.Configure(ConfigurationDataPathService.RootDirectory, true, true);
-        Assert.AreEqual(legacyLanguage, LanguageSettingsService.Load());
-        Assert.IsTrue(File.Exists(ConfigurationDataPathService.SettingsFilePath));
+        Assert.AreEqual(AppLanguage.FollowSystem, LanguageSettingsService.Load());
+        Assert.IsFalse(File.Exists(ConfigurationDataPathService.SettingsFilePath));
         LanguageSettingsService.Save(AppLanguage.EnUs);
-        ConfigurationDataPathService.Configure(ConfigurationDataPathService.RootDirectory, true, true);
+        ConfigurationDataPathService.Configure(ConfigurationDataPathService.RootDirectory);
         Assert.AreEqual(AppLanguage.EnUs, LanguageSettingsService.Load());
-        using var afterRegistry = Registry.CurrentUser.OpenSubKey(@"Software\AFMediaBar", writable: false);
-        var after = afterRegistry?.GetValueNames().Order().ToDictionary(name => name, name => afterRegistry.GetValue(name)?.ToString());
-        if (before is not null && after is not null) CollectionAssert.AreEqual(before.ToArray(), after.ToArray());
-        else Assert.AreEqual(before is null, after is null);
     }
 
     private void Configure(string installation) => ConfigurationDataPathService.Configure(
-        Path.Combine(_root, installation, "data"), allowLegacyMigration: false, useLocalSettings: true);
+        Path.Combine(_root, installation, "data"));
 }

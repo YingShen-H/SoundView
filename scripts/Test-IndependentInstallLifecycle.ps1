@@ -3,7 +3,6 @@
 param(
     [switch]$DefinitionOnly,
     [string]$InstallerPath,
-    [string]$LegacyInstallerPath,
     [switch]$VerifyRuntime,
     [string]$ValidationDirectory
 )
@@ -18,9 +17,11 @@ if ($DefinitionOnly) {
     Assert-Condition ($source.Contains('SchemaVersion=2') -and $source.Contains('DataDirectory=data')) 'Installer must write local-data schema 2.'
     Assert-Condition ($source -match '\{userdesktop\}\\\{code:GetShortcutName\}') 'Shortcut must have per-instance identity.'
     Assert-Condition ($source.Contains('UninstallDisplayIcon={app}\SoundView.exe') -and $source.Contains('Filename: "{app}\SoundView.exe"')) 'Installer must use the new product entry.'
-    Assert-Condition ($source.Contains('LegacyProductPayload.iss') -and $source.Contains('ShouldCleanLegacyProductPayload')) 'Renamed installations must precisely remove obsolete product entries.'
-    Assert-Condition ($source.Contains('MigrateOwnedStartupCommands')) 'Owned old startup entries must migrate to the new executable.'
-    Write-Host 'PASS: independent installation definition (8 checks)'
+    Assert-Condition (-not $source.Contains('LegacyProductPayload.iss') -and -not $source.Contains('Migrate-InstallationData.ps1')) 'Current installer must not migrate previous product versions.'
+    Assert-Condition (-not $source.Contains('MigrateOwnedStartupCommands')) 'Current installer must not migrate previous startup entries.'
+    Assert-Condition ($source.Contains("InstanceRegistryRoot = 'Software\SoundView\Instances\';") -and -not $source.Contains('AUTO FOLLOW')) 'Installer must exclusively own current SoundView registration and startup entries.'
+    Assert-Condition (-not $source.Contains('Migration')) 'Current installation marker must not carry removed migration parameters.'
+    Write-Host 'PASS: independent installation definition (10 checks)'
     return
 }
 Assert-Condition ([bool]$InstallerPath) 'InstallerPath is required.'
@@ -38,7 +39,7 @@ $results = [Collections.Generic.List[object]]::new()
 $registry = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::CurrentUser, [Microsoft.Win32.RegistryView]::Registry64)
 $run = $registry.CreateSubKey('Software\Microsoft\Windows\CurrentVersion\Run')
 $runSnapshot = @{}
-foreach ($name in $run.GetValueNames() | Where-Object { $_ -eq 'SoundView' -or $_ -like 'SoundView *' -or $_ -eq 'AUTO FOLLOW' -or $_ -like 'AUTO FOLLOW *' }) {
+foreach ($name in $run.GetValueNames() | Where-Object { $_ -eq 'SoundView' -or $_ -like 'SoundView *'  }) {
     $runSnapshot[$name] = @{ Value=$run.GetValue($name); Kind=$run.GetValueKind($name) }
 }
 $directories = @((Join-Path $fixture '安装 A 中文'), (Join-Path $fixture '安装 B 中文'))
@@ -63,14 +64,12 @@ function Install([string]$Directory, [string]$Name, [string]$Tasks = 'Remember')
 }
 function Read-Instance([string]$Directory) {
     $markerPath = Join-Path $Directory 'SoundView-install.ini'
-    $usesSoundViewNames = Test-Path -LiteralPath $markerPath -PathType Leaf
-    if (-not $usesSoundViewNames) { $markerPath = Join-Path $Directory 'autofollow-install.ini' }
     $marker = [IO.File]::ReadAllText($markerPath)
     Assert-Condition ($marker -match '(?m)^SchemaVersion=2\r?$' -and $marker -match '(?m)^DataDirectory=data\r?$') 'Expected schema 2 with local data.'
     $id = [regex]::Match($marker, '(?m)^InstanceId=([^\r\n]+)').Groups[1].Value
     $parsedId = [guid]::Empty
     Assert-Condition ([guid]::TryParse($id, [ref]$parsedId)) 'Instance GUID missing.'
-    $key = $registry.OpenSubKey('Software\AUTO FOLLOW\Instances\'+$id)
+    $key = $registry.OpenSubKey('Software\SoundView\Instances\'+$id)
     Assert-Condition ($null -ne $key) 'Instance registry missing.'
     try { $shortcut = $key.GetValue('ShortcutName') } finally { $key.Dispose() }
     $uninstall = $registry.OpenSubKey('Software\Microsoft\Windows\CurrentVersion\Uninstall\{'+$id+'}_is1')
@@ -78,9 +77,9 @@ function Read-Instance([string]$Directory) {
     $uninstall.Dispose()
     [pscustomobject]@{
         Id=$id;Shortcut=$shortcut;Directory=$Directory;Data=(Join-Path $Directory 'data');MarkerPath=$markerPath
-        MainLogName=$(if ($usesSoundViewNames) { 'soundview.log' } else { 'auto-follow.log' })
-        MainDataName=$(if ($usesSoundViewNames) { 'SoundView' } else { 'AudioRoute' })
-        MediaDataName=$(if ($usesSoundViewNames) { 'AF Media' } else { 'AFMediaBar' })
+        MainLogName='soundview.log'
+        MainDataName='SoundView'
+        MediaDataName='AF Media'
     }
 }
 function ShortcutPath($Instance, [bool]$Desktop) {
@@ -211,7 +210,7 @@ try {
     $nestedTarget = Join-Path $a.Directory 'child'
     Run-Checked $installer @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/NORUN',('/DIR='+$nestedTarget),('/LOG='+(Join-Path $fixture 'reject-nested.log'))) -ExpectFailure
     Run-Checked $installer @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/NORUN',('/DIR='+$fixture),('/LOG='+(Join-Path $fixture 'reject-ancestor.log'))) -ExpectFailure
-    foreach ($unmanagedName in @('SoundView.exe','AUTO FOLLOW.exe','AudioRoute.App.exe')) {
+    foreach ($unmanagedName in @('SoundView.exe')) {
         $unmanaged = Join-Path $fixture ('未登记程序 '+$unmanagedName)
         New-Item -ItemType Directory -Path $unmanaged | Out-Null
         [IO.File]::WriteAllText((Join-Path $unmanaged $unmanagedName), 'do not overwrite')
@@ -238,34 +237,6 @@ try {
     Assert-Condition (-not (Test-Path -LiteralPath (ShortcutPath $a $true))) 'Uninstall left own desktop shortcut.'
     Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $a.Directory 'SoundView.lnk'))) 'Uninstall left own local shortcut.'
     Passed 'Uninstall A: removes own data/shortcuts while preserving B files/startup/shortcut'
-    if ($LegacyInstallerPath) {
-        $legacy = (Resolve-Path -LiteralPath $LegacyInstallerPath).Path
-        $oldManifest = Get-Content -LiteralPath ([IO.Path]::ChangeExtension($legacy,'.manifest.json')) -Raw | ConvertFrom-Json
-        Assert-Condition ($oldManifest.ValidationBuild -and ([guid]$oldManifest.AppId.Trim('{}')).ToString('D') -eq $namespace -and $oldManifest.InstallerSha256 -eq (Get-FileHash -LiteralPath $legacy).Hash) 'Legacy coexistence fixture must use matching isolated namespace and verified manifest.'
-        $coexistDirectory = Join-Path $fixture '旧版原卸载器共存'
-        $coexistData = Join-Path $fixture '旧版共存外部数据'
-        $bConfiguration = Join-Path $b.Data ($b.MainDataName + '/settings.json')
-        New-Item -ItemType Directory -Path (Split-Path -Parent $bConfiguration) -Force | Out-Null
-        if (-not (Test-Path -LiteralPath $bConfiguration)) { [IO.File]::WriteAllText($bConfiguration,'{"defaultSwitchDelay":"00:00:00.6500000","apps":[],"monitorMappings":[]}') }
-        $bConfigurationHash = (Get-FileHash -LiteralPath $bConfiguration).Hash
-        $bFileHashes = @{}
-        foreach ($relative in @('SoundView.exe','app/SoundView.dll','app/AF Media/SoundView.exe')) {
-            $bFileHashes[$relative] = (Get-FileHash -LiteralPath (Join-Path $b.Directory $relative)).Hash
-        }
-        $bRunValue = $run.GetValue('SoundView '+$b.Id)
-        Run-Checked $legacy @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/NORUN',('/DIR='+$coexistDirectory),('/DATADIR='+$coexistData),('/LOG='+(Join-Path $fixture 'legacy-coexist-install.log')))
-        $coexist = [pscustomobject]@{Id=$namespace;Shortcut=$oldManifest.DisplayName;Directory=$coexistDirectory;Data=$coexistData}
-        $instances[$namespace] = $coexist
-        Uninstall $coexist 'legacy-original-uninstall'
-        foreach ($relative in $bFileHashes.Keys) {
-            Assert-Condition ((Get-FileHash -LiteralPath (Join-Path $b.Directory $relative)).Hash -eq $bFileHashes[$relative]) "Original legacy uninstaller affected B program file: $relative"
-        }
-        Assert-Condition ((Get-FileHash -LiteralPath $bConfiguration).Hash -eq $bConfigurationHash) 'Original legacy uninstaller affected B configuration.'
-        Assert-Condition ($run.GetValue('SoundView '+$b.Id) -eq $bRunValue) 'Original legacy uninstaller removed B scoped startup.'
-        Assert-Condition ((Read-Instance $b.Directory).Id -eq $b.Id) 'Original legacy uninstaller removed B instance/uninstall registration.'
-        Assert-Shortcut $b $false
-        Passed 'Original legacy uninstaller coexistence: B program files/configuration/scoped startup/shortcut/instance registration preserved'
-    }
     Uninstall $b 'uninstall-b'
     Assert-Condition ($null -eq $run.GetValue('SoundView '+$b.Id)) 'Uninstall B left own startup.'
     Assert-Condition (-not (Test-Path -LiteralPath (ShortcutPath $b $false))) 'Uninstall B left own Start shortcut.'
@@ -277,32 +248,7 @@ try {
     Assert-LocalShortcut $a3
     Uninstall $a3 'uninstall-reinstalled-a'
     Passed 'Reinstall same directory starts with fresh configuration and its own local shortcut'
-    if ($LegacyInstallerPath) {
-        $legacy = (Resolve-Path -LiteralPath $LegacyInstallerPath).Path
-        $oldManifest = Get-Content -LiteralPath ([IO.Path]::ChangeExtension($legacy,'.manifest.json')) -Raw | ConvertFrom-Json
-        Assert-Condition ($oldManifest.ValidationBuild -and ([guid]$oldManifest.AppId.Trim('{}')).ToString('D') -eq $namespace -and $oldManifest.InstallerSha256 -eq (Get-FileHash -LiteralPath $legacy).Hash) 'Legacy fixture must use matching isolated namespace and verified manifest.'
-        $oldDirectory = Join-Path $fixture '旧版原位升级'
-        $oldData = Join-Path $fixture '旧版外部数据'
-        Run-Checked $legacy @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/NORUN',('/DIR='+$oldDirectory),('/DATADIR='+$oldData),('/LOG='+(Join-Path $fixture 'legacy-install.log')))
-        $instances[$namespace] = [pscustomobject]@{Id=$namespace;Shortcut=$oldManifest.DisplayName;Directory=$oldDirectory;Data=$oldData}
-        New-Item -ItemType Directory -Path (Join-Path $oldData 'AudioRoute') -Force | Out-Null
-        [IO.File]::WriteAllText((Join-Path $oldData 'AudioRoute/fixture.txt'),'legacy configuration')
-        $localSentinel = Join-Path $oldDirectory 'data/AudioRoute/keep.txt'
-        New-Item -ItemType Directory -Path (Split-Path -Parent $localSentinel) -Force | Out-Null
-        [IO.File]::WriteAllText($localSentinel,'keep local')
-        Install $oldDirectory 'legacy-upgrade'
-        $upgraded = Read-Instance $oldDirectory; $instances[$upgraded.Id]=$upgraded
-        Assert-Condition ($upgraded.Id -eq $namespace) 'Legacy upgrade changed uninstall identity.'
-        Assert-Condition ((Get-ChildItem -LiteralPath $oldDirectory -Filter 'unins*.dat').Count -eq 1) 'Legacy upgrade created a second uninstaller.'
-        $upgradedDataDirectory = Join-Path $upgraded.Data $upgraded.MainDataName
-        Assert-Condition ([IO.File]::ReadAllText((Join-Path $upgradedDataDirectory 'fixture.txt')) -eq 'legacy configuration' -and [IO.File]::ReadAllText((Join-Path $upgradedDataDirectory 'keep.txt')) -eq 'keep local') 'Legacy migration lost existing data.'
-        Assert-Condition (Test-Path -LiteralPath (Join-Path $oldData 'AudioRoute/fixture.txt')) 'Legacy migration deleted source data.'
-        Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $oldDirectory 'AudioRoute.App.dll'))) 'Legacy flat runtime was not cleaned.'
-        Passed 'Legacy original-directory upgrade: same uninstall identity, local data copy, source retained, flat runtime cleaned'
-        Uninstall $upgraded 'legacy-uninstall'
-        Assert-Condition (-not (Test-Path -LiteralPath $upgraded.Data) -and (Test-Path -LiteralPath (Join-Path $oldData 'AudioRoute/fixture.txt'))) 'Legacy upgraded uninstall must remove local data and preserve the external migration source.'
-        Passed 'Legacy upgraded uninstall removes local personal data and preserves the external migration source'
-    }
+
 } finally {
     foreach ($instance in $instances.Values) {
         if (Test-Path -LiteralPath $instance.MarkerPath) {

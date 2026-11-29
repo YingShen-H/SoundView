@@ -23,8 +23,6 @@ public sealed class LayoutEditorContentFramesTests
     public void SelectingContentEntriesSwitchesTheRealEditorPreviewAndInspector()
     {
         var originalRoot = ConfigurationDataPathService.RootDirectory;
-        var originalMigration = ConfigurationDataPathService.AllowLegacyMigration;
-        var originalLocalSettings = ConfigurationDataPathService.UseLocalSettings;
         var root = Directory.CreateTempSubdirectory("af-media-content-frames-");
         var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         var language = new ResourceDictionary
@@ -34,7 +32,7 @@ public sealed class LayoutEditorContentFramesTests
         app.Resources.MergedDictionaries.Add(language);
         try
         {
-            ConfigurationDataPathService.Configure(root.FullName, allowLegacyMigration: false, useLocalSettings: true);
+            ConfigurationDataPathService.Configure(root.FullName);
             var registry = new BuiltInComponentRegistry();
             var coordinator = new SettingsCoordinator();
             var initialLayout = coordinator.Current.Layout;
@@ -132,7 +130,7 @@ public sealed class LayoutEditorContentFramesTests
         finally
         {
             app.Resources.MergedDictionaries.Remove(language);
-            ConfigurationDataPathService.Configure(originalRoot, originalMigration, originalLocalSettings);
+            ConfigurationDataPathService.Configure(originalRoot);
             root.Delete(recursive: true);
         }
     }

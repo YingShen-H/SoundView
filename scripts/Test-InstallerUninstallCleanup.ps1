@@ -24,11 +24,6 @@ $run = $registry.CreateSubKey('Software\Microsoft\Windows\CurrentVersion\Run')
 $testRunNames = [Collections.Generic.List[string]]::new()
 $runSnapshot = @{}
 foreach ($name in $run.GetValueNames()) { $runSnapshot[$name]=@{Value=$run.GetValue($name);Kind=$run.GetValueKind($name)} }
-$legacyKeyPath='Software\AUTO FOLLOW\Installer\'+$manifest.AppId.Trim('{}')
-$legacySnapshot=@{}
-$legacyBefore=$registry.OpenSubKey($legacyKeyPath)
-$legacyExisted=$null -ne $legacyBefore
-if($legacyBefore){try{Require ($legacyBefore.SubKeyCount -eq 0) 'The isolated legacy fixture key has unexpected children; refusing to replace it.';foreach($name in $legacyBefore.GetValueNames()){$legacySnapshot[$name]=@{Value=$legacyBefore.GetValue($name);Kind=$legacyBefore.GetValueKind($name)}}}finally{$legacyBefore.Dispose()}}
 function Check([bool]$Value,[string]$Name) {
     $results.Add([pscustomobject]@{Name=$Name;Passed=$Value})
     if ($Value) { Write-Host "PASS: $Name" } else { Write-Host "FAIL: $Name" }
@@ -47,18 +42,16 @@ function Install([string]$Directory,[string]$Name,[bool]$Desktop) {
     $task=if($Desktop){'/TASKS=desktopicon'}else{'/TASKS='}
     Run-Checked $installer @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/NORUN',$task,('/DIR='+$Directory),('/LOG='+(Join-Path $fixture ($Name+'.log'))))
     $markerPath=Join-Path $Directory 'SoundView-install.ini'
-    $usesSoundViewNames=Test-Path -LiteralPath $markerPath -PathType Leaf
-    if(-not $usesSoundViewNames){$markerPath=Join-Path $Directory 'autofollow-install.ini'}
     $marker=Get-Content -LiteralPath $markerPath -Raw
     $id=[regex]::Match($marker,'(?m)^InstanceId=([^\r\n]+)').Groups[1].Value
     Require ([guid]::Parse($id) -ne [guid]::Empty) 'Missing fixture identity.'
-    $key=$registry.OpenSubKey('Software\AUTO FOLLOW\Instances\'+$id)
+    $key=$registry.OpenSubKey('Software\SoundView\Instances\'+$id)
     try {$shortcut=$key.GetValue('ShortcutName')} finally {$key.Dispose()}
     $instance=[pscustomobject]@{Id=$id;Directory=$Directory;Data=(Join-Path $Directory 'data');Shortcut=$shortcut
-        MainDataName=$(if($usesSoundViewNames){'SoundView'}else{'AudioRoute'})
-        MainLogName=$(if($usesSoundViewNames){'soundview.log'}else{'auto-follow.log'})
-        ExportLogName=$(if($usesSoundViewNames){'soundview-diagnostics.log'}else{'autofollow-diagnostics.log'})
-        MediaDataName=$(if($usesSoundViewNames){'AF Media'}else{'AFMediaBar'})}
+        MainDataName='SoundView'
+        MainLogName='soundview.log'
+        ExportLogName='soundview-diagnostics.log'
+        MediaDataName='AF Media'}
     $instances.Add($instance)
     return $instance
 }
@@ -99,8 +92,8 @@ function Has-Key([string]$Path) {
 function Check-Uninstalled($Instance,[string]$Name) {
     Check (-not(Test-Path -LiteralPath $Instance.Data)) "${Name}: removes local configuration, layouts, logs, backups and exports"
     Check (-not(Test-Path -LiteralPath (Join-Path $Instance.Directory 'logs')) -and -not(Test-Path -LiteralPath (Join-Path $Instance.Directory 'app/AF Media/logs'))) "${Name}: removes known local fallback log directories"
-    Check (-not(Test-Path -LiteralPath (Join-Path $Instance.Directory 'SoundView.lnk')) -and -not(Test-Path -LiteralPath (Join-Path $Instance.Directory 'SoundView-install.ini')) -and -not(Test-Path -LiteralPath (Join-Path $Instance.Directory 'autofollow-install.ini'))) "${Name}: removes local shortcut and installation marker"
-    Check (-not(Has-Key ('Software\AUTO FOLLOW\Instances\'+$Instance.Id)) -and -not(Has-Key ('Software\Microsoft\Windows\CurrentVersion\Uninstall\{'+$Instance.Id+'}_is1'))) "${Name}: removes its instance and uninstall registration"
+    Check (-not(Test-Path -LiteralPath (Join-Path $Instance.Directory 'SoundView.lnk')) -and -not(Test-Path -LiteralPath (Join-Path $Instance.Directory 'SoundView-install.ini'))) "${Name}: removes local shortcut and installation marker"
+    Check (-not(Has-Key ('Software\SoundView\Instances\'+$Instance.Id)) -and -not(Has-Key ('Software\Microsoft\Windows\CurrentVersion\Uninstall\{'+$Instance.Id+'}_is1'))) "${Name}: removes its instance and uninstall registration"
     Check (-not(Test-Path -LiteralPath (Shortcut-Path $Instance $true)) -and -not(Test-Path -LiteralPath (Shortcut-Path $Instance $false))) "${Name}: removes only its desktop and Start shortcuts"
 }
 try {
@@ -117,8 +110,8 @@ try {
     Write-FixtureFile $userFile 'unrelated user file'
     Write-FixtureFile (Join-Path $a.Directory 'logs/fallback-main.log') 'main fallback log'
     Write-FixtureFile (Join-Path $a.Directory 'app/AF Media/logs/fallback-af.log') 'media fallback log'
-    $sourceFile=Join-Path $fixture '外部迁移源/AFMediaBar/settings.json'
-    Write-FixtureFile $sourceFile 'external migration source'
+    $sourceFile=Join-Path $fixture '外部配置源/AF Media/settings.json'
+    Write-FixtureFile $sourceFile 'external configuration source'
     $bFile=Join-Path $b.Data ($b.MediaDataName+'/settings.json')
     Write-FixtureFile $bFile 'independent B data'
     $aUpgrade=Install $a.Directory 'upgrade-a' $true
@@ -127,25 +120,20 @@ try {
     $ownRun='SoundView '+$a.Id
     $customRun='Cleanup fixture custom '+[guid]::NewGuid().ToString('N')
     $bRun='SoundView '+$b.Id
-    $argumentRun='AUTO FOLLOW external argument '+[guid]::NewGuid().ToString('N')
+    $argumentRun='SoundView external argument '+[guid]::NewGuid().ToString('N')
     $testRunNames.AddRange([string[]]@($ownRun,$customRun,$bRun,$argumentRun))
     $run.SetValue($ownRun,('"'+(Join-Path $a.Directory 'SoundView.exe')+'" --tray'))
-    $run.SetValue($customRun,('"'+(Join-Path $a.Directory 'AudioRoute.App.exe')+'" --legacy'))
+    $run.SetValue($customRun,('"'+(Join-Path $a.Directory 'SoundView.exe')+'" --tray'))
     $bCommand='"'+(Join-Path $b.Directory 'SoundView.exe')+'" --tray'
     $run.SetValue($bRun,$bCommand)
     $argumentCommand='"'+[Environment]::SystemDirectory+'\notepad.exe" "'+(Join-Path $a.Directory 'SoundView.exe')+'"'
     $run.SetValue($argumentRun,$argumentCommand)
-    $legacy=$registry.CreateSubKey($legacyKeyPath)
-    try{$legacy.SetValue('InstallDirectory',$a.Directory);$legacy.SetValue('DataDirectory',(Split-Path -Parent $sourceFile))}finally{$legacy.Dispose()}
     Uninstall $a 'uninstall-a'
     Check-Uninstalled $a 'A uninstall'
     Check ($null -eq $run.GetValue($ownRun) -and $null -eq $run.GetValue($customRun)) 'Removes exact owned startup commands including arguments and custom names'
     Check ($run.GetValue($bRun) -eq $bCommand -and $run.GetValue($argumentRun) -eq $argumentCommand) 'Preserves other installation startup and paths mentioned only as another program argument'
-    Check ([IO.File]::ReadAllText($userFile) -eq 'unrelated user file' -and [IO.File]::ReadAllText($sourceFile) -eq 'external migration source') 'Preserves unrelated installation files and external migration source'
-    Check ([IO.File]::ReadAllText($bFile) -eq 'independent B data' -and (Test-Path -LiteralPath (Join-Path $b.Directory 'SoundView.exe')) -and (Has-Key ('Software\AUTO FOLLOW\Instances\'+$b.Id)) -and (Test-Path -LiteralPath (Shortcut-Path $b $false))) 'Uninstall A preserves B files, configuration, registration and shortcut'
-    Check (-not(Has-Key $legacyKeyPath)) 'Removes legacy installer registration only when it belongs to this exact installation'
-    $legacy=$registry.CreateSubKey($legacyKeyPath)
-    try{$legacy.SetValue('InstallDirectory',(Join-Path $fixture 'another legacy installation'));$legacy.SetValue('FixtureSentinel','keep foreign legacy registration')}finally{$legacy.Dispose()}
+    Check ([IO.File]::ReadAllText($userFile) -eq 'unrelated user file' -and [IO.File]::ReadAllText($sourceFile) -eq 'external configuration source') 'Preserves unrelated installation files and external configuration source'
+    Check ([IO.File]::ReadAllText($bFile) -eq 'independent B data' -and (Test-Path -LiteralPath (Join-Path $b.Directory 'SoundView.exe')) -and (Has-Key ('Software\SoundView\Instances\'+$b.Id)) -and (Test-Path -LiteralPath (Shortcut-Path $b $false))) 'Uninstall A preserves B files, configuration, registration and shortcut'
     $aNew=Install $a.Directory 'reinstall-a' $false
     Check (@(Get-ChildItem -LiteralPath $aNew.Data -Force).Count -eq 0) 'Reinstall after uninstall starts with completely fresh configuration'
     Check-LocalShortcut $aNew 'A reinstall without desktop'
@@ -226,8 +214,6 @@ try {
         Uninstall $b 'uninstall-b'
     }
     Check ($null -eq $run.GetValue($bRun)) 'Uninstall B removes its own startup command'
-    $legacy=$registry.OpenSubKey($legacyKeyPath)
-    try{Check ($null -ne $legacy -and $legacy.GetValue('FixtureSentinel') -eq 'keep foreign legacy registration') 'Preserves another installation legacy registry key'}finally{if($legacy){$legacy.Dispose()}}
 } finally {
     foreach($instance in $instances){
         if(Test-Path -LiteralPath (Join-Path $instance.Directory 'unins000.exe')){
@@ -236,8 +222,6 @@ try {
     }
     foreach($name in $testRunNames){if(-not $runSnapshot.ContainsKey($name)){$run.DeleteValue($name,$false)}}
     foreach($name in $runSnapshot.Keys){$run.SetValue($name,$runSnapshot[$name].Value,$runSnapshot[$name].Kind)}
-    $registry.DeleteSubKeyTree($legacyKeyPath,$false)
-    if($legacyExisted){$legacy=$registry.CreateSubKey($legacyKeyPath);try{foreach($name in $legacySnapshot.Keys){$legacy.SetValue($name,$legacySnapshot[$name].Value,$legacySnapshot[$name].Kind)}}finally{$legacy.Dispose()}}
     $run.Dispose();$registry.Dispose()
     $results | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $fixture 'results.json') -Encoding utf8
 }

@@ -49,9 +49,6 @@ internal static class ProductAudioSessionFilter
         {
             currentProcessPath,
             Path.Combine(applicationBaseDirectory, "AF Media", "SoundView.exe"),
-            Path.Combine(applicationBaseDirectory, "AF Media", "AF Media.exe"),
-            Path.Combine(applicationBaseDirectory, "MediaBar", "AudioRoute.App.exe"),
-            Path.Combine(applicationBaseDirectory, "MediaBar", "AFMedia.exe"),
         };
         return ownedPaths
             .Select(NormalizePath)

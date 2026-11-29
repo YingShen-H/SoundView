@@ -68,10 +68,8 @@ public sealed class DiagnosticsLogServiceTests : IDisposable
     }
 
     [Fact]
-    public void ExportCombinesCurrentAndLegacySoundViewLogsWithAfMedia()
+    public void ExportCombinesCurrentSoundViewAndAfMediaLogs()
     {
-        File.WriteAllText(Path.Combine(_directory, "auto-follow.log.1"), "legacy rotation");
-        File.WriteAllText(Path.Combine(_directory, "auto-follow.log"), "legacy startup");
         DiagnosticsLogService.Write("route-applied", details: "Device=Display");
         var afMediaPath = Path.Combine(_directory, "af-media.log");
         File.WriteAllText(afMediaPath, "AF Media | spectrum-ready\n");
@@ -84,8 +82,6 @@ public sealed class DiagnosticsLogServiceTests : IDisposable
             exportPath);
         Assert.Single(Directory.GetFiles(Path.Combine(_directory, "exports"), "*.log"));
         var content = File.ReadAllText(exportPath);
-        Assert.Contains("legacy rotation", content);
-        Assert.Contains("legacy startup", content);
         Assert.Contains("route-applied", content);
         Assert.Contains("AF Media | spectrum-ready", content);
     }

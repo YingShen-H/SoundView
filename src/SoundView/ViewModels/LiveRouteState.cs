@@ -581,13 +581,6 @@ internal static class LiveRouteState
     private static string GetDefaultConfigurationPath()
     {
         var path = SharedConfigurationPaths.GetSoundViewSettingsPath();
-        ConfigurationFileMigration.TryCopyIfMissing(
-            path,
-            Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "AudioRoute",
-                "settings.json"),
-            allowLegacyMigration: DeploymentPaths.Resolve().AllowLegacyMigration);
         return path;
     }
 

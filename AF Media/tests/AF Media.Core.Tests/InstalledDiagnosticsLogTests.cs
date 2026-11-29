@@ -11,7 +11,7 @@ public sealed class InstalledDiagnosticsLogTests
     [TestMethod]
     public void InvalidInstallationMarkerKeepsDiagnosticLoggingAvailable()
     {
-        var marker = Path.Combine(AppContext.BaseDirectory, "autofollow-install.ini");
+        var marker = Path.Combine(AppContext.BaseDirectory, "SoundView-install.ini");
         Assert.IsFalse(File.Exists(marker), "A test must not overwrite an existing installation marker.");
         try
         {

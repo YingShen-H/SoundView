@@ -13,19 +13,6 @@ namespace SoundView.App.Services;
 /// </summary>
 internal static class InstallationMaintenanceService
 {
-    private static readonly string[] MediaBarExecutableNames =
-    [
-        "SoundView.exe",
-        "AF Media.exe",
-        "AF Media.TemperatureHelper.exe",
-        "AF Media.PermissionHelper.exe",
-        "AudioRoute.App.exe",
-        "AFMedia.exe",
-        "AFMediaTemperatureHelper.exe",
-        "AFMediaPermissionHelper.exe",
-        "PresentMon.exe",
-    ];
-
     internal static bool IsShutdownRequest(IEnumerable<string> args) =>
         args.Contains("--shutdown-for-install", StringComparer.Ordinal);
 
@@ -33,7 +20,7 @@ internal static class InstallationMaintenanceService
     {
         var path = Path.GetFullPath(executablePath).ToUpperInvariant();
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(path));
-        return @"Local\AUTO-FOLLOW.Exit." + Convert.ToHexString(hash);
+        return @"Local\SoundView.Exit." + Convert.ToHexString(hash);
     }
 
     internal static IDisposable ListenForShutdown(string executablePath, Action onShutdown) =>
@@ -48,8 +35,7 @@ internal static class InstallationMaintenanceService
 
         while (HasRunningInstallationProcess(installationPaths))
         {
-            // Older versions have no exit listener. Leave them running so setup
-            // can ask the user to close them normally.
+            // A missing exit listener must never cause setup to terminate a process forcibly.
             if (!signaled)
             {
                 return 2;
@@ -78,13 +64,8 @@ internal static class InstallationMaintenanceService
         var mainExecutable = Path.GetFullPath(executablePath);
         var installationDirectory = Path.GetDirectoryName(mainExecutable)!;
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { mainExecutable };
-        foreach (var fileName in MediaBarExecutableNames)
-        {
-            paths.Add(Path.Combine(installationDirectory, "MediaBar", fileName));
-            paths.Add(Path.Combine(installationDirectory, "app", "MediaBar", fileName));
-            paths.Add(Path.Combine(installationDirectory, "AF Media", fileName));
-            paths.Add(Path.Combine(installationDirectory, "app", "AF Media", fileName));
-        }
+        paths.Add(Path.Combine(installationDirectory, "AF Media", "SoundView.exe"));
+        paths.Add(Path.Combine(installationDirectory, "app", "AF Media", "SoundView.exe"));
 
         foreach (var role in new[] { "Temperature", "Permission", "PresentMon" })
         {

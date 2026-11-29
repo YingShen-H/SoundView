@@ -191,7 +191,7 @@ public sealed class CoreAudioRouter : IAudioRouter
             // After AF Media adopted the same host image name as the main app, its
             // audio session is shown as the product name and merges with the main
             // app's session into one routing entry (like QQ's shared row).
-            "audioroute.app" or "auto follow" or "soundview" => "SoundView",
+            "soundview" => "SoundView",
             "afmediabar" or "af media" => "AF Media",
             _ => processName,
         };

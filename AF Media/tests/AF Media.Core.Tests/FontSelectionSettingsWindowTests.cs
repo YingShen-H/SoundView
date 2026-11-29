@@ -20,8 +20,6 @@ public sealed class FontSelectionSettingsWindowTests
     public void FontSelectionAndDropdownShowTheSameNames()
     {
         var originalRoot = ConfigurationDataPathService.RootDirectory;
-        var originalMigration = ConfigurationDataPathService.AllowLegacyMigration;
-        var originalLocalSettings = ConfigurationDataPathService.UseLocalSettings;
         var root = Directory.CreateTempSubdirectory("af-media-font-options-");
         var application = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         var language = new ResourceDictionary
@@ -31,7 +29,7 @@ public sealed class FontSelectionSettingsWindowTests
         application.Resources.MergedDictionaries.Add(language);
         try
         {
-            ConfigurationDataPathService.Configure(root.FullName, allowLegacyMigration: false, useLocalSettings: true);
+            ConfigurationDataPathService.Configure(root.FullName);
             var registry = new BuiltInComponentRegistry();
             var coordinator = new SettingsCoordinator();
             var window = new SettingsWindow(
@@ -80,7 +78,7 @@ public sealed class FontSelectionSettingsWindowTests
         finally
         {
             application.Resources.MergedDictionaries.Remove(language);
-            ConfigurationDataPathService.Configure(originalRoot, originalMigration, originalLocalSettings);
+            ConfigurationDataPathService.Configure(originalRoot);
             root.Delete(recursive: true);
         }
     }
