@@ -74,7 +74,8 @@ public sealed partial class MainWindow : Window
 
     private TrayIconService? _trayIcon;
     private readonly AfMediaProcessHost _mediaWidgetHost;
-    private bool _isHiddenToTray;
+    private bool _isHiddenToTray = true;
+    private DispatcherQueueTimer? _trayRetryTimer;
     private bool _isParkedOffscreen;
     private IntPtr _foregroundBeforeShow;
     private IntPtr _windowHandle;
@@ -196,6 +197,37 @@ public sealed partial class MainWindow : Window
     public bool IsHiddenToTray => _isHiddenToTray;
 
     public bool IsTrayAvailable => _trayIcon is not null;
+
+    public void StartInTray()
+    {
+        SetRoutePanelVisible(false);
+        StopDeactivationMonitor();
+        if (IsTrayAvailable || _dispatcherQueue is null || _trayRetryTimer is not null)
+        {
+            return;
+        }
+
+        // 登录时 Explorer 可能尚未准备好；后台重试托盘注册，不通过弹窗兜底。
+        _trayRetryTimer ??= _dispatcherQueue.CreateTimer();
+        _trayRetryTimer.Interval = TimeSpan.FromSeconds(3);
+        _trayRetryTimer.Tick += (_, _) =>
+        {
+            if (_isWindowClosed)
+            {
+                _trayRetryTimer.Stop();
+                return;
+            }
+
+            TryConfigureTray(_windowHandle);
+            if (IsTrayAvailable)
+            {
+                _trayRetryTimer.Stop();
+                Services.DiagnosticsLogService.Write("startup-tray-recovered");
+            }
+        };
+        _trayRetryTimer.Start();
+        Services.DiagnosticsLogService.Write("startup-tray-retrying");
+    }
 
     public void ShowFromTray() => ShowPanel(null);
 
@@ -1384,6 +1416,7 @@ public sealed partial class MainWindow : Window
     private void OnWindowClosed(object sender, WindowEventArgs args)
     {
         _isWindowClosed = true;
+        _trayRetryTimer?.Stop();
         ++_panelOperationVersion;
         _backdropPolicyMonitor.Changed -= OnBackdropPolicyChanged;
         _backdropPolicyMonitor.Dispose();
@@ -1591,7 +1624,6 @@ public sealed partial class MainWindow : Window
             _trayIcon.ToggleRequested += (_, _) => ToggleFromTray();
             _trayIcon.HideToTrayRequested += (_, _) => HideToTray();
             _trayIcon.ExitRequested += (_, _) => ExitApplication();
-            _isHiddenToTray = true;
         }
         catch
         {

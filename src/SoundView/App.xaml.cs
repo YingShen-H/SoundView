@@ -24,7 +24,9 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        if (InstallationMaintenanceService.IsShutdownRequest(Environment.GetCommandLineArgs().Skip(1)))
+        var commandLineArguments = Environment.GetCommandLineArgs().Skip(1).ToArray();
+        var silentStartup = AppLaunchArguments.IsSilentStartup(commandLineArguments);
+        if (InstallationMaintenanceService.IsShutdownRequest(commandLineArguments))
         {
             var executablePath = Environment.ProcessPath;
             var exitCode = string.IsNullOrWhiteSpace(executablePath)
@@ -55,20 +57,22 @@ public partial class App : Application
 
         DiagnosticsLogService.Write(
             "startup",
-            details: $"Version={typeof(App).Assembly.GetName().Version};Args={string.Join(' ', args.Arguments ?? string.Empty)}");
+            details: $"Version={typeof(App).Assembly.GetName().Version};Args={string.Join(' ', commandLineArguments)}");
         if (!TryAcquireSingleInstance())
         {
             DiagnosticsLogService.Write("single-instance-blocked");
-            NativeMethods.MessageBox(
-                IntPtr.Zero,
-                "SoundView 已打开。",
-                "SoundView",
-                MessageBoxOk | MessageBoxInformation);
+            if (!silentStartup)
+            {
+                NativeMethods.MessageBox(
+                    IntPtr.Zero,
+                    "SoundView 已打开。",
+                    "SoundView",
+                    MessageBoxOk | MessageBoxInformation);
+            }
             Environment.Exit(0);
             return;
         }
 
-        var silentStartup = AppLaunchArguments.IsSilentStartup(Environment.GetCommandLineArgs().Skip(1));
         if (AutoStartService.NormalizeCurrentExecutableCommand())
         {
             DiagnosticsLogService.Write("startup-command-normalized");
@@ -97,6 +101,7 @@ public partial class App : Application
 
             if (silentStartup)
             {
+                mainWindow.StartInTray();
                 DiagnosticsLogService.Write("startup-silent");
             }
             else
