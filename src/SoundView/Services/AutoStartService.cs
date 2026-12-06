@@ -12,6 +12,16 @@ internal static class AutoStartService
 
     public const string ValueName = "SoundView";
 
+    internal static string BuildStartupCommand(string executablePath)
+    {
+        if (string.IsNullOrWhiteSpace(executablePath))
+        {
+            throw new ArgumentException("Executable path is required.", nameof(executablePath));
+        }
+
+        return $"\"{executablePath}\" {AppLaunchArguments.SilentStartupArgument}";
+    }
+
     internal static string GetValueName(string? instanceId) => instanceId is null
         ? ValueName
         : $"{ValueName} {Guid.Parse(instanceId).ToString("D").ToUpperInvariant()}";
@@ -72,7 +82,7 @@ internal static class AutoStartService
             {
                 // 先写入新所有者，写入失败时保留原有有效启动项。
                 var name = GetValueName(DeploymentPaths.Resolve().InstanceId);
-                key.SetValue(name, $"\"{executablePath}\"");
+                key.SetValue(name, BuildStartupCommand(executablePath));
                 foreach (var previousName in GetValuesToRemove(entries, executablePath, enabling: true))
                 {
                     if (!string.Equals(previousName, name, StringComparison.OrdinalIgnoreCase))
@@ -91,10 +101,49 @@ internal static class AutoStartService
         }
     }
 
+    /// <summary>
+    /// 将旧版当前安装的自启动命令补上静默参数。
+    /// This upgrades an older owned Run entry so the next Windows sign-in stays in the tray.
+    /// </summary>
+    internal static bool NormalizeCurrentExecutableCommand()
+    {
+        try
+        {
+            using var key = OpenRunKey(writable: true);
+            var executablePath = Environment.ProcessPath;
+            if (key is null || string.IsNullOrWhiteSpace(executablePath))
+            {
+                return false;
+            }
+
+            var desiredCommand = BuildStartupCommand(executablePath);
+            var changed = false;
+            foreach (var name in key.GetValueNames().Where(IsProductValueName))
+            {
+                var currentCommand = key.GetValue(name) as string;
+                if (!MatchesCurrentExecutable(currentCommand) ||
+                    string.Equals(currentCommand, desiredCommand, StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                key.SetValue(name, desiredCommand);
+                changed = true;
+            }
+
+            return changed;
+        }
+        catch
+        {
+            // Registry normalization is best effort and must never block startup.
+            return false;
+        }
+    }
+
     private static RegistryKey? OpenRunKey(bool writable) =>
         Registry.CurrentUser.OpenSubKey(RunKeyPath, writable);
 
-    private static bool MatchesCurrentExecutable(string value)
+    private static bool MatchesCurrentExecutable(string? value)
     {
         var executablePath = Environment.ProcessPath;
         return !string.IsNullOrWhiteSpace(executablePath) &&

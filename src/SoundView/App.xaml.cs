@@ -68,6 +68,12 @@ public partial class App : Application
             return;
         }
 
+        var silentStartup = AppLaunchArguments.IsSilentStartup(Environment.GetCommandLineArgs().Skip(1));
+        if (AutoStartService.NormalizeCurrentExecutableCommand())
+        {
+            DiagnosticsLogService.Write("startup-command-normalized");
+        }
+
         _window = new MainWindow();
         if (_window is MainWindow mainWindow)
         {
@@ -89,11 +95,18 @@ public partial class App : Application
                 };
             }
 
-            // 手动启动与托盘打开使用同一条显示路径：先读取托盘图标位置，
-            // 再从图标上方弹出，避免窗口首次激活时落在默认左上角。
-            // Manual launch and tray activation share the same show path so the
-            // first frame is anchored above the tray icon instead of (0, 0).
-            mainWindow.ShowFromTray();
+            if (silentStartup)
+            {
+                DiagnosticsLogService.Write("startup-silent");
+            }
+            else
+            {
+                // 手动启动与托盘打开使用同一条显示路径：先读取托盘图标位置，
+                // 再从图标上方弹出，避免窗口首次激活时落在默认左上角。
+                // Manual launch and tray activation share the same show path so the
+                // first frame is anchored above the tray icon instead of (0, 0).
+                mainWindow.ShowFromTray();
+            }
         }
     }
 
