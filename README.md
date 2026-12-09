@@ -1,6 +1,6 @@
 # 声映（SoundView）
 
-声映（SoundView）是面向 Windows 11 的桌面音频管理工具，可根据应用所在的显示器自动切换音频输出，并提供独立音量、显示器亮度和 AF Media 媒体小组件。程序内名称为 SoundView。
+声映（SoundView）是面向 Windows 11 的桌面音频管理工具，可根据应用所在的显示器自动切换音频输出，并提供独立音量、显示器亮度和 AF Media 媒体小组件。
 
 ## 功能
 
