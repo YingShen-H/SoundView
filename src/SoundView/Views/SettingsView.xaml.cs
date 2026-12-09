@@ -46,7 +46,7 @@ public sealed partial class SettingsView : UserControl
             viewModel.RefreshMonitorMappings();
             SyncToggleVisualStates(viewModel);
             UpdateBackdropCard(viewModel.IsWindowBackdropEnabled);
-            UpdateBlurTrack(viewModel.PanelBlurRadius);
+            UpdateBlurValue(viewModel.PanelBlurRadius);
         }
     }
 
@@ -69,7 +69,7 @@ public sealed partial class SettingsView : UserControl
             RestoreDefaultDelayDisplay(viewModel.DefaultDelayMilliseconds);
             SyncToggleVisualStates(viewModel);
             UpdateBackdropCard(viewModel.IsWindowBackdropEnabled);
-            UpdateBlurTrack(viewModel.PanelBlurRadius);
+            UpdateBlurValue(viewModel.PanelBlurRadius);
         }
 
         ContentSizeChanged?.Invoke(this, EventArgs.Empty);
@@ -278,31 +278,15 @@ public sealed partial class SettingsView : UserControl
 
     private void BlurSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
     {
-        UpdateBlurTrack((int)Math.Round(e.NewValue));
+        UpdateBlurValue((int)Math.Round(e.NewValue));
     }
 
-    private void BlurTrackGrid_SizeChanged(object sender, SizeChangedEventArgs e)
+    private void UpdateBlurValue(int radius)
     {
-        UpdateBlurTrack((int)Math.Round(BlurSlider.Value));
-    }
-
-    private void UpdateBlurTrack(int radius)
-    {
-        if (BlurTrackGrid.ActualWidth <= 0)
+        if (BlurValueText is { } label)
         {
-            return;
+            label.Text = radius.ToString(CultureInfo.CurrentCulture);
         }
-
-        var progress = Math.Clamp(
-            (radius - LiveRouteState.MinimumPanelBlurRadius)
-                / (double)(LiveRouteState.MaximumPanelBlurRadius - LiveRouteState.MinimumPanelBlurRadius),
-            0d,
-            1d);
-        var trackWidth = BlurTrackGrid.ActualWidth;
-        BlurTrackFill.Width = trackWidth * progress;
-        Canvas.SetLeft(BlurTrackThumb, Math.Clamp((trackWidth * progress) - 11, 0, Math.Max(0, trackWidth - 22)));
-        Canvas.SetTop(BlurTrackThumb, 1.5);
-        BlurValueText.Text = radius.ToString(CultureInfo.CurrentCulture);
     }
 
     private static void CloseOpenDropDowns(DependencyObject root)

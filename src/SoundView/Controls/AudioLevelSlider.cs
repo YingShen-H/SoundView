@@ -47,9 +47,7 @@ public sealed class AudioLevelSlider : Slider
     private Thumb? _thumb;
     private VolumeTrackStyle _trackStyle;
 
-    private Style? _classicThumbStyle;
-
-    public Style? PlainThumbStyle { get; set; }
+    public bool UseVolumeTrackStyle { get; set; }
 
     public AudioLevelSlider()
     {
@@ -99,7 +97,6 @@ public sealed class AudioLevelSlider : Slider
         _track = GetTemplateChild("HorizontalTrackRect") as Rectangle;
         _volumeFill = GetTemplateChild("HorizontalDecreaseRect") as Rectangle;
         _thumb = GetTemplateChild("HorizontalThumb") as Thumb;
-        _classicThumbStyle = _thumb?.Style;
         CaptureActivityTemplateParts();
         _lastLevel = -1;
         _activityDiagnosticLogged = false;
@@ -109,7 +106,7 @@ public sealed class AudioLevelSlider : Slider
     private void OnLoaded(object sender, RoutedEventArgs args)
     {
         _isLoaded = true;
-        if (PlainThumbStyle is not null)
+        if (UseVolumeTrackStyle)
         {
             LiveRouteState.VolumeTrackStyleChanged += OnVolumeTrackStyleChanged;
         }
@@ -137,14 +134,10 @@ public sealed class AudioLevelSlider : Slider
 
     private void ApplyTrackStyle()
     {
-        _trackStyle = PlainThumbStyle is not null ? LiveRouteState.VolumeTrackStyle : VolumeTrackStyle.Classic;
+        _trackStyle = UseVolumeTrackStyle ? LiveRouteState.VolumeTrackStyle : VolumeTrackStyle.Classic;
         var isClassic = _trackStyle == VolumeTrackStyle.Classic;
         if (_track is not null) _track.Opacity = isClassic ? 1 : 0;
         if (_volumeFill is not null) _volumeFill.Opacity = isClassic ? 1 : 0;
-        if (_thumb is not null)
-        {
-            _thumb.Style = isClassic ? _classicThumbStyle : PlainThumbStyle;
-        }
 
         if (_classicActivityLayer is not null)
         {

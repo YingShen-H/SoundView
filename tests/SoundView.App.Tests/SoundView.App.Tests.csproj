@@ -16,7 +16,7 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="..\..\src\SoundView\Views\RoutePanelView.xaml" Link="Fixtures\RoutePanelView.xaml" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\src\SoundView\Styles\SliderStyles.xaml" Link="Fixtures\SliderStyles.xaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\SoundView\SoundView.csproj" AdditionalProperties="Platform=x64" />

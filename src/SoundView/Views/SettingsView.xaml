@@ -2,9 +2,13 @@
     x:Class="SoundView.App.Views.SettingsView"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:SoundView.App.Controls"
     xmlns:vm="using:SoundView.App.ViewModels">
     <UserControl.Resources>
         <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ms-appx:///Styles/SliderStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Dark">
                     <CornerRadius x:Key="OverlayCornerRadius">13</CornerRadius>
@@ -17,7 +21,6 @@
                     <SolidColorBrush x:Key="WellBrush" Color="#73000000" />
                     <SolidColorBrush x:Key="RaisedBrush" Color="#1AFFFFFF" />
                     <SolidColorBrush x:Key="ControlStrokeBrush" Color="#17FFFFFF" />
-                    <SolidColorBrush x:Key="TrackBrush" Color="#1FFFFFFF" />
                     <SolidColorBrush x:Key="ThumbBrush" Color="#FFF8FAFC" />
                     <SolidColorBrush x:Key="DividerBrush" Color="#1AFFFFFF" />
                     <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FF1B293D" />
@@ -41,7 +44,6 @@
                     <SolidColorBrush x:Key="WellBrush" Color="#FFD9E1EA" />
                     <SolidColorBrush x:Key="RaisedBrush" Color="#FFFFFFFF" />
                     <SolidColorBrush x:Key="ControlStrokeBrush" Color="#14000000" />
-                    <SolidColorBrush x:Key="TrackBrush" Color="#FFE2E8F0" />
                     <SolidColorBrush x:Key="ThumbBrush" Color="#FFF8FAFC" />
                     <SolidColorBrush x:Key="DividerBrush" Color="#14000000" />
                     <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FFEDF1F7" />
@@ -65,7 +67,6 @@
                     <SolidColorBrush x:Key="WellBrush" Color="#73000000" />
                     <SolidColorBrush x:Key="RaisedBrush" Color="#1AFFFFFF" />
                     <SolidColorBrush x:Key="ControlStrokeBrush" Color="#17FFFFFF" />
-                    <SolidColorBrush x:Key="TrackBrush" Color="#1FFFFFFF" />
                     <SolidColorBrush x:Key="ThumbBrush" Color="#FFF8FAFC" />
                     <SolidColorBrush x:Key="DividerBrush" Color="#1AFFFFFF" />
                     <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FF1B293D" />
@@ -87,11 +88,6 @@
             <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
                 <GradientStop Color="#FF0EA5E9" Offset="0" />
                 <GradientStop Color="#FF7DD3FC" Offset="1" />
-            </LinearGradientBrush>
-            <LinearGradientBrush x:Key="TrackGradient" StartPoint="0,0.5" EndPoint="1,0.5">
-                <GradientStop Color="#FF0EA5E9" Offset="0" />
-                <GradientStop Color="#FF38BDF8" Offset="0.55" />
-                <GradientStop Color="#FF818CF8" Offset="1" />
             </LinearGradientBrush>
 
             <Style x:Key="NeumorphicComboBoxItemStyle" TargetType="ComboBoxItem" BasedOn="{StaticResource DefaultComboBoxItemStyle}">
@@ -247,12 +243,12 @@
                         <StackPanel Spacing="1.5">
                             <Grid ColumnDefinitions="*,Auto"><TextBlock Text="面板背景材质强度" Style="{StaticResource TitleStyle}" /><TextBlock x:Name="BlurValueText" Grid.Column="1" Text="28" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" Foreground="#FF38BDF8" /></Grid>
                             <TextBlock Text="5～60；原生玻璃调整材质浓度，兼容快照调整模糊程度" Style="{StaticResource DescriptionStyle}" TextWrapping="Wrap" />
-                            <Grid x:Name="BlurTrackGrid" Height="15" Margin="1,3,1,0" SizeChanged="BlurTrackGrid_SizeChanged">
-                                <Border Height="4.5" VerticalAlignment="Center" Background="{ThemeResource TrackBrush}" CornerRadius="3" />
-                                <Border x:Name="BlurTrackFill" Height="4.5" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{StaticResource TrackGradient}" CornerRadius="3" />
-                                <Canvas IsHitTestVisible="False"><Border x:Name="BlurTrackThumb" Width="22" Height="12" Background="{ThemeResource ThumbBrush}" CornerRadius="6" /></Canvas>
-                                <Slider x:Name="BlurSlider" Minimum="5" Maximum="60" StepFrequency="1" Value="{Binding PanelBlurRadius, Mode=TwoWay}" Opacity="0.01" ValueChanged="BlurSlider_ValueChanged" />
-                            </Grid>
+                            <controls:AudioLevelSlider x:Name="BlurSlider" Margin="1,0,1,0"
+                                                       AutomationProperties.Name="面板背景材质强度"
+                                                       Minimum="5" Maximum="60" StepFrequency="1"
+                                                       Style="{StaticResource SoundViewSliderStyle}"
+                                                       Value="{Binding PanelBlurRadius, Mode=TwoWay}"
+                                                       ValueChanged="BlurSlider_ValueChanged" />
                         </StackPanel>
                     </Border>
 

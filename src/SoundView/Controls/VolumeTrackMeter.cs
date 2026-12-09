@@ -11,9 +11,14 @@ namespace SoundView.App.Controls;
 /// <summary>Draws the optional volume tracks without participating in slider input or layout.</summary>
 public sealed class VolumeTrackMeter : Canvas
 {
-    public static readonly DependencyProperty TrackBrushProperty = DependencyProperty.Register(
-        nameof(TrackBrush), typeof(Brush), typeof(VolumeTrackMeter),
-        new PropertyMetadata(null, (sender, _) => ((VolumeTrackMeter)sender).UpdateTrackBrush()));
+    public static readonly DependencyProperty TrackBrushProperty =
+        RegisterBrush(nameof(TrackBrush));
+
+    public static readonly DependencyProperty FillBrushProperty =
+        RegisterBrush(nameof(FillBrush));
+
+    public static readonly DependencyProperty ActivityBrushProperty =
+        RegisterBrush(nameof(ActivityBrush));
 
     private const double TrackHeight = 6;
     private const double TrackCenter = 13;
@@ -31,8 +36,6 @@ public sealed class VolumeTrackMeter : Canvas
     private RectangleGeometry? _fillClip;
     private RectangleGeometry? _selectedClip;
     private RectangleGeometry? _signalClip;
-    private LinearGradientBrush? _microGradient;
-    private LinearGradientBrush? _ledGradient;
     private VolumeTrackStyle _style;
     private double _volume;
     private double _peak;
@@ -43,6 +46,18 @@ public sealed class VolumeTrackMeter : Canvas
     {
         get => (Brush?)GetValue(TrackBrushProperty);
         set => SetValue(TrackBrushProperty, value);
+    }
+
+    public Brush? FillBrush
+    {
+        get => (Brush?)GetValue(FillBrushProperty);
+        set => SetValue(FillBrushProperty, value);
+    }
+
+    public Brush? ActivityBrush
+    {
+        get => (Brush?)GetValue(ActivityBrushProperty);
+        set => SetValue(ActivityBrushProperty, value);
     }
 
     public VolumeTrackMeter()
@@ -88,19 +103,12 @@ public sealed class VolumeTrackMeter : Canvas
         {
             Height = TrackHeight,
             CornerRadius = new CornerRadius(TrackHeight / 2),
-            Background = Solid(0xFF, 0x28, 0xA9, 0xF5),
             Clip = _fillClip,
         };
         _inactiveSegments = CreateSegmentPath();
         _selectedSegments = CreateSegmentPath(_selectedClip);
-        _selectedSegments.Stroke = Solid(0x64, 0x38, 0xBD, 0xF8);
+        _selectedSegments.Opacity = 0.65;
         _signalSegments = CreateSegmentPath(_signalClip);
-        _microGradient = Gradient(
-            (0, 0x38, 0xBD, 0xF8), (0.50, 0x22, 0xD3, 0xEE), (1, 0x10, 0xB9, 0x81));
-        _ledGradient = Gradient(
-            (0, 0x22, 0xC5, 0x5E), (0.45, 0x34, 0xD3, 0x99),
-            (0.45, 0xFB, 0xBF, 0x24), (0.75, 0xF5, 0x9E, 0x0B),
-            (0.75, 0xFB, 0x92, 0x3C), (1, 0xF9, 0x73, 0x16));
         SetTop(_rail, TrackCenter - TrackHeight / 2);
         SetTop(_fill, TrackCenter - TrackHeight / 2);
         Children.Add(_rail);
@@ -108,7 +116,7 @@ public sealed class VolumeTrackMeter : Canvas
         Children.Add(_inactiveSegments);
         Children.Add(_selectedSegments);
         Children.Add(_signalSegments);
-        UpdateTrackBrush();
+        UpdateBrushes();
     }
 
     private void Draw()
@@ -153,8 +161,7 @@ public sealed class VolumeTrackMeter : Canvas
         _inactiveSegments!.Visibility = segmentsVisibility;
         _selectedSegments!.Visibility = segmentsVisibility;
 
-        _signalSegments!.Stroke = isLed ? _ledGradient : _microGradient;
-        _signalSegments.StrokeThickness = isLed ? LedSegmentWidth : 2;
+        _signalSegments!.StrokeThickness = isLed ? LedSegmentWidth : 2;
         _signalSegments.Data = CreateSegmentGeometry(width, isLed);
         _signalSegments.Width = width;
         if (isLed)
@@ -183,13 +190,22 @@ public sealed class VolumeTrackMeter : Canvas
         return geometry;
     }
 
-    private void UpdateTrackBrush()
+    private static DependencyProperty RegisterBrush(string name) =>
+        DependencyProperty.Register(name, typeof(Brush), typeof(VolumeTrackMeter),
+            new PropertyMetadata(null, (sender, _) => ((VolumeTrackMeter)sender).UpdateBrushes()));
+
+    private void UpdateBrushes()
     {
-        if (_rail is not null)
+        if (_rail is null)
         {
-            _rail.Background = TrackBrush;
-            _inactiveSegments!.Stroke = TrackBrush;
+            return;
         }
+
+        _rail.Background = TrackBrush;
+        _inactiveSegments!.Stroke = TrackBrush;
+        _fill!.Background = FillBrush;
+        _selectedSegments!.Stroke = FillBrush;
+        _signalSegments!.Stroke = ActivityBrush;
     }
 
     private static double CompleteSegments(double extent)
@@ -214,22 +230,4 @@ public sealed class VolumeTrackMeter : Canvas
         StrokeEndLineCap = PenLineCap.Round,
         Clip = clip,
     };
-
-    private static SolidColorBrush Solid(byte alpha, byte red, byte green, byte blue) =>
-        new(Windows.UI.Color.FromArgb(alpha, red, green, blue));
-
-    private static LinearGradientBrush Gradient(params (double Offset, byte Red, byte Green, byte Blue)[] colors)
-    {
-        var brush = new LinearGradientBrush { StartPoint = new Point(0, 0.5), EndPoint = new Point(1, 0.5) };
-        foreach (var (offset, red, green, blue) in colors)
-        {
-            brush.GradientStops.Add(new GradientStop
-            {
-                Offset = offset,
-                Color = Windows.UI.Color.FromArgb(0xFF, red, green, blue),
-            });
-        }
-
-        return brush;
-    }
 }

@@ -6,6 +6,9 @@
     xmlns:controls="using:SoundView.App.Controls">
     <UserControl.Resources>
         <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="ms-appx:///Styles/SliderStyles.xaml" />
+            </ResourceDictionary.MergedDictionaries>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Dark">
                     <CornerRadius x:Key="OverlayCornerRadius">13</CornerRadius>
@@ -19,8 +22,6 @@
                     <SolidColorBrush x:Key="RouteRowBrush" Color="#08FFFFFF" />
                     <SolidColorBrush x:Key="RouteControlBrush" Color="#0AFFFFFF" />
                     <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#17FFFFFF" />
-                    <SolidColorBrush x:Key="RouteTrackBrush" Color="#1FFFFFFF" />
-                    <SolidColorBrush x:Key="RouteThumbBrush" Color="#FFF8FAFC" />
                     <SolidColorBrush x:Key="RoutePillWellBrush" Color="#6B000000" />
                     <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#14FFFFFF" />
                     <SolidColorBrush x:Key="RoutePillTextBrush" Color="#73FFFFFF" />
@@ -49,8 +50,6 @@
                     <SolidColorBrush x:Key="RouteRowBrush" Color="#5CFFFFFF" />
                     <SolidColorBrush x:Key="RouteControlBrush" Color="#B3FFFFFF" />
                     <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#E6FFFFFF" />
-                    <SolidColorBrush x:Key="RouteTrackBrush" Color="#FFE2E8F0" />
-                    <SolidColorBrush x:Key="RouteThumbBrush" Color="#FFF8FAFC" />
                     <SolidColorBrush x:Key="RoutePillWellBrush" Color="#FFDBE3ED" />
                     <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#D9FFFFFF" />
                     <SolidColorBrush x:Key="RoutePillTextBrush" Color="#FF64748B" />
@@ -79,8 +78,6 @@
                     <SolidColorBrush x:Key="RouteRowBrush" Color="#08FFFFFF" />
                     <SolidColorBrush x:Key="RouteControlBrush" Color="#0AFFFFFF" />
                     <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#17FFFFFF" />
-                    <SolidColorBrush x:Key="RouteTrackBrush" Color="#1FFFFFFF" />
-                    <SolidColorBrush x:Key="RouteThumbBrush" Color="#FFF8FAFC" />
                     <SolidColorBrush x:Key="RoutePillWellBrush" Color="#6B000000" />
                     <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#14FFFFFF" />
                     <SolidColorBrush x:Key="RoutePillTextBrush" Color="#73FFFFFF" />
@@ -103,12 +100,6 @@
             <Thickness x:Key="ComboBoxDropdownBorderPadding">4</Thickness>
             <Thickness x:Key="ComboBoxDropdownContentMargin">0,2</Thickness>
 
-            <LinearGradientBrush x:Key="RouteTrackGradient" StartPoint="0,0.5" EndPoint="1,0.5"><GradientStop Color="#FF2AA6EA" Offset="0" /><GradientStop Color="#FF78C5F2" Offset="0.55" /><GradientStop Color="#FFBEE2FA" Offset="1" /></LinearGradientBrush>
-            <LinearGradientBrush x:Key="RouteActivityGradient" StartPoint="0,0.5" EndPoint="1,0.5">
-                <GradientStop Color="#FF1DA9FF" Offset="0" />
-                <GradientStop Color="#FF5EA0FF" Offset="0.44" />
-                <GradientStop Color="#FF9A6BFF" Offset="1" />
-            </LinearGradientBrush>
 
             <Style x:Key="NeumorphicComboBoxItemStyle" TargetType="ComboBoxItem" BasedOn="{StaticResource DefaultComboBoxItemStyle}">
                 <Setter Property="MinHeight" Value="38" />
@@ -167,80 +158,6 @@
                     </Border>
                 </ControlTemplate></Setter.Value></Setter>
             </Style>
-
-            <Style x:Key="RouteSliderThumbStyle" TargetType="Thumb">
-                <Setter Property="Width" Value="22" />
-                <Setter Property="Height" Value="12" />
-                <Setter Property="Background" Value="{ThemeResource RouteThumbBrush}" />
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Thumb">
-                            <Border x:Name="ThumbPill" Background="{TemplateBinding Background}"
-                                    BorderBrush="#66FFFFFF" BorderThickness="0.5" CornerRadius="6">
-                                <VisualStateManager.VisualStateGroups>
-                                    <VisualStateGroup x:Name="CommonStates">
-                                        <VisualState x:Name="Normal" />
-                                        <VisualState x:Name="PointerOver" />
-                                        <VisualState x:Name="Pressed">
-                                            <VisualState.Setters>
-                                                <Setter Target="ThumbPill.Opacity" Value="0.82" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                        <VisualState x:Name="Disabled">
-                                            <VisualState.Setters>
-                                                <Setter Target="ThumbPill.Opacity" Value="0.45" />
-                                            </VisualState.Setters>
-                                        </VisualState>
-                                    </VisualStateGroup>
-                                </VisualStateManager.VisualStateGroups>
-                                <Path Data="M 2.8,4.4 L 4.9,2.3 M 3,8.2 L 9.5,1.7 M 5.8,9.4 L 13.5,1.7 M 9.5,9.7 L 17.2,2 M 13.5,9.7 L 19.8,3.4 M 17.8,9.4 L 19.9,7.3"
-                                      Stroke="#FFACC7DC" StrokeThickness="0.9"
-                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                                      HorizontalAlignment="Left" VerticalAlignment="Top"
-                                      IsHitTestVisible="False" />
-                            </Border>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-
-            <Style x:Key="RoutePlainThumbStyle" TargetType="Thumb" BasedOn="{StaticResource RouteSliderThumbStyle}">
-                <Setter Property="Template">
-                    <Setter.Value>
-                        <ControlTemplate TargetType="Thumb">
-                            <Grid>
-                                <Border Background="#140F172A" Margin="0,1,0,-1" CornerRadius="6" IsHitTestVisible="False" />
-                                <Border Background="White" BorderBrush="#1F0F172A" BorderThickness="1" CornerRadius="6" />
-                            </Grid>
-                        </ControlTemplate>
-                    </Setter.Value>
-                </Setter>
-            </Style>
-
-            <Style x:Key="GlowSliderStyle" TargetType="controls:AudioLevelSlider">
-                <Setter Property="Height" Value="26" /><Setter Property="MinHeight" Value="26" /><Setter Property="Padding" Value="0" />
-                <Setter Property="Background" Value="{ThemeResource RouteTrackBrush}" /><Setter Property="Foreground" Value="{StaticResource RouteTrackGradient}" /><Setter Property="ManipulationMode" Value="None" />
-                <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="controls:AudioLevelSlider">
-                    <Grid Margin="{TemplateBinding Padding}" Control.IsTemplateFocusTarget="True">
-                        <VisualStateManager.VisualStateGroups><VisualStateGroup x:Name="CommonStates"><VisualState x:Name="Normal" /><VisualState x:Name="PointerOver"><VisualState.Setters><Setter Target="HorizontalTrackRect.Height" Value="5.5" /><Setter Target="HorizontalDecreaseRect.Height" Value="5.5" /></VisualState.Setters></VisualState><VisualState x:Name="Pressed"><VisualState.Setters><Setter Target="HorizontalThumb.Opacity" Value="0.9" /></VisualState.Setters></VisualState><VisualState x:Name="Disabled"><VisualState.Setters><Setter Target="HorizontalTemplate.Opacity" Value="0.45" /></VisualState.Setters></VisualState></VisualStateGroup></VisualStateManager.VisualStateGroups>
-                        <Grid x:Name="HorizontalTemplate" MinHeight="26">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                            <Rectangle x:Name="HorizontalTrackRect" Grid.ColumnSpan="3" Height="4.5" VerticalAlignment="Center" Fill="{TemplateBinding Background}" RadiusX="3" RadiusY="3" />
-                            <Rectangle x:Name="HorizontalDecreaseRect" Height="4.5" VerticalAlignment="Center" Fill="{TemplateBinding Foreground}" RadiusX="3" RadiusY="3" />
-                            <Canvas x:Name="ClassicActivityLayer" Grid.ColumnSpan="3" IsHitTestVisible="False">
-                                <Border x:Name="AudioActivityHalo" Canvas.Left="0" Canvas.Top="8" Width="{TemplateBinding ActivityWidth}" Height="10" Background="{StaticResource RouteActivityGradient}" CornerRadius="5" Opacity="0" />
-                                <Border x:Name="AudioActivityTrack" Canvas.Left="0" Canvas.Top="10.5" Width="{TemplateBinding ActivityWidth}" Height="5" Background="{StaticResource RouteActivityGradient}" CornerRadius="2.5" Opacity="{TemplateBinding ActivityOpacity}" />
-                            </Canvas>
-                            <controls:VolumeTrackMeter x:Name="StyledVolumeTrack" Grid.ColumnSpan="3"
-                                                       TrackBrush="{ThemeResource RouteTrackBrush}"
-                                                       Visibility="Collapsed" IsHitTestVisible="False" />
-                            <Thumb x:Name="HorizontalThumb" Grid.Column="1" DataContext="{TemplateBinding Value}" Style="{StaticResource RouteSliderThumbStyle}" AutomationProperties.AccessibilityView="Raw" />
-                        </Grid>
-                        <Grid x:Name="VerticalTemplate" Visibility="Collapsed" />
-                    </Grid>
-                </ControlTemplate></Setter.Value></Setter>
-            </Style>
-
         </ResourceDictionary>
     </UserControl.Resources>
 
@@ -276,7 +193,7 @@
                                 <FontIcon Glyph="{Binding BrightnessExpansionGlyph}" FontFamily="Segoe Fluent Icons" FontSize="11" Foreground="{ThemeResource RouteTertiaryBrush}" />
                             </Button>
                         </Grid>
-                        <controls:AudioLevelSlider x:Name="MasterBrightnessSlider" Minimum="0" Maximum="100" StepFrequency="1" Style="{StaticResource GlowSliderStyle}" Value="{Binding MasterBrightnessValue, Mode=OneWay}" IsEnabled="{Binding HasControllableMonitors}" ToolTipService.ToolTip="按相同变化量调节所有可控屏幕" ValueChanged="MasterBrightnessSlider_ValueChanged" />
+                        <controls:AudioLevelSlider x:Name="MasterBrightnessSlider" Minimum="0" Maximum="100" StepFrequency="1" Style="{StaticResource SoundViewSliderStyle}" Value="{Binding MasterBrightnessValue, Mode=OneWay}" IsEnabled="{Binding HasControllableMonitors}" ToolTipService.ToolTip="按相同变化量调节所有可控屏幕" ValueChanged="MasterBrightnessSlider_ValueChanged" />
                         <TextBlock Text="未检测到已连接的物理显示器" Visibility="{Binding BrightnessEmptyStateVisibility}" FontFamily="Segoe UI Variable Text" FontSize="10" Foreground="{ThemeResource RouteSecondaryBrush}" Margin="2,0,0,0" />
                         <ItemsRepeater ItemsSource="{Binding MonitorBrightness}" Visibility="{Binding BrightnessExpandedVisibility}">
                             <ItemsRepeater.Layout><StackLayout Spacing="6" /></ItemsRepeater.Layout>
@@ -292,7 +209,7 @@
                                             <TextBlock Grid.Column="1" Text="{x:Bind DisplayStatusSuffix, Mode=OneWay}" FontFamily="Segoe UI Variable Text" FontSize="10" Foreground="#FFF43F5E" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind DisplayStatusSuffix, Mode=OneWay}" />
                                         </Grid>
                                         <TextBlock Grid.Column="2" Text="{x:Bind PercentText, Mode=OneWay}" FontFamily="Consolas" FontSize="10" FontWeight="SemiBold" Foreground="{ThemeResource RouteSecondaryBrush}" VerticalAlignment="Center" />
-                                        <controls:AudioLevelSlider x:Name="MonitorBrightnessSlider" Grid.Row="1" Grid.ColumnSpan="3" Tag="{x:Bind}" Minimum="0" Maximum="100" StepFrequency="1" Style="{StaticResource GlowSliderStyle}" Value="{x:Bind Value, Mode=OneWay}" IsEnabled="{x:Bind IsSliderEnabled, Mode=OneWay}" ToolTipService.ToolTip="单独调节此屏幕亮度" ValueChanged="MonitorBrightnessSlider_ValueChanged" />
+                                        <controls:AudioLevelSlider x:Name="MonitorBrightnessSlider" Grid.Row="1" Grid.ColumnSpan="3" Tag="{x:Bind}" Minimum="0" Maximum="100" StepFrequency="1" Style="{StaticResource SoundViewSliderStyle}" Value="{x:Bind Value, Mode=OneWay}" IsEnabled="{x:Bind IsSliderEnabled, Mode=OneWay}" ToolTipService.ToolTip="单独调节此屏幕亮度" ValueChanged="MonitorBrightnessSlider_ValueChanged" />
                                     </Grid>
                                 </Border>
                             </DataTemplate></ItemsRepeater.ItemTemplate>
@@ -315,7 +232,7 @@
                                 <Grid Height="30" ColumnDefinitions="26,*" ColumnSpacing="10">
                                     <Button Tag="{x:Bind}" Click="MasterMuteButton_Click" Style="{StaticResource MuteButtonStyle}" ToolTipService.ToolTip="切换设备静音"><Grid Width="22" Height="22"><TextBlock Text="&#xE767;" Style="{StaticResource RouteVolumeGlyphStyle}" Opacity="{x:Bind VolumeIconOpacity, Mode=OneWay}" /><Border Background="#1FF43F5E" CornerRadius="6" Opacity="{x:Bind MuteIconOpacity, Mode=OneWay}" /><TextBlock Text="&#xE74F;" Style="{StaticResource RouteVolumeGlyphStyle}" Foreground="#FFF43F5E" Opacity="{x:Bind MuteIconOpacity, Mode=OneWay}" /></Grid></Button>
                                     <Grid Grid.Column="1">
-                                        <controls:AudioLevelSlider Minimum="0" Maximum="100" StepFrequency="1" Style="{StaticResource GlowSliderStyle}" PlainThumbStyle="{StaticResource RoutePlainThumbStyle}" ToolTipService.ToolTip="设备总音量" PeakLevel="{x:Bind AudioLevel, Mode=OneWay}" Value="{x:Bind MasterVolumePercent, Mode=TwoWay}" />
+                                        <controls:AudioLevelSlider Minimum="0" Maximum="100" StepFrequency="1" Style="{StaticResource SoundViewSliderStyle}" UseVolumeTrackStyle="True" ToolTipService.ToolTip="设备总音量" PeakLevel="{x:Bind AudioLevel, Mode=OneWay}" Value="{x:Bind MasterVolumePercent, Mode=TwoWay}" />
                                     </Grid>
                                 </Grid>
 
@@ -328,7 +245,7 @@
                                                     <Button x:Name="AppIconButton" DataContext="{x:Bind}" Tag="{x:Bind StableId}" Click="AppIconButton_Click" Style="{StaticResource AppIconButtonStyle}" ToolTipService.ToolTip="手动模式下选择输出设备"><Grid Width="24" Height="24"><Image Width="24" Height="24" Source="{x:Bind IconSource, Mode=OneWay}" Stretch="Uniform" Opacity="{x:Bind IconOpacity, Mode=OneWay}" /><Border Width="24" Height="24" Background="#FF0EA5E9" CornerRadius="7" Opacity="{x:Bind FallbackIconOpacity, Mode=OneWay}"><SymbolIcon Symbol="Audio" Width="14" Height="14" Foreground="White" /></Border></Grid></Button>
                                                     <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Center"><TextBlock Text="{x:Bind DisplayName}" FontFamily="Segoe UI Variable Text" FontSize="11.5" FontWeight="Bold" Foreground="{ThemeResource RoutePrimaryBrush}" TextTrimming="CharacterEllipsis" /><TextBlock Text="{x:Bind StatusText, Mode=OneWay}" FontFamily="Segoe UI Variable Text" FontSize="9.5" FontWeight="Medium" Foreground="{ThemeResource RouteSecondaryBrush}" TextTrimming="CharacterEllipsis" /></StackPanel>
                                                 </Grid>
-                                                <Grid Grid.Column="1" ColumnDefinitions="*,32" ColumnSpacing="8"><Grid><controls:AudioLevelSlider Minimum="0" Maximum="100" StepFrequency="1" Style="{StaticResource GlowSliderStyle}" PlainThumbStyle="{StaticResource RoutePlainThumbStyle}" ToolTipService.ToolTip="应用音量" PeakLevel="{x:Bind AudioLevel, Mode=OneWay}" Value="{x:Bind VolumePercent, Mode=TwoWay}" /></Grid><TextBlock Grid.Column="1" Text="{x:Bind VolumePercentText, Mode=OneWay}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{ThemeResource RouteSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" /></Grid>
+                                                <Grid Grid.Column="1" ColumnDefinitions="*,32" ColumnSpacing="8"><Grid><controls:AudioLevelSlider Minimum="0" Maximum="100" StepFrequency="1" Style="{StaticResource SoundViewSliderStyle}" UseVolumeTrackStyle="True" ToolTipService.ToolTip="应用音量" PeakLevel="{x:Bind AudioLevel, Mode=OneWay}" Value="{x:Bind VolumePercent, Mode=TwoWay}" /></Grid><TextBlock Grid.Column="1" Text="{x:Bind VolumePercentText, Mode=OneWay}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{ThemeResource RouteSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" /></Grid>
                                                 <Button Grid.Column="2" Tag="{x:Bind}" Click="MuteButton_Click" Style="{StaticResource MuteButtonStyle}" ToolTipService.ToolTip="切换应用静音"><Grid Width="22" Height="22"><TextBlock Text="&#xE767;" Style="{StaticResource RouteVolumeGlyphStyle}" Opacity="{x:Bind VolumeIconOpacity, Mode=OneWay}" /><Border Background="#1FF43F5E" CornerRadius="6" Opacity="{x:Bind MuteIconOpacity, Mode=OneWay}" /><TextBlock Text="&#xE74F;" Style="{StaticResource RouteVolumeGlyphStyle}" Foreground="#FFF43F5E" Opacity="{x:Bind MuteIconOpacity, Mode=OneWay}" /></Grid></Button>
                                                 <Border Grid.Column="3" Width="110" Height="24" Padding="2" Background="{ThemeResource RoutePillWellBrush}" BorderBrush="{ThemeResource RoutePillBorderBrush}" BorderThickness="1" CornerRadius="12" VerticalAlignment="Center"><StackPanel Orientation="Horizontal"><RadioButton Content="{x:Bind ManualModeLabel}" GroupName="{x:Bind StableId}" IsChecked="{x:Bind IsManualMode, Mode=TwoWay}" Style="{StaticResource PillModeRadioButtonStyle}" /><RadioButton Content="{x:Bind SystemModeLabel}" GroupName="{x:Bind StableId}" IsChecked="{x:Bind IsSystemMode, Mode=TwoWay}" Style="{StaticResource PillModeRadioButtonStyle}" /><RadioButton Content="{x:Bind AutoModeLabel}" GroupName="{x:Bind StableId}" IsChecked="{x:Bind IsAutoMode, Mode=TwoWay}" Style="{StaticResource PillModeRadioButtonStyle}" /></StackPanel></Border>
                                             </Grid>

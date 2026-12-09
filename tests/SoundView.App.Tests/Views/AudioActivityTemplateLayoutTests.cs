@@ -12,7 +12,7 @@ public sealed class AudioActivityTemplateLayoutTests
         var xamlPath = Path.Combine(
             AppContext.BaseDirectory,
             "Fixtures",
-            "RoutePanelView.xaml");
+            "SliderStyles.xaml");
         var xaml = XDocument.Load(xamlPath);
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
 
