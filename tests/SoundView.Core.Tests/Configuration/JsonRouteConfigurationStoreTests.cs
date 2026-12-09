@@ -25,8 +25,8 @@ public sealed class JsonRouteConfigurationStoreTests
             [
                 new MonitorDeviceMapping("monitor:1", "Dell U2720Q", "device:realtek", true, "扬声器 Realtek")
             ],
-            IsMediaPlayerFeatureEnabled: true,
-            IsAutoCollapseEnabled: true,
+            IsMediaPlayerFeatureEnabled: false,
+            IsAutoCollapseEnabled: false,
             DeviceGroupExpansionStates: new Dictionary<string, bool>
             {
                 ["device:realtek"] = false,
@@ -34,7 +34,8 @@ public sealed class JsonRouteConfigurationStoreTests
             },
             IsWindowBackdropEnabled: false,
             PanelBlurRadius: 42,
-            BackdropMaterialMode: BackdropMaterialMode.FrostedGlass);
+            BackdropMaterialMode: BackdropMaterialMode.FrostedGlass,
+            VolumeTrackStyle: VolumeTrackStyle.Classic);
 
         await store.SaveAsync(configuration, CancellationToken.None);
         var loaded = await store.LoadAsync(CancellationToken.None);
@@ -43,8 +44,9 @@ public sealed class JsonRouteConfigurationStoreTests
         Assert.Equal(AppRouteMode.FollowSystem, loaded.Apps.Single().Mode);
         Assert.Equal("device:realtek", loaded.MonitorMappings.Single().OutputDeviceId);
         Assert.Equal("扬声器 Realtek", loaded.MonitorMappings.Single().SavedOutputDeviceName);
-        Assert.True(loaded.IsMediaPlayerFeatureEnabled);
-        Assert.True(loaded.IsAutoCollapseEnabled);
+        Assert.False(loaded.IsMediaPlayerFeatureEnabled);
+        Assert.False(loaded.IsAutoCollapseEnabled);
+        Assert.Equal(VolumeTrackStyle.Classic, loaded.VolumeTrackStyle);
         Assert.False(loaded.IsWindowBackdropEnabled);
         Assert.Equal(42, loaded.PanelBlurRadius);
         Assert.Equal(BackdropMaterialMode.FrostedGlass, loaded.BackdropMaterialMode);
@@ -85,15 +87,17 @@ public sealed class JsonRouteConfigurationStoreTests
     }
 
     [Fact]
-    public async Task LoadAsync_MissingFileReturnsDefaultsWithMediaFeatureDisabled()
+    public async Task LoadAsync_MissingFileReturnsFirstLaunchDefaults()
     {
         var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.json");
         var store = new JsonRouteConfigurationStore(path);
 
         var loaded = await store.LoadAsync(CancellationToken.None);
 
-        Assert.Equal(RouteConfiguration.CreateDefault(), loaded);
-        Assert.False(loaded.IsMediaPlayerFeatureEnabled);
+        Assert.Equal(TimeSpan.FromMilliseconds(200), loaded.DefaultSwitchDelay);
+        Assert.True(loaded.IsMediaPlayerFeatureEnabled);
+        Assert.True(loaded.IsAutoCollapseEnabled);
+        Assert.Equal(VolumeTrackStyle.MicroMeter, loaded.VolumeTrackStyle);
     }
 
     [Fact]

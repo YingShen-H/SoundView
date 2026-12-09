@@ -22,7 +22,7 @@ public static class RoutePrototypeState
     ];
     private static readonly List<MonitorDeviceMapping> MonitorMappings = [];
 
-    public static int DefaultDelayMilliseconds { get; private set; } = 650;
+    public static int DefaultDelayMilliseconds { get; private set; } = RouteConfiguration.DefaultSwitchDelayMilliseconds;
 
     public static IReadOnlyList<AudioDeviceInfo> GetDevices()
     {

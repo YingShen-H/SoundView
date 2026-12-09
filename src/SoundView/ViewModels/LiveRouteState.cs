@@ -16,7 +16,7 @@ internal static class LiveRouteState
     private static readonly List<MonitorDeviceMapping> MonitorMappings = [];
     private static JsonRouteConfigurationStore _configurationStore = new(GetDefaultConfigurationPath());
     private static IReadOnlyList<AudioDeviceInfo> _devices = [];
-    private static int _defaultDelayMilliseconds = 650;
+    private static int _defaultDelayMilliseconds;
     private static long _routingStateVersion;
     private static bool _isAutoCollapseEnabled;
     private static bool _isWindowBackdropEnabled = true;
@@ -347,7 +347,7 @@ internal static class LiveRouteState
     {
         if (!Enum.IsDefined(style))
         {
-            style = VolumeTrackStyle.Classic;
+            style = RouteConfiguration.DefaultVolumeTrackStyle;
         }
 
         lock (SyncRoot)
@@ -471,13 +471,9 @@ internal static class LiveRouteState
             _isLoaded = false;
             _devices = [];
             _routingStateVersion = 0;
-            _defaultDelayMilliseconds = 650;
-            _isAutoCollapseEnabled = false;
             _isWindowBackdropEnabled = true;
             _panelBlurRadius = 28;
             _backdropMaterialMode = BackdropMaterialMode.Acrylic;
-            _volumeTrackStyle = VolumeTrackStyle.Classic;
-            _isMediaPlayerFeatureEnabled = false;
             AppSettings.Clear();
             DeviceGroupExpansionStates.Clear();
             MonitorMappings.Clear();
@@ -521,7 +517,7 @@ internal static class LiveRouteState
             : BackdropMaterialMode.Acrylic;
         _volumeTrackStyle = Enum.IsDefined(configuration.VolumeTrackStyle)
             ? configuration.VolumeTrackStyle
-            : VolumeTrackStyle.Classic;
+            : RouteConfiguration.DefaultVolumeTrackStyle;
 
         AppSettings.Clear();
         foreach (var settings in configuration.Apps)

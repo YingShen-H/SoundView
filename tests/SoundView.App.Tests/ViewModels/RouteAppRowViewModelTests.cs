@@ -375,8 +375,8 @@ public sealed class RouteAppRowViewModelTests : IDisposable
 
         row.IsAutoMode = true;
         settings.DefaultDelayMilliseconds = 1250;
-        settings.IsMediaPlayerFeatureEnabled = true;
-        settings.IsAutoCollapseEnabled = true;
+        settings.IsMediaPlayerFeatureEnabled = false;
+        settings.IsAutoCollapseEnabled = false;
 
         LiveRouteState.ConfigureStoreForTests(new JsonRouteConfigurationStore(_configurationPath));
 
@@ -385,8 +385,8 @@ public sealed class RouteAppRowViewModelTests : IDisposable
         var restoredSettings = new SettingsViewModel(router);
         Assert.True(restoredRow.IsAutoMode);
         Assert.Equal(1250, restoredSettings.DefaultDelayMilliseconds);
-        Assert.True(restoredSettings.IsMediaPlayerFeatureEnabled);
-        Assert.True(restoredSettings.IsAutoCollapseEnabled);
+        Assert.False(restoredSettings.IsMediaPlayerFeatureEnabled);
+        Assert.False(restoredSettings.IsAutoCollapseEnabled);
     }
 
     [Theory]

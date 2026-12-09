@@ -19,16 +19,19 @@ public sealed record RouteConfiguration(
     TimeSpan DefaultSwitchDelay,
     IReadOnlyList<AppRouteSettings> Apps,
     IReadOnlyList<MonitorDeviceMapping> MonitorMappings,
-    bool IsMediaPlayerFeatureEnabled = false,
-    bool IsAutoCollapseEnabled = false,
+    bool IsMediaPlayerFeatureEnabled = true,
+    bool IsAutoCollapseEnabled = true,
     IReadOnlyDictionary<string, bool>? DeviceGroupExpansionStates = null,
     bool IsWindowBackdropEnabled = true,
     int PanelBlurRadius = 28,
     BackdropMaterialMode BackdropMaterialMode = BackdropMaterialMode.Acrylic,
-    VolumeTrackStyle VolumeTrackStyle = VolumeTrackStyle.Classic)
+    VolumeTrackStyle VolumeTrackStyle = RouteConfiguration.DefaultVolumeTrackStyle)
 {
+    public const int DefaultSwitchDelayMilliseconds = 200;
+    public const VolumeTrackStyle DefaultVolumeTrackStyle = VolumeTrackStyle.MicroMeter;
+
     public static RouteConfiguration CreateDefault()
     {
-        return new RouteConfiguration(TimeSpan.FromMilliseconds(650), [], [], false, false);
+        return new RouteConfiguration(TimeSpan.FromMilliseconds(DefaultSwitchDelayMilliseconds), [], []);
     }
 }
