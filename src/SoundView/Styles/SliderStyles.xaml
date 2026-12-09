@@ -4,15 +4,38 @@
     xmlns:controls="using:SoundView.App.Controls">
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
-            <SolidColorBrush x:Key="SliderTrackBrush" Color="#FFE2E8F0" />
+            <LinearGradientBrush x:Key="SliderTrackBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#FFD0D9E5" Offset="0" />
+                <GradientStop Color="#FFE9EEF4" Offset="0.42" />
+                <GradientStop Color="#FFE9EEF4" Offset="0.72" />
+                <GradientStop Color="#FFF9FBFD" Offset="1" />
+            </LinearGradientBrush>
         </ResourceDictionary>
         <ResourceDictionary x:Key="Default">
-            <SolidColorBrush x:Key="SliderTrackBrush" Color="#1FFFFFFF" />
+            <LinearGradientBrush x:Key="SliderTrackBrush" StartPoint="0,0" EndPoint="0,1">
+                <GradientStop Color="#60091220" Offset="0" />
+                <GradientStop Color="#40313D50" Offset="0.36" />
+                <GradientStop Color="#4D738197" Offset="0.79" />
+                <GradientStop Color="#478D9AAF" Offset="1" />
+            </LinearGradientBrush>
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
-    <SolidColorBrush x:Key="SliderThumbBrush" Color="#FFF8FAFC" />
-    <LinearGradientBrush x:Key="SliderTrackGradient" StartPoint="0,0.5" EndPoint="1,0.5"><GradientStop Color="#FF2AA6EA" Offset="0" /><GradientStop Color="#FF78C5F2" Offset="0.55" /><GradientStop Color="#FFBEE2FA" Offset="1" /></LinearGradientBrush>
+    <LinearGradientBrush x:Key="SliderThumbFaceBrush" StartPoint="0.15,0" EndPoint="0.85,1">
+        <GradientStop Color="#FFFAFCFE" Offset="0" />
+        <GradientStop Color="#FFF2F5F8" Offset="0.43" />
+        <GradientStop Color="#FFDDE4ED" Offset="1" />
+    </LinearGradientBrush>
+    <RadialGradientBrush x:Key="SliderThumbShadowBrush" RadiusX="0.5" RadiusY="0.5">
+        <GradientStop Color="#A055657B" Offset="0" />
+        <GradientStop Color="#6C596A80" Offset="0.48" />
+        <GradientStop Color="#3064788E" Offset="0.73" />
+        <GradientStop Color="#0064788E" Offset="1" />
+    </RadialGradientBrush>
+    <LinearGradientBrush x:Key="SliderTrackGradient" StartPoint="0,0.5" EndPoint="1,0.5">
+        <GradientStop Color="#FF28A9F5" Offset="0" />
+        <GradientStop Color="#FF7DD3FC" Offset="1" />
+    </LinearGradientBrush>
     <LinearGradientBrush x:Key="AudioActivityGradient" StartPoint="0,0.5" EndPoint="1,0.5">
         <GradientStop Color="#FF1DA9FF" Offset="0" />
         <GradientStop Color="#FF5EA0FF" Offset="0.44" />
@@ -22,34 +45,53 @@
     <Style x:Key="SoundViewSliderThumbStyle" TargetType="Thumb">
         <Setter Property="Width" Value="22" />
         <Setter Property="Height" Value="12" />
-        <Setter Property="Background" Value="{ThemeResource SliderThumbBrush}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Thumb">
-                    <Border x:Name="ThumbPill" Background="{TemplateBinding Background}"
-                            BorderBrush="#66FFFFFF" BorderThickness="0.5" CornerRadius="6">
+                    <Grid x:Name="ThumbRoot" Background="Transparent">
                         <VisualStateManager.VisualStateGroups>
                             <VisualStateGroup x:Name="CommonStates">
+                                <VisualStateGroup.Transitions>
+                                    <VisualTransition GeneratedDuration="0:0:0.13" />
+                                </VisualStateGroup.Transitions>
                                 <VisualState x:Name="Normal" />
-                                <VisualState x:Name="PointerOver" />
+                                <VisualState x:Name="PointerOver">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="HoverGrooves" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0" />
+                                        <DoubleAnimation Storyboard.TargetName="Shade" Storyboard.TargetProperty="Opacity" To="0.66" Duration="0:0:0" />
+                                    </Storyboard>
+                                </VisualState>
                                 <VisualState x:Name="Pressed">
-                                    <VisualState.Setters>
-                                        <Setter Target="ThumbPill.Opacity" Value="0.82" />
-                                    </VisualState.Setters>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="HoverGrooves" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0" />
+                                        <DoubleAnimation Storyboard.TargetName="ShadeOffset" Storyboard.TargetProperty="X" To="0.45" Duration="0:0:0" />
+                                        <DoubleAnimation Storyboard.TargetName="ShadeOffset" Storyboard.TargetProperty="Y" To="0.65" Duration="0:0:0" />
+                                    </Storyboard>
                                 </VisualState>
-                                <VisualState x:Name="Disabled">
-                                    <VisualState.Setters>
-                                        <Setter Target="ThumbPill.Opacity" Value="0.45" />
-                                    </VisualState.Setters>
-                                </VisualState>
+                                <VisualState x:Name="Disabled" />
                             </VisualStateGroup>
                         </VisualStateManager.VisualStateGroups>
-                        <Path Data="M 2.8,4.4 L 4.9,2.3 M 3,8.2 L 9.5,1.7 M 5.8,9.4 L 13.5,1.7 M 9.5,9.7 L 17.2,2 M 13.5,9.7 L 19.8,3.4 M 17.8,9.4 L 19.9,7.3"
-                              Stroke="#FFACC7DC" StrokeThickness="0.9"
-                              StrokeStartLineCap="Round" StrokeEndLineCap="Round"
-                              HorizontalAlignment="Left" VerticalAlignment="Top"
-                              IsHitTestVisible="False" />
-                    </Border>
+
+                        <!-- The shallow shadow follows the thumb without changing its layout or hit area. -->
+                        <Canvas IsHitTestVisible="False">
+                            <Rectangle x:Name="Shade" Canvas.Left="-3" Canvas.Top="-2" Width="28" Height="16"
+                                       Fill="{StaticResource SliderThumbShadowBrush}" Opacity="0.48">
+                                <Rectangle.RenderTransform>
+                                    <TranslateTransform x:Name="ShadeOffset" X="0.9" Y="1.3" />
+                                </Rectangle.RenderTransform>
+                            </Rectangle>
+                        </Canvas>
+
+                        <Border Background="{StaticResource SliderThumbFaceBrush}" CornerRadius="6" IsHitTestVisible="False" />
+                        <Canvas IsHitTestVisible="False">
+                            <Path Canvas.Left="0.48" Canvas.Top="0.48" Data="M 3.5,6.6 L 6.4,3.7 M 5.7,8.3 L 10.3,3.7 M 9.6,8.3 L 14.2,3.7 M 13.5,8.3 L 18.1,3.7 M 17.4,8.3 L 20.3,5.4"
+                                  Stroke="#DFFFFFFF" StrokeThickness="1.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                            <Path Data="M 3.5,6.6 L 6.4,3.7 M 5.7,8.3 L 10.3,3.7 M 9.6,8.3 L 14.2,3.7 M 13.5,8.3 L 18.1,3.7 M 17.4,8.3 L 20.3,5.4" Stroke="#FF8FA3BF" StrokeThickness="1.2"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                            <Path x:Name="HoverGrooves" Data="M 3.5,6.6 L 6.4,3.7 M 5.7,8.3 L 10.3,3.7 M 9.6,8.3 L 14.2,3.7 M 13.5,8.3 L 18.1,3.7 M 17.4,8.3 L 20.3,5.4" Opacity="0"
+                                  Stroke="#FF28A9F5" StrokeThickness="1.2" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+                        </Canvas>
+                    </Grid>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -60,11 +102,22 @@
         <Setter Property="Background" Value="{ThemeResource SliderTrackBrush}" /><Setter Property="Foreground" Value="{StaticResource SliderTrackGradient}" /><Setter Property="ManipulationMode" Value="None" />
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="controls:AudioLevelSlider">
             <Grid x:Name="SliderContainer" Margin="{TemplateBinding Padding}" Background="Transparent" Control.IsTemplateFocusTarget="True">
-                <VisualStateManager.VisualStateGroups><VisualStateGroup x:Name="CommonStates"><VisualState x:Name="Normal" /><VisualState x:Name="PointerOver"><VisualState.Setters><Setter Target="HorizontalTrackRect.Height" Value="5.5" /><Setter Target="HorizontalDecreaseRect.Height" Value="5.5" /></VisualState.Setters></VisualState><VisualState x:Name="Pressed"><VisualState.Setters><Setter Target="HorizontalThumb.Opacity" Value="0.9" /></VisualState.Setters></VisualState><VisualState x:Name="Disabled"><VisualState.Setters><Setter Target="HorizontalTemplate.Opacity" Value="0.45" /></VisualState.Setters></VisualState></VisualStateGroup></VisualStateManager.VisualStateGroups>
+                <VisualStateManager.VisualStateGroups>
+                    <VisualStateGroup x:Name="CommonStates">
+                        <VisualState x:Name="Normal" />
+                        <VisualState x:Name="PointerOver" />
+                        <VisualState x:Name="Pressed" />
+                        <VisualState x:Name="Disabled">
+                            <VisualState.Setters>
+                                <Setter Target="HorizontalTemplate.Opacity" Value="0.45" />
+                            </VisualState.Setters>
+                        </VisualState>
+                    </VisualStateGroup>
+                </VisualStateManager.VisualStateGroups>
                 <Grid x:Name="HorizontalTemplate" MinHeight="26">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                    <Rectangle x:Name="HorizontalTrackRect" Grid.ColumnSpan="3" Height="4.5" VerticalAlignment="Center" Fill="{TemplateBinding Background}" RadiusX="3" RadiusY="3" />
-                    <Rectangle x:Name="HorizontalDecreaseRect" Height="4.5" VerticalAlignment="Center" Fill="{TemplateBinding Foreground}" RadiusX="3" RadiusY="3" />
+                    <Rectangle x:Name="HorizontalTrackRect" Grid.ColumnSpan="3" Height="5.5" VerticalAlignment="Center" Fill="{TemplateBinding Background}" RadiusX="3" RadiusY="3" />
+                    <Rectangle x:Name="HorizontalDecreaseRect" Height="5.5" VerticalAlignment="Center" Fill="{TemplateBinding Foreground}" RadiusX="3" RadiusY="3" />
                     <Canvas x:Name="ClassicActivityLayer" Grid.ColumnSpan="3" IsHitTestVisible="False">
                         <Border x:Name="AudioActivityHalo" Canvas.Left="0" Canvas.Top="8" Width="{TemplateBinding ActivityWidth}" Height="10" Background="{StaticResource AudioActivityGradient}" CornerRadius="5" Opacity="0" />
                         <Border x:Name="AudioActivityTrack" Canvas.Left="0" Canvas.Top="10.5" Width="{TemplateBinding ActivityWidth}" Height="5" Background="{StaticResource AudioActivityGradient}" CornerRadius="2.5" Opacity="{TemplateBinding ActivityOpacity}" />

@@ -37,7 +37,7 @@
                     <CornerRadius x:Key="OverlayCornerRadius">13</CornerRadius>
                     <Thickness x:Key="ComboBoxDropdownBorderPadding">4</Thickness>
                     <Thickness x:Key="ComboBoxDropdownContentMargin">0,2</Thickness>
-                    <SolidColorBrush x:Key="CardBrush" Color="#99FFFFFF" />
+                    <SolidColorBrush x:Key="CardBrush" Color="#99F2F5F8" />
                     <SolidColorBrush x:Key="CardBorderBrush" Color="#0F000000" />
                     <SolidColorBrush x:Key="PrimaryBrush" Color="#FF0F172A" />
                     <SolidColorBrush x:Key="SecondaryBrush" Color="#FF334155" />
@@ -204,6 +204,7 @@
                                                            Style="{StaticResource SoundViewSliderStyle}"
                                                            ValueChanged="PanelWidthSlider_ValueChanged" />
                                 <Border Background="Transparent" AutomationProperties.AccessibilityView="Raw"
+                                        PointerEntered="PanelWidthTrack_PointerEntered" PointerExited="PanelWidthTrack_PointerExited"
                                         PointerPressed="PanelWidthTrack_PointerPressed" PointerMoved="PanelWidthTrack_PointerMoved"
                                         PointerReleased="PanelWidthTrack_PointerReleased" PointerCanceled="PanelWidthTrack_PointerEnded"
                                         PointerCaptureLost="PanelWidthTrack_PointerEnded" />

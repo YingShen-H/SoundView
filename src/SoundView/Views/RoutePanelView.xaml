@@ -45,9 +45,9 @@
                     <SolidColorBrush x:Key="RoutePrimaryBrush" Color="#FF0F172A" />
                     <SolidColorBrush x:Key="RouteSecondaryBrush" Color="#FF334155" />
                     <SolidColorBrush x:Key="RouteTertiaryBrush" Color="#FF64748B" />
-                    <SolidColorBrush x:Key="RouteCardBrush" Color="#99FFFFFF" />
+                    <SolidColorBrush x:Key="RouteCardBrush" Color="#99F2F5F8" />
                     <SolidColorBrush x:Key="RouteCardBorderBrush" Color="#17000000" />
-                    <SolidColorBrush x:Key="RouteRowBrush" Color="#5CFFFFFF" />
+                    <SolidColorBrush x:Key="RouteRowBrush" Color="#5CF4F6F9" />
                     <SolidColorBrush x:Key="RouteControlBrush" Color="#B3FFFFFF" />
                     <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#E6FFFFFF" />
                     <SolidColorBrush x:Key="RoutePillWellBrush" Color="#FFDBE3ED" />

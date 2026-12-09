@@ -66,6 +66,7 @@ public sealed partial class SettingsView : UserControl
     {
         _panelWidthPointerId = null;
         CommitPanelWidth();
+        PanelWidthSlider.SetThumbPointerState(false);
 
         if (DataContext is SettingsViewModel viewModel)
         {
@@ -126,6 +127,22 @@ public sealed partial class SettingsView : UserControl
         }
     }
 
+    private void PanelWidthTrack_PointerEntered(object sender, PointerRoutedEventArgs e)
+    {
+        if (_panelWidthPointerId is null)
+        {
+            PanelWidthSlider.SetThumbPointerState(true);
+        }
+    }
+
+    private void PanelWidthTrack_PointerExited(object sender, PointerRoutedEventArgs e)
+    {
+        if (_panelWidthPointerId is null)
+        {
+            PanelWidthSlider.SetThumbPointerState(false);
+        }
+    }
+
     private void PanelWidthTrack_PointerPressed(object sender, PointerRoutedEventArgs e)
     {
         var track = (Border)sender;
@@ -139,6 +156,7 @@ public sealed partial class SettingsView : UserControl
 
         PanelWidthSlider.Focus(FocusState.Pointer);
         _panelWidthPointerId = e.Pointer.PointerId;
+        PanelWidthSlider.SetThumbPointerState(true, isPressed: true);
         _panelWidthPointerScale = track.XamlRoot.RasterizationScale;
         _panelWidthTrackScreenLeft = e.Pointer.PointerDeviceType == PointerDeviceType.Mouse
             && GetPhysicalCursorPos(out var cursor)
@@ -183,6 +201,12 @@ public sealed partial class SettingsView : UserControl
         if (_panelWidthPointerId == e.Pointer.PointerId)
         {
             _panelWidthPointerId = null;
+            var track = (Border)sender;
+            var point = e.GetCurrentPoint(track).Position;
+            PanelWidthSlider.SetThumbPointerState(
+                e.Pointer.PointerDeviceType == PointerDeviceType.Mouse
+                && point.X >= 0 && point.X <= track.ActualWidth
+                && point.Y >= 0 && point.Y <= track.ActualHeight);
             QueuePanelWidthUpdate();
         }
     }

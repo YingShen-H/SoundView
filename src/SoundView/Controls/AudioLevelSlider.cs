@@ -51,6 +51,15 @@ public sealed class AudioLevelSlider : Slider
 
     internal double HorizontalThumbWidth => _thumb?.ActualWidth ?? 0;
 
+    // The panel-width track captures input itself so that the pointer remains fixed as the window resizes.
+    internal void SetThumbPointerState(bool isOver, bool isPressed = false)
+    {
+        if (_thumb is not null)
+        {
+            VisualStateManager.GoToState(_thumb, isPressed ? "Pressed" : isOver ? "PointerOver" : "Normal", true);
+        }
+    }
+
     public AudioLevelSlider()
     {
         Loaded += OnLoaded;
