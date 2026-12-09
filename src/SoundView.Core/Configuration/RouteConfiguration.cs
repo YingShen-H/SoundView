@@ -25,9 +25,13 @@ public sealed record RouteConfiguration(
     bool IsWindowBackdropEnabled = true,
     int PanelBlurRadius = 28,
     BackdropMaterialMode BackdropMaterialMode = BackdropMaterialMode.Acrylic,
-    VolumeTrackStyle VolumeTrackStyle = RouteConfiguration.DefaultVolumeTrackStyle)
+    VolumeTrackStyle VolumeTrackStyle = RouteConfiguration.DefaultVolumeTrackStyle,
+    int PanelWidth = RouteConfiguration.DefaultPanelWidth)
 {
     public const int DefaultSwitchDelayMilliseconds = 200;
+    public const int MinimumPanelWidth = 480;
+    public const int DefaultPanelWidth = 520;
+    public const int MaximumPanelWidth = 680;
     public const VolumeTrackStyle DefaultVolumeTrackStyle = VolumeTrackStyle.MicroMeter;
 
     public static RouteConfiguration CreateDefault()

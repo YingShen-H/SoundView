@@ -14,7 +14,6 @@ namespace SoundView.App;
 
 public sealed partial class MainWindow : Window
 {
-    private const int PopupWidth = 520;
     private const int PopupHeight = 640;
     private const int PopupMinimumHeight = 260;
     private const int PopupMargin = 8;
@@ -85,6 +84,7 @@ public sealed partial class MainWindow : Window
     private DispatcherQueueTimer? _panelAnimationTimer;
     private DispatcherQueueTimer? _parkWatchdog;
     private bool _isSettingsPage;
+    private int? _settingsWidthRightEdge;
     private double _fadeFromRoute = 1;
     private double _fadeFromSettings;
     private double _fadeToRoute = 1;
@@ -882,15 +882,18 @@ public sealed partial class MainWindow : Window
         if (_isWindowClosed) return;
         var operation = BeginPanelPreparation();
         var targetHeight = showSettings ? GetSettingsPanelHeight() : GetRoutePanelHeight();
+        var targetSize = new SizeInt32(GetPanelWidth(), targetHeight);
+        var settingsRightEdge = showSettings ? GetSettingsWidthRightEdge(targetSize) : null;
         try
         {
             if (ShouldUseSnapshotBackdrop() && !_isHiddenToTray)
             {
                 await CaptureDesktopSnapshotAsync(
-                    CalculateWindowRect(new SizeInt32(GetPanelWidth(), targetHeight)));
+                    CalculateWindowRect(targetSize, settingsRightEdge));
             }
             if (!IsCurrentPanelOperation(operation)) return;
 
+            _settingsWidthRightEdge = settingsRightEdge;
             _isSettingsPage = showSettings;
             // The two pages share one Grid layer. Commit the content swap atomically before
             // resizing the window: fading the incoming page from zero after hiding the outgoing
@@ -967,6 +970,7 @@ public sealed partial class MainWindow : Window
     private void SnapToRoutePanel()
     {
         _isSettingsPage = false;
+        _settingsWidthRightEdge = null;
         _fadeFromRoute = 1d;
         _fadeFromSettings = 0d;
         _fadeToRoute = 1d;
@@ -998,10 +1002,12 @@ public sealed partial class MainWindow : Window
         return GetPanelSize(desiredHeight).Height;
     }
 
+    private int ConfiguredPanelWidth => SettingsView.PreviewPanelWidth ?? LiveRouteState.PanelWidth;
+
     // Keep XAML measurement in DIPs and convert only at the AppWindow boundary.
     private SizeInt32 GetPanelSize(int logicalHeight) =>
         Services.PanelDpiGeometry.CalculatePanelSize(
-            new SizeInt32(PopupWidth, logicalHeight),
+            new SizeInt32(ConfiguredPanelWidth, logicalHeight),
             PopupMinimumHeight,
             _panelDisplayArea?.WorkArea,
             _panelDpi,
@@ -1010,7 +1016,7 @@ public sealed partial class MainWindow : Window
     private int GetPanelWidth() => GetPanelSize(PopupHeight).Width;
 
     private int GetPanelLogicalWidth() =>
-        Math.Min(PopupWidth, (int)Math.Floor(GetPanelWidth() * 96d / (_panelDpi == 0 ? 96 : _panelDpi)));
+        Math.Min(ConfiguredPanelWidth, (int)Math.Floor(GetPanelWidth() * 96d / (_panelDpi == 0 ? 96 : _panelDpi)));
 
     private RectInt32 CalculateRouteWindowRect() =>
         CalculateWindowRect(new SizeInt32(GetPanelWidth(), GetRoutePanelHeight()));
@@ -1052,7 +1058,13 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        var targetRect = CalculateWindowRect(new SizeInt32(GetPanelWidth(), height));
+        var size = new SizeInt32(GetPanelWidth(), height);
+        if (_isSettingsPage)
+        {
+            _settingsWidthRightEdge ??= GetSettingsWidthRightEdge(size);
+        }
+
+        var targetRect = CalculateWindowRect(size, _settingsWidthRightEdge);
         var currentRect = GetCurrentWindowRect();
 
         if (!animate
@@ -1257,10 +1269,43 @@ public sealed partial class MainWindow : Window
     /// Folding the move and the resize into one rectangle is what lets the animation treat
     /// them as a single motion.
     /// </summary>
-    private RectInt32 CalculateWindowRect(SizeInt32 size)
+    private RectInt32 CalculateWindowRect(SizeInt32 size, int? settingsRightEdge = null)
     {
         var position = CalculateWindowPosition(size);
+        if (_panelDisplayArea is { } displayArea && settingsRightEdge is int right)
+        {
+            var workArea = displayArea.WorkArea;
+            position.X = Math.Clamp(
+                right - size.Width,
+                workArea.X,
+                Math.Max(workArea.X, workArea.X + workArea.Width - size.Width));
+        }
+
         return new RectInt32(position.X, position.Y, size.Width, size.Height);
+    }
+
+    private int? GetSettingsWidthRightEdge(SizeInt32 size)
+    {
+        if (_settingsWidthRightEdge is int right)
+        {
+            return right;
+        }
+
+        if (_panelDisplayArea is not { } displayArea)
+        {
+            return null;
+        }
+
+        // Reserve room for the full width range before the user starts dragging.
+        // A popup opened near the left edge must not push the slider under the pointer.
+        var maxSize = Services.PanelDpiGeometry.CalculatePanelSize(
+            new SizeInt32(RouteConfiguration.MaximumPanelWidth, PopupHeight),
+            PopupMinimumHeight,
+            displayArea.WorkArea,
+            _panelDpi,
+            PopupMargin);
+        var position = CalculateWindowPosition(size);
+        return Math.Max(position.X + size.Width, displayArea.WorkArea.X + maxSize.Width);
     }
 
     private PointInt32 CalculateWindowPosition(SizeInt32 size)
@@ -1273,19 +1318,17 @@ public sealed partial class MainWindow : Window
         }
 
         var margin = Services.PanelDpiGeometry.ToPixels(PopupMargin, _panelDpi);
-        if (_panelAnchorBounds is { } anchorBounds)
-        {
-            return CalculateMediaWidgetPopupPosition(anchorBounds, size, displayArea.WorkArea, margin);
-        }
-
         var workArea = displayArea.WorkArea;
-        return new PointInt32(
-            workArea.X + Math.Max(0, workArea.Width - size.Width - margin),
-            workArea.Y + Math.Max(0, workArea.Height - size.Height - margin));
+        return _panelAnchorBounds is { } anchorBounds
+            ? CalculateMediaWidgetPopupPosition(anchorBounds, size, workArea, margin)
+            : new PointInt32(
+                workArea.X + Math.Max(0, workArea.Width - size.Width - margin),
+                workArea.Y + Math.Max(0, workArea.Height - size.Height - margin));
     }
 
     private void ResolvePanelDisplayTarget()
     {
+        _settingsWidthRightEdge = null;
         _panelAnchorBounds = _mediaWidgetAnchor;
         if (_panelAnchorBounds is null && _trayIcon?.TryGetIconBounds(out var trayBounds) == true)
         {
@@ -1402,12 +1445,19 @@ public sealed partial class MainWindow : Window
             if (_panelDisplayArea?.DisplayId.Value != displayArea.DisplayId.Value)
             {
                 _panelAnchorBounds = null;
+                _settingsWidthRightEdge = null;
             }
 
             _panelDisplayArea = displayArea;
         }
 
-        _panelDpi = GetTargetDisplayDpi();
+        var dpi = GetTargetDisplayDpi();
+        if (_panelDpi != dpi)
+        {
+            _settingsWidthRightEdge = null;
+        }
+
+        _panelDpi = dpi;
         ResizeWindow(_isSettingsPage ? GetSettingsPanelHeight() : GetRoutePanelHeight(), animate: false);
         Services.DiagnosticsLogService.Write("panel-dpi-layout", details:
             $"Dpi={_panelDpi};RasterizationScale={_observedXamlRoot?.RasterizationScale};Size={AppWindow.Size.Width}x{AppWindow.Size.Height}");

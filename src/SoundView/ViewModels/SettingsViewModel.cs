@@ -66,6 +66,18 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         }
     }
 
+    public int PanelWidth
+    {
+        get => LiveRouteState.PanelWidth;
+        set
+        {
+            if (LiveRouteState.SetPanelWidth(value))
+            {
+                OnPropertyChanged();
+            }
+        }
+    }
+
     public int PanelBlurRadius
     {
         get => _panelBlurRadius;

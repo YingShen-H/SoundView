@@ -35,7 +35,8 @@ public sealed class JsonRouteConfigurationStoreTests
             IsWindowBackdropEnabled: false,
             PanelBlurRadius: 42,
             BackdropMaterialMode: BackdropMaterialMode.FrostedGlass,
-            VolumeTrackStyle: VolumeTrackStyle.Classic);
+            VolumeTrackStyle: VolumeTrackStyle.Classic,
+            PanelWidth: 620);
 
         await store.SaveAsync(configuration, CancellationToken.None);
         var loaded = await store.LoadAsync(CancellationToken.None);
@@ -47,6 +48,7 @@ public sealed class JsonRouteConfigurationStoreTests
         Assert.False(loaded.IsMediaPlayerFeatureEnabled);
         Assert.False(loaded.IsAutoCollapseEnabled);
         Assert.Equal(VolumeTrackStyle.Classic, loaded.VolumeTrackStyle);
+        Assert.Equal(620, loaded.PanelWidth);
         Assert.False(loaded.IsWindowBackdropEnabled);
         Assert.Equal(42, loaded.PanelBlurRadius);
         Assert.Equal(BackdropMaterialMode.FrostedGlass, loaded.BackdropMaterialMode);
@@ -82,6 +84,7 @@ public sealed class JsonRouteConfigurationStoreTests
 
         Assert.True(loaded.IsWindowBackdropEnabled);
         Assert.Equal(28, loaded.PanelBlurRadius);
+        Assert.Equal(520, loaded.PanelWidth);
         Assert.Equal(BackdropMaterialMode.Acrylic, loaded.BackdropMaterialMode);
         Assert.True(loaded.IsMediaPlayerFeatureEnabled);
     }

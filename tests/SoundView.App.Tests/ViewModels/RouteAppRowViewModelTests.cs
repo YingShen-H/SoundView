@@ -375,6 +375,7 @@ public sealed class RouteAppRowViewModelTests : IDisposable
 
         row.IsAutoMode = true;
         settings.DefaultDelayMilliseconds = 1250;
+        settings.PanelWidth = 620;
         settings.IsMediaPlayerFeatureEnabled = false;
         settings.IsAutoCollapseEnabled = false;
 
@@ -385,6 +386,7 @@ public sealed class RouteAppRowViewModelTests : IDisposable
         var restoredSettings = new SettingsViewModel(router);
         Assert.True(restoredRow.IsAutoMode);
         Assert.Equal(1250, restoredSettings.DefaultDelayMilliseconds);
+        Assert.Equal(620, restoredSettings.PanelWidth);
         Assert.False(restoredSettings.IsMediaPlayerFeatureEnabled);
         Assert.False(restoredSettings.IsAutoCollapseEnabled);
     }

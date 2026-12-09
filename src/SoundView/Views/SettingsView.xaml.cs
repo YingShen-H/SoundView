@@ -1,6 +1,9 @@
 using System.Globalization;
+using System.Runtime.InteropServices;
 using SoundView.App.ViewModels;
 using SoundView.App.Services;
+using SoundView.Core.Configuration;
+using Microsoft.UI.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -13,6 +16,11 @@ public sealed partial class SettingsView : UserControl
 {
     private const int DelayStep = 50;
     private bool _isInitialized;
+    private uint? _panelWidthPointerId;
+    private double _panelWidthPointerOffset;
+    private double _panelWidthPointerScale;
+    private double? _panelWidthTrackScreenLeft;
+    private bool _panelWidthUpdateQueued;
     private readonly DiagnosticsGestureRecognizer _diagnosticsGesture = new();
     private SystemBackdropPolicy? _backdropPolicy;
 
@@ -23,11 +31,15 @@ public sealed partial class SettingsView : UserControl
     public SettingsView()
     {
         InitializeComponent();
+        PanelWidthSlider.Maximum = RouteConfiguration.MaximumPanelWidth;
+        PanelWidthSlider.Minimum = RouteConfiguration.MinimumPanelWidth;
         Loaded += OnLoaded;
         SettingsContentPanel.SizeChanged += (_, _) => ContentSizeChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public ScrollViewer ScrollViewer => SettingsScrollViewer;
+
+    public int? PreviewPanelWidth { get; private set; }
 
     public int GetDesiredWindowHeight(int windowWidth)
     {
@@ -52,6 +64,9 @@ public sealed partial class SettingsView : UserControl
 
     public void CloseOpenDropDowns()
     {
+        _panelWidthPointerId = null;
+        CommitPanelWidth();
+
         if (DataContext is SettingsViewModel viewModel)
         {
             CommitDefaultDelay(viewModel);
@@ -63,6 +78,12 @@ public sealed partial class SettingsView : UserControl
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
+        if (!_isInitialized && DataContext is SettingsViewModel widthSettings)
+        {
+            PanelWidthSlider.Value = widthSettings.PanelWidth;
+            PanelWidthValue.Text = widthSettings.PanelWidth.ToString(CultureInfo.CurrentCulture);
+        }
+
         _isInitialized = true;
         if (DataContext is SettingsViewModel viewModel)
         {
@@ -104,6 +125,137 @@ public sealed partial class SettingsView : UserControl
             });
         }
     }
+
+    private void PanelWidthTrack_PointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        var track = (Border)sender;
+        var point = e.GetCurrentPoint(track);
+        if (_panelWidthPointerId is not null
+            || (e.Pointer.PointerDeviceType == PointerDeviceType.Mouse && !point.Properties.IsLeftButtonPressed)
+            || !track.CapturePointer(e.Pointer))
+        {
+            return;
+        }
+
+        PanelWidthSlider.Focus(FocusState.Pointer);
+        _panelWidthPointerId = e.Pointer.PointerId;
+        _panelWidthPointerScale = track.XamlRoot.RasterizationScale;
+        _panelWidthTrackScreenLeft = e.Pointer.PointerDeviceType == PointerDeviceType.Mouse
+            && GetPhysicalCursorPos(out var cursor)
+                ? cursor.X - point.Position.X * _panelWidthPointerScale
+                : null;
+
+        var thumbWidth = PanelWidthSlider.HorizontalThumbWidth;
+        var fraction = (PanelWidthSlider.Value - PanelWidthSlider.Minimum)
+            / (PanelWidthSlider.Maximum - PanelWidthSlider.Minimum);
+        var thumbCenter = thumbWidth / 2 + (track.ActualWidth - thumbWidth) * fraction;
+        var offset = point.Position.X - thumbCenter;
+        _panelWidthPointerOffset = Math.Abs(offset) <= thumbWidth / 2 ? offset : 0;
+
+        ApplyPanelWidthPointer(track, point.Position.X);
+        e.Handled = true;
+    }
+
+    private void PanelWidthTrack_PointerMoved(object sender, PointerRoutedEventArgs e)
+    {
+        if (_panelWidthPointerId == e.Pointer.PointerId)
+        {
+            var track = (Border)sender;
+            ApplyPanelWidthPointer(track, GetPanelWidthPointerX(track, e));
+            e.Handled = true;
+        }
+    }
+
+    private void PanelWidthTrack_PointerReleased(object sender, PointerRoutedEventArgs e)
+    {
+        if (_panelWidthPointerId == e.Pointer.PointerId)
+        {
+            var track = (Border)sender;
+            ApplyPanelWidthPointer(track, GetPanelWidthPointerX(track, e));
+            PanelWidthTrack_PointerEnded(sender, e);
+            track.ReleasePointerCapture(e.Pointer);
+            e.Handled = true;
+        }
+    }
+
+    private void PanelWidthTrack_PointerEnded(object sender, PointerRoutedEventArgs e)
+    {
+        if (_panelWidthPointerId == e.Pointer.PointerId)
+        {
+            _panelWidthPointerId = null;
+            QueuePanelWidthUpdate();
+        }
+    }
+
+    private double GetPanelWidthPointerX(Border track, PointerRoutedEventArgs e)
+    {
+        // Keep mouse coordinates relative to the same screen position for the
+        // entire drag, even while WinUI updates its window-to-screen transform.
+        return _panelWidthTrackScreenLeft is double left && GetPhysicalCursorPos(out var cursor)
+            ? (cursor.X - left) / _panelWidthPointerScale
+            : e.GetCurrentPoint(track).Position.X;
+    }
+
+    private void ApplyPanelWidthPointer(Border track, double x)
+    {
+        // The window itself moves as its width changes. Use the pointer's position
+        // on the fixed track instead of the native Thumb's accumulated drag delta.
+        var thumbWidth = PanelWidthSlider.HorizontalThumbWidth;
+        var travel = Math.Max(1, track.ActualWidth - thumbWidth);
+        var fraction = Math.Clamp((x - _panelWidthPointerOffset - thumbWidth / 2) / travel, 0, 1);
+        var steps = (PanelWidthSlider.Maximum - PanelWidthSlider.Minimum) / PanelWidthSlider.StepFrequency;
+        PanelWidthSlider.Value = PanelWidthSlider.Minimum
+            + Math.Round(fraction * steps) * PanelWidthSlider.StepFrequency;
+    }
+
+    private void PanelWidthSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (!_isInitialized)
+        {
+            return;
+        }
+
+        var width = (int)Math.Round(e.NewValue);
+        PreviewPanelWidth = width;
+        PanelWidthValue.Text = width.ToString(CultureInfo.CurrentCulture);
+        QueuePanelWidthUpdate();
+    }
+
+    private void QueuePanelWidthUpdate()
+    {
+        if (_panelWidthUpdateQueued)
+        {
+            return;
+        }
+
+        // Let the slider finish processing the input event before moving the window.
+        _panelWidthUpdateQueued = DispatcherQueue.TryEnqueue(() =>
+        {
+            _panelWidthUpdateQueued = false;
+            if (PreviewPanelWidth is null)
+            {
+                return;
+            }
+
+            ContentSizeChanged?.Invoke(this, EventArgs.Empty);
+            if (_panelWidthPointerId is null)
+            {
+                CommitPanelWidth();
+            }
+        });
+    }
+
+    private void CommitPanelWidth()
+    {
+        if (PreviewPanelWidth is int width && DataContext is SettingsViewModel viewModel)
+        {
+            viewModel.PanelWidth = width;
+            PreviewPanelWidth = null;
+        }
+    }
+
+    private void ResetPanelWidthButton_Click(object sender, RoutedEventArgs e) =>
+        PanelWidthSlider.Value = RouteConfiguration.DefaultPanelWidth;
 
     private void DecreaseDelayButton_Click(object sender, RoutedEventArgs e) => StepDelay(-DelayStep);
 
@@ -367,4 +519,14 @@ public sealed partial class SettingsView : UserControl
         DiagnosticsExportInfoBar.Severity = severity;
         DiagnosticsExportInfoBar.IsOpen = true;
     }
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int X;
+        public int Y;
+    }
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetPhysicalCursorPos(out NativePoint point);
 }

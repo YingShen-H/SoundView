@@ -21,6 +21,7 @@ internal static class LiveRouteState
     private static bool _isAutoCollapseEnabled;
     private static bool _isWindowBackdropEnabled = true;
     private static int _panelBlurRadius = 28;
+    private static int _panelWidth;
     private static BackdropMaterialMode _backdropMaterialMode = BackdropMaterialMode.Acrylic;
     private static VolumeTrackStyle _volumeTrackStyle;
     private static bool _isLoaded;
@@ -76,6 +77,18 @@ internal static class LiveRouteState
             {
                 EnsureLoadedCore();
                 return _isWindowBackdropEnabled;
+            }
+        }
+    }
+
+    public static int PanelWidth
+    {
+        get
+        {
+            lock (SyncRoot)
+            {
+                EnsureLoadedCore();
+                return _panelWidth;
             }
         }
     }
@@ -193,7 +206,8 @@ internal static class LiveRouteState
                 _isWindowBackdropEnabled,
                 _panelBlurRadius,
                 _backdropMaterialMode,
-                _volumeTrackStyle);
+                _volumeTrackStyle,
+                _panelWidth);
         }
     }
 
@@ -298,6 +312,23 @@ internal static class LiveRouteState
         }
 
         WindowBackdropChanged?.Invoke(null, EventArgs.Empty);
+    }
+
+    public static bool SetPanelWidth(int width)
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            var normalized = Math.Clamp(width, RouteConfiguration.MinimumPanelWidth, RouteConfiguration.MaximumPanelWidth);
+            if (_panelWidth == normalized)
+            {
+                return false;
+            }
+
+            _panelWidth = normalized;
+            TrySaveCore();
+            return true;
+        }
     }
 
     public static void SetPanelBlurRadius(int radius)
@@ -508,6 +539,7 @@ internal static class LiveRouteState
         _isMediaPlayerFeatureEnabled = configuration.IsMediaPlayerFeatureEnabled;
         _isAutoCollapseEnabled = configuration.IsAutoCollapseEnabled;
         _isWindowBackdropEnabled = configuration.IsWindowBackdropEnabled;
+        _panelWidth = Math.Clamp(configuration.PanelWidth, RouteConfiguration.MinimumPanelWidth, RouteConfiguration.MaximumPanelWidth);
         _panelBlurRadius = Math.Clamp(
             configuration.PanelBlurRadius,
             MinimumPanelBlurRadius,
@@ -554,7 +586,8 @@ internal static class LiveRouteState
             _isWindowBackdropEnabled,
             _panelBlurRadius,
             _backdropMaterialMode,
-            _volumeTrackStyle);
+            _volumeTrackStyle,
+            _panelWidth);
 
         try
         {

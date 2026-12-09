@@ -49,6 +49,8 @@ public sealed class AudioLevelSlider : Slider
 
     public bool UseVolumeTrackStyle { get; set; }
 
+    internal double HorizontalThumbWidth => _thumb?.ActualWidth ?? 0;
+
     public AudioLevelSlider()
     {
         Loaded += OnLoaded;
