@@ -20,6 +20,7 @@
                     <SolidColorBrush x:Key="RouteControlBrush" Color="#0AFFFFFF" />
                     <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#17FFFFFF" />
                     <SolidColorBrush x:Key="RouteTrackBrush" Color="#1FFFFFFF" />
+                    <SolidColorBrush x:Key="RouteThumbBrush" Color="#FFF8FAFC" />
                     <SolidColorBrush x:Key="RoutePillWellBrush" Color="#6B000000" />
                     <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#14FFFFFF" />
                     <SolidColorBrush x:Key="RoutePillTextBrush" Color="#73FFFFFF" />
@@ -49,6 +50,7 @@
                     <SolidColorBrush x:Key="RouteControlBrush" Color="#B3FFFFFF" />
                     <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#E6FFFFFF" />
                     <SolidColorBrush x:Key="RouteTrackBrush" Color="#FFE2E8F0" />
+                    <SolidColorBrush x:Key="RouteThumbBrush" Color="#FFF8FAFC" />
                     <SolidColorBrush x:Key="RoutePillWellBrush" Color="#FFDBE3ED" />
                     <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#D9FFFFFF" />
                     <SolidColorBrush x:Key="RoutePillTextBrush" Color="#FF64748B" />
@@ -78,6 +80,7 @@
                     <SolidColorBrush x:Key="RouteControlBrush" Color="#0AFFFFFF" />
                     <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#17FFFFFF" />
                     <SolidColorBrush x:Key="RouteTrackBrush" Color="#1FFFFFFF" />
+                    <SolidColorBrush x:Key="RouteThumbBrush" Color="#FFF8FAFC" />
                     <SolidColorBrush x:Key="RoutePillWellBrush" Color="#6B000000" />
                     <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#14FFFFFF" />
                     <SolidColorBrush x:Key="RoutePillTextBrush" Color="#73FFFFFF" />
@@ -167,11 +170,13 @@
 
             <Style x:Key="RouteSliderThumbStyle" TargetType="Thumb">
                 <Setter Property="Width" Value="22" />
-                <Setter Property="Height" Value="14" />
+                <Setter Property="Height" Value="12" />
+                <Setter Property="Background" Value="{ThemeResource RouteThumbBrush}" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Thumb">
-                            <Grid x:Name="ThumbPill">
+                            <Border x:Name="ThumbPill" Background="{TemplateBinding Background}"
+                                    BorderBrush="#66FFFFFF" BorderThickness="0.5" CornerRadius="6">
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
                                         <VisualState x:Name="Normal" />
@@ -188,19 +193,12 @@
                                         </VisualState>
                                     </VisualStateGroup>
                                 </VisualStateManager.VisualStateGroups>
-                                <Border Background="#240F334F" CornerRadius="7" IsHitTestVisible="False">
-                                    <Border.RenderTransform>
-                                        <TranslateTransform Y="1" />
-                                    </Border.RenderTransform>
-                                </Border>
-                                <Border Background="#FFF9FCFF" BorderBrush="#FFB8CCDD"
-                                        BorderThickness="1" CornerRadius="7" />
-                                <Path Data="M 2.8,5.2 L 5.2,2.8 M 2.8,9.2 L 9.8,2.2 M 5,11 L 13.8,2.2 M 8.2,11.8 L 17,3 M 12.2,11.8 L 19.2,4.8 M 16.8,11.2 L 19.2,8.8"
+                                <Path Data="M 2.8,4.4 L 4.9,2.3 M 3,8.2 L 9.5,1.7 M 5.8,9.4 L 13.5,1.7 M 9.5,9.7 L 17.2,2 M 13.5,9.7 L 19.8,3.4 M 17.8,9.4 L 19.9,7.3"
                                       Stroke="#FFACC7DC" StrokeThickness="0.9"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                       HorizontalAlignment="Left" VerticalAlignment="Top"
                                       IsHitTestVisible="False" />
-                            </Grid>
+                            </Border>
                         </ControlTemplate>
                     </Setter.Value>
                 </Setter>
