@@ -20,7 +20,6 @@
                     <SolidColorBrush x:Key="RouteControlBrush" Color="#0AFFFFFF" />
                     <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#17FFFFFF" />
                     <SolidColorBrush x:Key="RouteTrackBrush" Color="#1FFFFFFF" />
-                    <SolidColorBrush x:Key="RouteThumbBrush" Color="#FFF8FAFC" />
                     <SolidColorBrush x:Key="RoutePillWellBrush" Color="#6B000000" />
                     <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#14FFFFFF" />
                     <SolidColorBrush x:Key="RoutePillTextBrush" Color="#73FFFFFF" />
@@ -50,7 +49,6 @@
                     <SolidColorBrush x:Key="RouteControlBrush" Color="#B3FFFFFF" />
                     <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#E6FFFFFF" />
                     <SolidColorBrush x:Key="RouteTrackBrush" Color="#FFE2E8F0" />
-                    <SolidColorBrush x:Key="RouteThumbBrush" Color="#FFF8FAFC" />
                     <SolidColorBrush x:Key="RoutePillWellBrush" Color="#FFDBE3ED" />
                     <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#D9FFFFFF" />
                     <SolidColorBrush x:Key="RoutePillTextBrush" Color="#FF64748B" />
@@ -80,7 +78,6 @@
                     <SolidColorBrush x:Key="RouteControlBrush" Color="#0AFFFFFF" />
                     <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#17FFFFFF" />
                     <SolidColorBrush x:Key="RouteTrackBrush" Color="#1FFFFFFF" />
-                    <SolidColorBrush x:Key="RouteThumbBrush" Color="#FFF8FAFC" />
                     <SolidColorBrush x:Key="RoutePillWellBrush" Color="#6B000000" />
                     <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#14FFFFFF" />
                     <SolidColorBrush x:Key="RoutePillTextBrush" Color="#73FFFFFF" />
@@ -168,12 +165,52 @@
                 </ControlTemplate></Setter.Value></Setter>
             </Style>
 
+            <Style x:Key="RouteSliderThumbStyle" TargetType="Thumb">
+                <Setter Property="Width" Value="22" />
+                <Setter Property="Height" Value="14" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Thumb">
+                            <Grid x:Name="ThumbPill">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver" />
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="ThumbPill.Opacity" Value="0.82" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="ThumbPill.Opacity" Value="0.45" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border Background="#240F334F" CornerRadius="7" IsHitTestVisible="False">
+                                    <Border.RenderTransform>
+                                        <TranslateTransform Y="1" />
+                                    </Border.RenderTransform>
+                                </Border>
+                                <Border Background="#FFF9FCFF" BorderBrush="#FFB8CCDD"
+                                        BorderThickness="1" CornerRadius="7" />
+                                <Path Data="M 2.8,5.2 L 5.2,2.8 M 2.8,9.2 L 9.8,2.2 M 5,11 L 13.8,2.2 M 8.2,11.8 L 17,3 M 12.2,11.8 L 19.2,4.8 M 16.8,11.2 L 19.2,8.8"
+                                      Stroke="#FFACC7DC" StrokeThickness="0.9"
+                                      StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      HorizontalAlignment="Left" VerticalAlignment="Top"
+                                      IsHitTestVisible="False" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
             <Style x:Key="GlowSliderStyle" TargetType="controls:AudioLevelSlider">
                 <Setter Property="Height" Value="26" /><Setter Property="MinHeight" Value="26" /><Setter Property="Padding" Value="0" />
                 <Setter Property="Background" Value="{ThemeResource RouteTrackBrush}" /><Setter Property="Foreground" Value="{StaticResource RouteTrackGradient}" /><Setter Property="ManipulationMode" Value="None" />
                 <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="controls:AudioLevelSlider">
                     <Grid Margin="{TemplateBinding Padding}" Control.IsTemplateFocusTarget="True">
-                        <Grid.Resources><Style x:Key="RouteSliderThumbStyle" TargetType="Thumb"><Setter Property="Background" Value="{ThemeResource RouteThumbBrush}" /><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Thumb"><Border x:Name="ThumbPill" Width="22" Height="12" Background="{TemplateBinding Background}" BorderBrush="#66FFFFFF" BorderThickness="0.5" CornerRadius="6"><VisualStateManager.VisualStateGroups><VisualStateGroup x:Name="CommonStates"><VisualState x:Name="Normal" /><VisualState x:Name="PointerOver" /><VisualState x:Name="Pressed"><VisualState.Setters><Setter Target="ThumbPill.Opacity" Value="0.82" /></VisualState.Setters></VisualState><VisualState x:Name="Disabled"><VisualState.Setters><Setter Target="ThumbPill.Opacity" Value="0.45" /></VisualState.Setters></VisualState></VisualStateGroup></VisualStateManager.VisualStateGroups></Border></ControlTemplate></Setter.Value></Setter></Style></Grid.Resources>
                         <VisualStateManager.VisualStateGroups><VisualStateGroup x:Name="CommonStates"><VisualState x:Name="Normal" /><VisualState x:Name="PointerOver"><VisualState.Setters><Setter Target="HorizontalTrackRect.Height" Value="5.5" /><Setter Target="HorizontalDecreaseRect.Height" Value="5.5" /></VisualState.Setters></VisualState><VisualState x:Name="Pressed"><VisualState.Setters><Setter Target="HorizontalThumb.Opacity" Value="0.9" /></VisualState.Setters></VisualState><VisualState x:Name="Disabled"><VisualState.Setters><Setter Target="HorizontalTemplate.Opacity" Value="0.45" /></VisualState.Setters></VisualState></VisualStateGroup></VisualStateManager.VisualStateGroups>
                         <Grid x:Name="HorizontalTemplate" MinHeight="26">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
@@ -183,7 +220,7 @@
                                 <Border x:Name="AudioActivityHalo" Canvas.Left="0" Canvas.Top="8" Width="{TemplateBinding ActivityWidth}" Height="10" Background="{StaticResource RouteActivityGradient}" CornerRadius="5" Opacity="0" />
                                 <Border x:Name="AudioActivityTrack" Canvas.Left="0" Canvas.Top="10.5" Width="{TemplateBinding ActivityWidth}" Height="5" Background="{StaticResource RouteActivityGradient}" CornerRadius="2.5" Opacity="{TemplateBinding ActivityOpacity}" />
                             </Canvas>
-                            <Thumb x:Name="HorizontalThumb" Grid.Column="1" Width="22" Height="12" DataContext="{TemplateBinding Value}" Style="{StaticResource RouteSliderThumbStyle}" AutomationProperties.AccessibilityView="Raw" />
+                            <Thumb x:Name="HorizontalThumb" Grid.Column="1" DataContext="{TemplateBinding Value}" Style="{StaticResource RouteSliderThumbStyle}" AutomationProperties.AccessibilityView="Raw" />
                         </Grid>
                         <Grid x:Name="VerticalTemplate" Visibility="Collapsed" />
                     </Grid>
