@@ -94,7 +94,13 @@ public sealed partial class SettingsView : UserControl
             DispatcherQueue.TryEnqueue(() =>
             {
                 combo.IsDropDownOpen = false;
-                DispatcherQueue.TryEnqueue(() => NeumorphicComboBoxFlyout.Show(combo));
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (combo.Visibility == Visibility.Visible)
+                    {
+                        NeumorphicComboBoxFlyout.Show(combo);
+                    }
+                });
             });
         }
     }
@@ -234,7 +240,14 @@ public sealed partial class SettingsView : UserControl
             BackdropToggle,
             isEnabled ? "Checked" : "Unchecked",
             useTransitions: false);
-        BlurSliderCard.Visibility = isEnabled ? Visibility.Visible : Visibility.Collapsed;
+        if (!isEnabled)
+        {
+            NeumorphicComboBoxFlyout.Close(BackdropMaterialCombo);
+        }
+
+        var visibility = isEnabled ? Visibility.Visible : Visibility.Collapsed;
+        BackdropMaterialCombo.Visibility = visibility;
+        BlurSliderCard.Visibility = visibility;
         UpdateBackdropPolicyNotice(isEnabled);
         ContentSizeChanged?.Invoke(this, EventArgs.Empty);
     }

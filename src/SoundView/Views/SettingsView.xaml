@@ -221,9 +221,27 @@
 
                     <Border Style="{StaticResource CardStyle}"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"><StackPanel Spacing="1.5"><TextBlock Text="弹窗失去焦点立即收起" Style="{StaticResource TitleStyle}" /><TextBlock Text="光标离开面板且点击外部时自动隐藏至托盘" Style="{StaticResource DescriptionStyle}" /></StackPanel><ToggleButton x:Name="AutoCollapseToggle" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding IsAutoCollapseEnabled, Mode=TwoWay}" Checked="SettingsToggle_StateChanged" Unchecked="SettingsToggle_StateChanged" Style="{StaticResource MiniToggleStyle}" /></Grid></Border>
 
-                    <Border Style="{StaticResource CardStyle}"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"><StackPanel Spacing="1.5"><TextBlock Text="面板背景材质" Style="{StaticResource TitleStyle}" /><TextBlock Text="切换亚克力模糊与磨砂玻璃效果" Style="{StaticResource DescriptionStyle}" /></StackPanel><ComboBox x:Name="BackdropMaterialCombo" Grid.Column="1" Width="118" HorizontalAlignment="Right" DisplayMemberPath="DisplayName" ItemsSource="{Binding BackdropMaterialOptions}" SelectedItem="{Binding SelectedBackdropMaterialOption, Mode=TwoWay}" Style="{StaticResource MonitorComboStyle}" DropDownOpened="BackdropMaterialComboBox_DropDownOpened" /></Grid></Border>
-
-                    <Border Style="{StaticResource CardStyle}"><Grid ColumnDefinitions="*,Auto" ColumnSpacing="12"><StackPanel Spacing="1.5"><TextBlock Text="面板背景模糊" Style="{StaticResource TitleStyle}" /><TextBlock Text="调整当前材质的浓度与透光度" Style="{StaticResource DescriptionStyle}" /><TextBlock x:Name="BackdropPolicyNotice" Style="{StaticResource DescriptionStyle}" TextWrapping="Wrap" Visibility="Collapsed" /></StackPanel><ToggleButton x:Name="BackdropToggle" Grid.Column="1" VerticalAlignment="Center" IsChecked="{Binding IsWindowBackdropEnabled, Mode=TwoWay}" Checked="SettingsToggle_StateChanged" Unchecked="SettingsToggle_StateChanged" Style="{StaticResource MiniToggleStyle}" /></Grid></Border>
+                    <Border Style="{StaticResource CardStyle}">
+                        <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="12">
+                            <TextBlock Text="面板背景模糊" Style="{StaticResource TitleStyle}" VerticalAlignment="Center" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <ComboBox x:Name="BackdropMaterialCombo" Width="118" Margin="0,0,8,0"
+                                          VerticalAlignment="Center" Visibility="Collapsed"
+                                          AutomationProperties.Name="面板背景材质"
+                                          DisplayMemberPath="DisplayName" ItemsSource="{Binding BackdropMaterialOptions}"
+                                          SelectedItem="{Binding SelectedBackdropMaterialOption, Mode=TwoWay}"
+                                          Style="{StaticResource MonitorComboStyle}"
+                                          DropDownOpened="BackdropMaterialComboBox_DropDownOpened" />
+                                <ToggleButton x:Name="BackdropToggle" VerticalAlignment="Center"
+                                              AutomationProperties.Name="面板背景模糊"
+                                              IsChecked="{Binding IsWindowBackdropEnabled, Mode=TwoWay}"
+                                              Checked="SettingsToggle_StateChanged" Unchecked="SettingsToggle_StateChanged"
+                                              Style="{StaticResource MiniToggleStyle}" />
+                            </StackPanel>
+                            <TextBlock x:Name="BackdropPolicyNotice" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,4,0,0"
+                                       Style="{StaticResource DescriptionStyle}" TextWrapping="Wrap" Visibility="Collapsed" />
+                        </Grid>
+                    </Border>
 
                     <Border x:Name="BlurSliderCard" Style="{StaticResource CardStyle}">
                         <StackPanel Spacing="1.5">
