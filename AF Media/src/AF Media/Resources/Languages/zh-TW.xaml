@@ -19,8 +19,10 @@
   <sys:String x:Key="Main.Menu.SessionPlayingFormat">{0}（播放中）</sys:String>
   <sys:String x:Key="Main.Menu.OpenSettings">開啟詳細設定...</sys:String>
   <sys:String x:Key="Main.Menu.Reconnect">重新連線媒體工作階段</sys:String>
-  <sys:String x:Key="Main.Menu.TaskbarMode">切換到工作列模式</sys:String>
-  <sys:String x:Key="Main.Menu.FloatingMode">切換到懸浮模式</sys:String>
+  <sys:String x:Key="Main.Menu.SwitchToTaskbarMode">切換到工作列模式</sys:String>
+  <sys:String x:Key="Main.Menu.SwitchToFloatingMode">切換到懸浮模式</sys:String>
+  <sys:String x:Key="Main.Menu.DisplayScreen">小工具顯示螢幕</sys:String>
+  <sys:String x:Key="Main.Menu.NoScreens">未偵測到螢幕</sys:String>
   <sys:String x:Key="Main.Menu.Exit">結束</sys:String>
 
   <!-- 播放控制 -->

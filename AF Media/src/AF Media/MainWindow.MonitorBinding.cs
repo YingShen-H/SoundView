@@ -69,6 +69,10 @@ public partial class MainWindow
         }
 
         RefreshMonitorTarget();
+        if (_isMenuOpen)
+        {
+            UpdateScreenSelectionMenu();
+        }
         if (!_environmentRecoveryTimer.IsEnabled)
         {
             PositionOverTaskbar(force: true);

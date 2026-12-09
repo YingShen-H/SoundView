@@ -35,14 +35,11 @@
       <MenuItem x:Name="MediaSourcesMenuItem"
                 Header="{DynamicResource Main.Menu.Sources}" />
       <Separator />
-      <MenuItem x:Name="TaskbarModeMenuItem"
-                Header="{DynamicResource Main.Menu.TaskbarMode}"
-                IsCheckable="True"
-                Click="TaskbarMode_OnClick" />
-      <MenuItem x:Name="FloatingModeMenuItem"
-                Header="{DynamicResource Main.Menu.FloatingMode}"
-                IsCheckable="True"
-                Click="FloatingMode_OnClick" />
+      <MenuItem x:Name="ToggleHostModeMenuItem"
+                Header="{DynamicResource Main.Menu.SwitchToFloatingMode}"
+                Click="ToggleHostMode_OnClick" />
+      <MenuItem x:Name="ScreenSelectionMenuItem"
+                Header="{DynamicResource Main.Menu.DisplayScreen}" />
       <Separator />
       <MenuItem Header="{DynamicResource Main.Menu.OpenSettings}"
                 Click="OpenSettings_OnClick" />

@@ -17,6 +17,7 @@ using AFMedia.Interop;
 using AFMedia.Models;
 using AFMedia.Services;
 using AFMedia.ViewModels;
+using SoundView.Core.Models;
 // System.Windows.Localization（枚举）与本地化帮助类同名，用别名消歧。
 using Loc = AFMedia.Services.Localization;
 
@@ -1002,10 +1003,12 @@ public partial class MainWindow : Window
         _isMenuOpen = true;
         UpdateMouseHookState();
         SetExpanded(expanded: true, animate: true);
-        TaskbarModeMenuItem.IsChecked = _windowSettings.HostMode == WindowHostMode.Taskbar;
-        FloatingModeMenuItem.IsChecked = _windowSettings.HostMode == WindowHostMode.Floating;
-        TaskbarModeMenuItem.IsEnabled = _windowSettings.HostMode != WindowHostMode.Taskbar;
-        FloatingModeMenuItem.IsEnabled = _windowSettings.HostMode != WindowHostMode.Floating;
+        UpdateHostModeMenuItem();
+        UpdateScreenSelectionMenu();
+        if (!_monitorCatalog.IsReady)
+        {
+            _ = _monitorCatalog.RefreshAsync();
+        }
     }
 
     private void PlayerMenu_OnOpening(object sender, ContextMenuEventArgs e)
@@ -1359,24 +1362,18 @@ public partial class MainWindow : Window
         return false;
     }
 
-    private void TaskbarMode_OnClick(object sender, RoutedEventArgs e)
+    private void ToggleHostMode_OnClick(object sender, RoutedEventArgs e)
     {
-        if (_windowSettings.HostMode == WindowHostMode.Taskbar)
-        {
-            return;
-        }
-
-        SwitchHostMode(WindowHostMode.Taskbar);
+        SwitchHostMode(WindowHostModeService.GetAlternateMode(_windowSettings.HostMode));
     }
 
-    private void FloatingMode_OnClick(object sender, RoutedEventArgs e)
+    private void UpdateHostModeMenuItem()
     {
-        if (_windowSettings.HostMode == WindowHostMode.Floating)
-        {
-            return;
-        }
-
-        SwitchHostMode(WindowHostMode.Floating);
+        var nextMode = WindowHostModeService.GetAlternateMode(_windowSettings.HostMode);
+        var resourceKey = nextMode == WindowHostMode.Taskbar
+            ? "Main.Menu.SwitchToTaskbarMode"
+            : "Main.Menu.SwitchToFloatingMode";
+        ToggleHostModeMenuItem.Header = Loc.Get(resourceKey);
     }
 
     private void SwitchHostMode(WindowHostMode hostMode)
@@ -1391,8 +1388,6 @@ public partial class MainWindow : Window
                 "quick-host-mode-switch",
                 exception,
                 hostMode.ToString());
-            TaskbarModeMenuItem.IsChecked = _windowSettings.HostMode == WindowHostMode.Taskbar;
-            FloatingModeMenuItem.IsChecked = _windowSettings.HostMode == WindowHostMode.Floating;
             MessageBox.Show(
                 exception.Message,
                 Loc.Get("Msg.SaveWindowFailed"),
@@ -1400,6 +1395,154 @@ public partial class MainWindow : Window
                 MessageBoxImage.Warning);
         }
     }
+
+    private void ScreenSelectionMenuItem_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Tag: MonitorMenuChoice choice })
+        {
+            return;
+        }
+
+        var current = _settingsCoordinator.Current.Window;
+        if (choice.Monitor is null)
+        {
+            var automatic = current with { PreferredScreenIndex = 0, PreferredMonitor = null };
+            if (automatic != current)
+            {
+                _settingsCoordinator.UpdateWindow(automatic);
+            }
+            return;
+        }
+
+        var monitors = _monitorCatalog.Current;
+        var next = MonitorSelectionService.SelectMonitor(
+            current,
+            choice.Monitor,
+            TaskbarLocator.GetDisplayNumber(choice.Monitor.Id),
+            monitors);
+        if (next is null)
+        {
+            DiagnosticsLogService.Write(
+                "quick-screen-selection-rejected",
+                details: $"Device={choice.Monitor.Id};CatalogGeneration={_monitorCatalog.Generation}");
+            UpdateScreenSelectionMenu();
+            return;
+        }
+
+        if (current.PreferredMonitor is null && current.PreferredScreenIndex > 0 &&
+            MonitorSelectionService.GetPlacementKey(next.Value.PreferredMonitor?.Identity) is { } key)
+        {
+            var migrated = MigrateLegacyMonitorPlacement(current, choice.Monitor, key);
+            if (migrated != _settingsCoordinator.Current.Placement)
+            {
+                _settingsCoordinator.UpdatePlacement(migrated);
+            }
+        }
+
+        if (next.Value != current)
+        {
+            _settingsCoordinator.UpdateWindow(next.Value);
+        }
+    }
+
+    private void UpdateScreenSelectionMenu()
+    {
+        ScreenSelectionMenuItem.Items.Clear();
+        if (!_monitorCatalog.IsReady)
+        {
+            ScreenSelectionMenuItem.Items.Add(new MenuItem
+            {
+                Header = Loc.Get("Settings.Layout.ScreenChecking"),
+                IsEnabled = false
+            });
+            return;
+        }
+
+        var monitors = _monitorCatalog.Current;
+        var currentMonitor = MonitorSelectionService.Resolve(_windowSettings, monitors);
+        var automatic = new MenuItem
+        {
+            Header = Loc.Get("Settings.Layout.ScreenAuto"),
+            IsCheckable = true,
+            IsChecked = _windowSettings.PreferredMonitor is null && _windowSettings.PreferredScreenIndex == 0,
+            Tag = new MonitorMenuChoice(null),
+            StaysOpenOnClick = false
+        };
+        automatic.Click += ScreenSelectionMenuItem_OnClick;
+        ScreenSelectionMenuItem.Items.Add(automatic);
+
+        if (monitors.Count == 0)
+        {
+            ScreenSelectionMenuItem.Items.Add(new Separator());
+            ScreenSelectionMenuItem.Items.Add(new MenuItem
+            {
+                Header = Loc.Get("Main.Menu.NoScreens"),
+                IsEnabled = false
+            });
+            return;
+        }
+
+        ScreenSelectionMenuItem.Items.Add(new Separator());
+        foreach (var monitor in monitors.OrderBy(item => TaskbarLocator.GetDisplayNumber(item.Id)))
+        {
+            var selection = MonitorSelectionService.CreateSelection(monitor);
+            var screen = selection is null
+                ? null
+                : MonitorSelectionService.Resolve(_windowSettings with { PreferredMonitor = selection }, monitors);
+            var isSelectable = selection is not null && screen is not null &&
+                StringComparer.OrdinalIgnoreCase.Equals(screen.Id, monitor.Id);
+            var item = new MenuItem
+            {
+                Header = FormatMonitorLabel(monitor) + (isSelectable ? string.Empty : Loc.Get("Settings.Layout.ScreenCannotBind")),
+                IsCheckable = isSelectable,
+                IsChecked = isSelectable && currentMonitor is not null &&
+                    StringComparer.OrdinalIgnoreCase.Equals(currentMonitor.Id, monitor.Id),
+                IsEnabled = isSelectable,
+                Tag = isSelectable ? new MonitorMenuChoice(monitor) : null,
+                ToolTip = FormatMonitorLabel(monitor)
+            };
+            if (isSelectable)
+            {
+                item.Click += ScreenSelectionMenuItem_OnClick;
+            }
+            ToolTipService.SetShowOnDisabled(item, true);
+            ScreenSelectionMenuItem.Items.Add(item);
+        }
+    }
+
+    private static string FormatMonitorLabel(MonitorInfo monitor)
+    {
+        var displayNumber = TaskbarLocator.GetDisplayNumber(monitor.Id);
+        var screen = displayNumber > 0
+            ? Loc.Get("Settings.Layout.ScreenItem", displayNumber)
+            : monitor.Id;
+        var resolution = $"{monitor.Right - monitor.Left} × {monitor.Bottom - monitor.Top}";
+        return monitor.DisplayName == monitor.Id || string.IsNullOrWhiteSpace(monitor.DisplayName)
+            ? Loc.Get("Settings.Layout.ScreenItemFormat", screen, resolution)
+            : Loc.Get("Settings.Layout.ScreenNamedItemFormat", screen, monitor.DisplayName, resolution);
+    }
+
+    private PlacementSettings MigrateLegacyMonitorPlacement(WindowSettings settings, MonitorInfo monitor, string key)
+    {
+        var placements = _settingsCoordinator.Current.Placement.MigrateScreenPlacement(settings.PreferredScreenIndex, key);
+        var placement = placements.GetMonitorPlacement(key);
+        if (placement.FloatingOffsetXDip.HasValue || placement.FloatingOffsetYDip.HasValue ||
+            settings.FloatingLeft is not { } left || settings.FloatingTop is not { } top ||
+            TaskbarLocator.GetMonitorWorkArea(monitor.Id) is not { } target ||
+            left < target.Bounds.Left || left >= target.Bounds.Right ||
+            top < target.Bounds.Top || top >= target.Bounds.Bottom)
+        {
+            return placements;
+        }
+
+        return placements.WithMonitorPlacement(key, placement with
+        {
+            FloatingOffsetXDip = (int)Math.Round((left - target.Bounds.Left) / target.Scale),
+            FloatingOffsetYDip = (int)Math.Round((top - target.Bounds.Top) / target.Scale)
+        });
+    }
+
+    private sealed record MonitorMenuChoice(MonitorInfo? Monitor);
 
     private void ShowSelectedMediaSource()
     {

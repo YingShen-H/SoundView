@@ -37,6 +37,31 @@ public static class MonitorSelectionService
             : null;
     }
 
+    public static WindowSettings? SelectMonitor(
+        WindowSettings settings,
+        MonitorInfo monitor,
+        int displayNumber,
+        IReadOnlyList<MonitorInfo> monitors)
+    {
+        ArgumentNullException.ThrowIfNull(monitors);
+        if (displayNumber < 0 ||
+            monitors.Count(candidate => StringComparer.OrdinalIgnoreCase.Equals(candidate.Id, monitor.Id)) != 1 ||
+            CreateSelection(monitor) is not { } selection)
+        {
+            return null;
+        }
+
+        var nextSettings = settings with
+        {
+            PreferredScreenIndex = displayNumber,
+            PreferredMonitor = NormalizeSelection(selection, monitors)
+        };
+        return Resolve(nextSettings, monitors) is { } resolved &&
+            StringComparer.OrdinalIgnoreCase.Equals(resolved.Id, monitor.Id)
+            ? nextSettings
+            : null;
+    }
+
     public static string? GetPlacementKey(MonitorHardwareIdentity? identity)
     {
         identity = NormalizeIdentity(identity);

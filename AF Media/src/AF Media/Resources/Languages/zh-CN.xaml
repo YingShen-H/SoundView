@@ -19,8 +19,10 @@
   <sys:String x:Key="Main.Menu.SessionPlayingFormat">{0}（播放中）</sys:String>
   <sys:String x:Key="Main.Menu.OpenSettings">打开详细设置...</sys:String>
   <sys:String x:Key="Main.Menu.Reconnect">重新连接媒体会话</sys:String>
-  <sys:String x:Key="Main.Menu.TaskbarMode">切换到任务栏模式</sys:String>
-  <sys:String x:Key="Main.Menu.FloatingMode">切换到悬浮模式</sys:String>
+  <sys:String x:Key="Main.Menu.SwitchToTaskbarMode">切换到任务栏模式</sys:String>
+  <sys:String x:Key="Main.Menu.SwitchToFloatingMode">切换到悬浮模式</sys:String>
+  <sys:String x:Key="Main.Menu.DisplayScreen">小组件显示屏幕</sys:String>
+  <sys:String x:Key="Main.Menu.NoScreens">未检测到屏幕</sys:String>
   <sys:String x:Key="Main.Menu.Exit">退出</sys:String>
 
   <!-- 播放控制 -->

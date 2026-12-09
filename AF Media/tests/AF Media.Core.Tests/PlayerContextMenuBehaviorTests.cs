@@ -1,0 +1,81 @@
+using AFMedia.Models;
+using AFMedia.Services;
+using SoundView.Core.Models;
+
+namespace AFMedia.Core.Tests;
+
+[TestClass]
+public sealed class PlayerContextMenuBehaviorTests
+{
+    [TestMethod]
+    public void HostModeCommandAlternatesBetweenTaskbarAndFloating()
+    {
+        Assert.AreEqual(
+            WindowHostMode.Floating,
+            WindowHostModeService.GetAlternateMode(WindowHostMode.Taskbar));
+        Assert.AreEqual(
+            WindowHostMode.Taskbar,
+            WindowHostModeService.GetAlternateMode(WindowHostMode.Floating));
+        Assert.AreEqual(
+            WindowHostMode.Taskbar,
+            WindowHostModeService.GetAlternateMode(
+                WindowHostModeService.GetAlternateMode(WindowHostMode.Taskbar)));
+    }
+
+    [TestMethod]
+    public void SelectingScreenStoresStableIdentityThatSurvivesDisplayReordering()
+    {
+        var first = new MonitorInfo(
+            @"\\.\DISPLAY1", "Desk display", 0, 0, 1920, 1080, true,
+            new("serial:desk", "path:desk"));
+        var second = new MonitorInfo(
+            @"\\.\DISPLAY3", "Studio display", 1920, 0, 3840, 2160, false,
+            new("serial:studio", "path:studio"));
+
+        var selectedSettings = MonitorSelectionService.SelectMonitor(
+            WindowSettings.Default,
+            second,
+            displayNumber: 3,
+            [first, second]);
+
+        Assert.IsNotNull(selectedSettings);
+        Assert.AreEqual(3, selectedSettings.Value.PreferredScreenIndex);
+        Assert.AreEqual("serial:studio", selectedSettings.Value.PreferredMonitor?.Identity.HardwareId);
+        Assert.AreEqual(second.Id,
+            MonitorSelectionService.Resolve(selectedSettings.Value, [second, first])?.Id);
+    }
+
+    [TestMethod]
+    public void SelectingScreenRejectsMonitorsWithoutAStableBindableIdentity()
+    {
+        var unbindable = new MonitorInfo(
+            @"\\.\DISPLAY2", "Virtual display", 0, 0, 1280, 720, false);
+
+        var selectedSettings = MonitorSelectionService.SelectMonitor(
+            WindowSettings.Default,
+            unbindable,
+            displayNumber: 2,
+            [unbindable]);
+
+        Assert.IsNull(selectedSettings);
+    }
+
+    [TestMethod]
+    public void SelectingStableMonitorDoesNotRequireWindowsDisplayOrdinal()
+    {
+        var monitor = new MonitorInfo(
+            @"\\.\DISPLAY2", "Studio display", 0, 0, 2560, 1440, false,
+            new("serial:studio", "path:studio"));
+
+        var selectedSettings = MonitorSelectionService.SelectMonitor(
+            WindowSettings.Default,
+            monitor,
+            displayNumber: 0,
+            [monitor]);
+
+        Assert.IsNotNull(selectedSettings);
+        Assert.AreEqual(0, selectedSettings.Value.PreferredScreenIndex);
+        Assert.AreEqual("serial:studio", selectedSettings.Value.PreferredMonitor?.Identity.HardwareId);
+        Assert.AreEqual(monitor.Id, MonitorSelectionService.Resolve(selectedSettings.Value, [monitor])?.Id);
+    }
+}

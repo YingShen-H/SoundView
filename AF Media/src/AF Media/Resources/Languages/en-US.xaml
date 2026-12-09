@@ -20,8 +20,10 @@
   <sys:String x:Key="Main.Menu.SessionPlayingFormat">{0} (playing)</sys:String>
   <sys:String x:Key="Main.Menu.OpenSettings">Open detailed settings...</sys:String>
   <sys:String x:Key="Main.Menu.Reconnect">Reconnect media session</sys:String>
-  <sys:String x:Key="Main.Menu.TaskbarMode">Switch to taskbar mode</sys:String>
-  <sys:String x:Key="Main.Menu.FloatingMode">Switch to floating mode</sys:String>
+  <sys:String x:Key="Main.Menu.SwitchToTaskbarMode">Switch to taskbar mode</sys:String>
+  <sys:String x:Key="Main.Menu.SwitchToFloatingMode">Switch to floating mode</sys:String>
+  <sys:String x:Key="Main.Menu.DisplayScreen">Widget display screen</sys:String>
+  <sys:String x:Key="Main.Menu.NoScreens">No screens detected</sys:String>
   <sys:String x:Key="Main.Menu.Exit">Exit</sys:String>
 
   <!-- Transport controls -->
