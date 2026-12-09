@@ -3,7 +3,7 @@
   #define ProductAppId "61EB686D-EA2B-49A6-984A-56C915B0F282"
 #endif
 #ifndef ProductVersion
-  #define ProductVersion "1.0.0"
+  #define ProductVersion "1.0.1"
 #endif
 #ifndef ProductDisplayName
   #define ProductDisplayName "SoundView"

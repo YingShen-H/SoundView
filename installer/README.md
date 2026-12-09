@@ -7,12 +7,12 @@
 在仓库根目录用 PowerShell 7，安装 .NET 8 和 .NET 10 SDK：
 
 ```powershell
-pwsh -NoProfile -File scripts/Build-Installer.ps1 -Version 1.0.0
+pwsh -NoProfile -File scripts/Build-Installer.ps1 -Version 1.0.1
 ```
 
 脚本调用 `Build-Release.ps1` 从源码构建。用 `-CompilerPath` 可指定具有官方有效签名的 Inno Setup 编译器（最低 6.4.1），默认获取固定版本 7.1.1。构建工具和产物位于 `artifacts/`，不依赖开发者原有测试目录。
 
-交付文件为 `artifacts/installer/SoundView-1.0.0-win-x64-setup.exe`。SHA256、manifest、源码差异和构建日志用于校验，应单独留存，不是安装依赖。安装后的 `app/` 是必需运行文件，不能删除。
+交付文件为 `artifacts/installer/SoundView-1.0.1-win-x64-setup.exe`。SHA256、manifest、源码差异和构建日志用于校验，应单独留存，不是安装依赖。安装后的 `app/` 是必需运行文件，不能删除。
 
 ## 安装与配置
 
@@ -26,7 +26,7 @@ pwsh -NoProfile -File scripts/Build-Installer.ps1 -Version 1.0.0
 安装标记为 `SoundView-install.ini`，schema 2 使用 `DataDirectory=data` 与独立 `InstanceId`。安装脚本入口为 `SoundView.iss`。
 
 ```powershell
-& './SoundView-1.0.0-win-x64-setup.exe' /VERYSILENT /SUPPRESSMSGBOXES /NORESTART '/DIR=D:\Applications\SoundView' /TASKS=desktopicon /NORUN
+& './SoundView-1.0.1-win-x64-setup.exe' /VERYSILENT /SUPPRESSMSGBOXES /NORESTART '/DIR=D:\Applications\SoundView' /TASKS=desktopicon /NORUN
 ```
 
 `/TASKS=` 不创建桌面入口，省略则沿用该套选择或首次默认值。`/NORUN` 禁止完成后启动，静默安装默认不启动。

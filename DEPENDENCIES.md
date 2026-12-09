@@ -4,7 +4,7 @@
 
 下表保留包声明的许可表达式或许可文件名；“未声明 SPDX”不等于无许可，也不等于本项目 MIT。包内提供的许可/NOTICE 原文收录在 `licenses/nuget/`，未提供的保留上游链接，不推断授权。
 
-**SoundView 1.0.0 不使用或捆绑 CHTCHSConv。** Lyricify Lyrics Helper v0.2.0 改为本地源码项目，保留 Apache-2.0 与上游署名，只有两处强制简繁转换改为 Windows LCMapStringEx。见 [修改说明](third_party/Lyricify.Lyrics.Helper/SOUNDVIEW-NOTICE.md) 和 [固定来源及文件哈希](third_party/Lyricify.Lyrics.Helper/UPSTREAM.json)。它作为源码项目不出现在以下 NuGet 表中。
+**SoundView 1.0.1 不使用或捆绑 CHTCHSConv。** Lyricify Lyrics Helper v0.2.0 改为本地源码项目，保留 Apache-2.0 与上游署名，只有两处强制简繁转换改为 Windows LCMapStringEx。见 [修改说明](third_party/Lyricify.Lyrics.Helper/SOUNDVIEW-NOTICE.md) 和 [固定来源及文件哈希](third_party/Lyricify.Lyrics.Helper/UPSTREAM.json)。它作为源码项目不出现在以下 NuGet 表中。
 
 LibreHardwareMonitorLib、DiskInfoToolkit、RAMSPDToolkit-NDD 等 MPL 组件仍按各自 MPL 条款使用；本项目没有修改其包内库。完整 MPL 2.0 见 [MPL-2.0.txt](licenses/MPL-2.0.txt)，对应源代码可从下列 NuGet 包的 repository 元数据和上游项目获取。
 

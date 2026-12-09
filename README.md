@@ -12,7 +12,7 @@
 
 ## 下载与安装
 
-从 [最新版本](https://github.com/chtxz2002/SoundView/releases/latest) 下载 **Windows x64** 安装包。当前版本为 **1.0.0**，文件为 `SoundView-1.0.0-win-x64-setup.exe`，单个 EXE 即可安装，无需另行下载 .NET 运行时。源码与安装包分别在仓库和 Releases 提供。
+从 [最新版本](https://github.com/chtxz2002/SoundView/releases/latest) 下载 **Windows x64** 安装包。当前版本为 **1.0.1**，文件为 `SoundView-1.0.1-win-x64-setup.exe`，单个 EXE 即可安装，无需另行下载 .NET 运行时。源码与安装包分别在仓库和 Releases 提供。
 
 需要 Windows 11 build 22000 或更新版本。每个安装位置拥有独立配置和卸载入口，同目录升级保留配置，新目录安装使用全新配置；全局一次运行一套。卸载会删除该套安装的配置和日志，请先保留需要的数据。
 
@@ -35,7 +35,7 @@ pwsh -NoProfile -File scripts/Build-Release.ps1 -OutputDirectory artifacts/publi
 生成离线安装 EXE：
 
 ```powershell
-pwsh -NoProfile -File scripts/Build-Installer.ps1 -Version 1.0.0
+pwsh -NoProfile -File scripts/Build-Installer.ps1 -Version 1.0.1
 ```
 
 安装器构建会获取固定版本的官方 Inno Setup 编译器，也可用 `-CompilerPath` 指定具有有效官方签名的编译器。输出在 `artifacts/installer`。详见 [安装与验证说明](installer/README.md)。

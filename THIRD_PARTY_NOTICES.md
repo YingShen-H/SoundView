@@ -16,4 +16,4 @@
 
 交互设计参考 [EarTrumpet](https://github.com/File-New-Project/EarTrumpet)。参考不表示 EarTrumpet 为本项目背书或提供维护支持。
 
-SoundView 1.0.0 的源码和安装包不使用或携带 CHTCHSConv/ChineseConverter.dll。简繁转换使用 Windows 自带 LCMapStringEx，原歌词库其他逻辑保留。
+SoundView 1.0.1 的源码和安装包不使用或携带 CHTCHSConv/ChineseConverter.dll。简繁转换使用 Windows 自带 LCMapStringEx，原歌词库其他逻辑保留。

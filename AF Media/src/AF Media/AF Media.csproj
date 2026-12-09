@@ -11,7 +11,7 @@
     <PackageId>AF.Media</PackageId>
     <AssemblyTitle>AF Media</AssemblyTitle>
     <RootNamespace>AFMedia</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.0.1</Version>
     <Authors>AmorFate</Authors>
     <Copyright>Copyright (c) 2026 AmorFate</Copyright>
     <RepositoryUrl>https://github.com/chtxz2002/SoundView</RepositoryUrl>

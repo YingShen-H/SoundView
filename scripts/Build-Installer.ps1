@@ -2,7 +2,7 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^\d+\.\d+\.\d+$')]
-    [string]$Version = '1.0.0',
+    [string]$Version = '1.0.1',
     [Alias('InstallerAppId')]
     [string]$AppId = '61EB686D-EA2B-49A6-984A-56C915B0F282',
     [string]$OutputBaseName,
