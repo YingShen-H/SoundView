@@ -22,12 +22,15 @@ internal static class LiveRouteState
     private static bool _isWindowBackdropEnabled = true;
     private static int _panelBlurRadius = 28;
     private static BackdropMaterialMode _backdropMaterialMode = BackdropMaterialMode.Acrylic;
+    private static VolumeTrackStyle _volumeTrackStyle;
     private static bool _isLoaded;
     private static bool _isMediaPlayerFeatureEnabled;
 
     public static event EventHandler? MediaFeatureChanged;
 
     public static event EventHandler? WindowBackdropChanged;
+
+    public static event EventHandler? VolumeTrackStyleChanged;
 
     public static int DefaultDelayMilliseconds
     {
@@ -97,6 +100,18 @@ internal static class LiveRouteState
             {
                 EnsureLoadedCore();
                 return _backdropMaterialMode;
+            }
+        }
+    }
+
+    public static VolumeTrackStyle VolumeTrackStyle
+    {
+        get
+        {
+            lock (SyncRoot)
+            {
+                EnsureLoadedCore();
+                return _volumeTrackStyle;
             }
         }
     }
@@ -177,7 +192,8 @@ internal static class LiveRouteState
                     StringComparer.Ordinal),
                 _isWindowBackdropEnabled,
                 _panelBlurRadius,
-                _backdropMaterialMode);
+                _backdropMaterialMode,
+                _volumeTrackStyle);
         }
     }
 
@@ -327,6 +343,28 @@ internal static class LiveRouteState
         WindowBackdropChanged?.Invoke(null, EventArgs.Empty);
     }
 
+    public static void SetVolumeTrackStyle(VolumeTrackStyle style)
+    {
+        if (!Enum.IsDefined(style))
+        {
+            style = VolumeTrackStyle.Classic;
+        }
+
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            if (_volumeTrackStyle == style)
+            {
+                return;
+            }
+
+            _volumeTrackStyle = style;
+            TrySaveCore();
+        }
+
+        VolumeTrackStyleChanged?.Invoke(null, EventArgs.Empty);
+    }
+
     public static void UpdateEnvironment(
         IReadOnlyList<AudioDeviceInfo> devices,
         IReadOnlyList<MonitorInfo> monitors)
@@ -438,6 +476,7 @@ internal static class LiveRouteState
             _isWindowBackdropEnabled = true;
             _panelBlurRadius = 28;
             _backdropMaterialMode = BackdropMaterialMode.Acrylic;
+            _volumeTrackStyle = VolumeTrackStyle.Classic;
             _isMediaPlayerFeatureEnabled = false;
             AppSettings.Clear();
             DeviceGroupExpansionStates.Clear();
@@ -480,6 +519,9 @@ internal static class LiveRouteState
         _backdropMaterialMode = Enum.IsDefined(configuration.BackdropMaterialMode)
             ? configuration.BackdropMaterialMode
             : BackdropMaterialMode.Acrylic;
+        _volumeTrackStyle = Enum.IsDefined(configuration.VolumeTrackStyle)
+            ? configuration.VolumeTrackStyle
+            : VolumeTrackStyle.Classic;
 
         AppSettings.Clear();
         foreach (var settings in configuration.Apps)
@@ -515,7 +557,8 @@ internal static class LiveRouteState
                 StringComparer.Ordinal),
             _isWindowBackdropEnabled,
             _panelBlurRadius,
-            _backdropMaterialMode);
+            _backdropMaterialMode,
+            _volumeTrackStyle);
 
         try
         {

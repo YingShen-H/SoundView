@@ -2,6 +2,9 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using SoundView.App.Services;
+using SoundView.App.ViewModels;
+using SoundView.Core.Configuration;
+using Microsoft.UI.Xaml.Shapes;
 
 namespace SoundView.App.Controls;
 
@@ -37,6 +40,16 @@ public sealed class AudioLevelSlider : Slider
     private Border? _activityTrack;
     private Border? _activityHalo;
     private bool _activityDiagnosticLogged;
+    private VolumeTrackMeter? _styledTrack;
+    private Canvas? _classicActivityLayer;
+    private Rectangle? _track;
+    private Rectangle? _volumeFill;
+    private Thumb? _thumb;
+    private VolumeTrackStyle _trackStyle;
+
+    private Style? _classicThumbStyle;
+
+    public Style? PlainThumbStyle { get; set; }
 
     public AudioLevelSlider()
     {
@@ -81,23 +94,35 @@ public sealed class AudioLevelSlider : Slider
         _activityTrack = null;
         _activityHalo = null;
         base.OnApplyTemplate();
+        _styledTrack = GetTemplateChild("StyledVolumeTrack") as VolumeTrackMeter;
+        _classicActivityLayer = GetTemplateChild("ClassicActivityLayer") as Canvas;
+        _track = GetTemplateChild("HorizontalTrackRect") as Rectangle;
+        _volumeFill = GetTemplateChild("HorizontalDecreaseRect") as Rectangle;
+        _thumb = GetTemplateChild("HorizontalThumb") as Thumb;
+        _classicThumbStyle = _thumb?.Style;
         CaptureActivityTemplateParts();
         _lastLevel = -1;
         _activityDiagnosticLogged = false;
-        UpdateActivityVisuals();
+        ApplyTrackStyle();
     }
 
     private void OnLoaded(object sender, RoutedEventArgs args)
     {
         _isLoaded = true;
+        if (PlainThumbStyle is not null)
+        {
+            LiveRouteState.VolumeTrackStyleChanged += OnVolumeTrackStyleChanged;
+        }
+
         _lastLevel = -1;
         _activityDiagnosticLogged = false;
         CaptureActivityTemplateParts();
-        UpdateActivityVisuals();
+        ApplyTrackStyle();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs args)
     {
+        LiveRouteState.VolumeTrackStyleChanged -= OnVolumeTrackStyleChanged;
         _isLoaded = false;
         _lastLevel = -1;
         ActivityLevel = 0;
@@ -106,6 +131,29 @@ public sealed class AudioLevelSlider : Slider
         _activityTrack = null;
         _activityHalo = null;
         ActivityWidth = 0;
+    }
+
+    private void OnVolumeTrackStyleChanged(object? sender, EventArgs args) => ApplyTrackStyle();
+
+    private void ApplyTrackStyle()
+    {
+        _trackStyle = PlainThumbStyle is not null ? LiveRouteState.VolumeTrackStyle : VolumeTrackStyle.Classic;
+        var isClassic = _trackStyle == VolumeTrackStyle.Classic;
+        if (_track is not null) _track.Opacity = isClassic ? 1 : 0;
+        if (_volumeFill is not null) _volumeFill.Opacity = isClassic ? 1 : 0;
+        if (_thumb is not null)
+        {
+            _thumb.Style = isClassic ? _classicThumbStyle : PlainThumbStyle;
+        }
+
+        if (_classicActivityLayer is not null)
+        {
+            _classicActivityLayer.Visibility = isClassic ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        _lastLevel = -1;
+        _activityDiagnosticLogged = false;
+        UpdateActivityVisuals();
     }
 
     private void OnValueChanged(object sender, RangeBaseValueChangedEventArgs args) =>
@@ -131,6 +179,24 @@ public sealed class AudioLevelSlider : Slider
         // A session's raw meter precedes its volume control. Keep activity inside
         // the selected volume range, as in EarTrumpet, including while dragging.
         var level = peak * volume;
+        if (_styledTrack is not null)
+        {
+            _styledTrack.Update(_trackStyle, volume, peak, _thumb?.Width ?? 0);
+        }
+
+        if (_trackStyle != VolumeTrackStyle.Classic)
+        {
+            if (!_activityDiagnosticLogged && level > 0.02d)
+            {
+                _activityDiagnosticLogged = true;
+                DiagnosticsLogService.Write(
+                    "audio-activity-slider",
+                    details: $"Style={_trackStyle};Width={ActualWidth:F1};Level={level:F3}");
+            }
+
+            return;
+        }
+
         if (level == _lastLevel || (level != 0 && Math.Abs(level - _lastLevel) < 0.001))
         {
             return;

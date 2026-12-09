@@ -29,6 +29,26 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         new("磨砂玻璃", BackdropMaterialMode.FrostedGlass),
     ];
 
+    public IReadOnlyList<VolumeTrackStyleOption> VolumeTrackStyleOptions { get; } =
+    [
+        new("经典流光", VolumeTrackStyle.Classic),
+        new("独立微型电平线", VolumeTrackStyle.MicroMeter),
+        new("分段 LED 电平", VolumeTrackStyle.SegmentedLed),
+    ];
+
+    public VolumeTrackStyleOption SelectedVolumeTrackStyleOption
+    {
+        get => VolumeTrackStyleOptions.First(option => option.Style == LiveRouteState.VolumeTrackStyle);
+        set
+        {
+            if (value is not null && value.Style != LiveRouteState.VolumeTrackStyle)
+            {
+                LiveRouteState.SetVolumeTrackStyle(value.Style);
+                OnPropertyChanged();
+            }
+        }
+    }
+
     public int DefaultDelayMilliseconds
     {
         get => _defaultDelayMilliseconds;
@@ -363,6 +383,8 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     }
 
 }
+
+public sealed record VolumeTrackStyleOption(string DisplayName, VolumeTrackStyle Style);
 
 public sealed record BackdropMaterialOption(
     string DisplayName,

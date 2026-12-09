@@ -204,6 +204,19 @@
                 </Setter>
             </Style>
 
+            <Style x:Key="RoutePlainThumbStyle" TargetType="Thumb" BasedOn="{StaticResource RouteSliderThumbStyle}">
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Thumb">
+                            <Grid>
+                                <Border Background="#140F172A" Margin="0,1,0,-1" CornerRadius="6" IsHitTestVisible="False" />
+                                <Border Background="White" BorderBrush="#1F0F172A" BorderThickness="1" CornerRadius="6" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+
             <Style x:Key="GlowSliderStyle" TargetType="controls:AudioLevelSlider">
                 <Setter Property="Height" Value="26" /><Setter Property="MinHeight" Value="26" /><Setter Property="Padding" Value="0" />
                 <Setter Property="Background" Value="{ThemeResource RouteTrackBrush}" /><Setter Property="Foreground" Value="{StaticResource RouteTrackGradient}" /><Setter Property="ManipulationMode" Value="None" />
@@ -214,10 +227,13 @@
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                             <Rectangle x:Name="HorizontalTrackRect" Grid.ColumnSpan="3" Height="4.5" VerticalAlignment="Center" Fill="{TemplateBinding Background}" RadiusX="3" RadiusY="3" />
                             <Rectangle x:Name="HorizontalDecreaseRect" Height="4.5" VerticalAlignment="Center" Fill="{TemplateBinding Foreground}" RadiusX="3" RadiusY="3" />
-                            <Canvas Grid.ColumnSpan="3" IsHitTestVisible="False">
+                            <Canvas x:Name="ClassicActivityLayer" Grid.ColumnSpan="3" IsHitTestVisible="False">
                                 <Border x:Name="AudioActivityHalo" Canvas.Left="0" Canvas.Top="8" Width="{TemplateBinding ActivityWidth}" Height="10" Background="{StaticResource RouteActivityGradient}" CornerRadius="5" Opacity="0" />
                                 <Border x:Name="AudioActivityTrack" Canvas.Left="0" Canvas.Top="10.5" Width="{TemplateBinding ActivityWidth}" Height="5" Background="{StaticResource RouteActivityGradient}" CornerRadius="2.5" Opacity="{TemplateBinding ActivityOpacity}" />
                             </Canvas>
+                            <controls:VolumeTrackMeter x:Name="StyledVolumeTrack" Grid.ColumnSpan="3"
+                                                       TrackBrush="{ThemeResource RouteTrackBrush}"
+                                                       Visibility="Collapsed" IsHitTestVisible="False" />
                             <Thumb x:Name="HorizontalThumb" Grid.Column="1" DataContext="{TemplateBinding Value}" Style="{StaticResource RouteSliderThumbStyle}" AutomationProperties.AccessibilityView="Raw" />
                         </Grid>
                         <Grid x:Name="VerticalTemplate" Visibility="Collapsed" />
@@ -299,7 +315,7 @@
                                 <Grid Height="30" ColumnDefinitions="26,*" ColumnSpacing="10">
                                     <Button Tag="{x:Bind}" Click="MasterMuteButton_Click" Style="{StaticResource MuteButtonStyle}" ToolTipService.ToolTip="切换设备静音"><Grid Width="22" Height="22"><TextBlock Text="&#xE767;" Style="{StaticResource RouteVolumeGlyphStyle}" Opacity="{x:Bind VolumeIconOpacity, Mode=OneWay}" /><Border Background="#1FF43F5E" CornerRadius="6" Opacity="{x:Bind MuteIconOpacity, Mode=OneWay}" /><TextBlock Text="&#xE74F;" Style="{StaticResource RouteVolumeGlyphStyle}" Foreground="#FFF43F5E" Opacity="{x:Bind MuteIconOpacity, Mode=OneWay}" /></Grid></Button>
                                     <Grid Grid.Column="1">
-                                        <controls:AudioLevelSlider Minimum="0" Maximum="100" StepFrequency="1" Style="{StaticResource GlowSliderStyle}" ToolTipService.ToolTip="设备总音量" PeakLevel="{x:Bind AudioLevel, Mode=OneWay}" Value="{x:Bind MasterVolumePercent, Mode=TwoWay}" />
+                                        <controls:AudioLevelSlider Minimum="0" Maximum="100" StepFrequency="1" Style="{StaticResource GlowSliderStyle}" PlainThumbStyle="{StaticResource RoutePlainThumbStyle}" ToolTipService.ToolTip="设备总音量" PeakLevel="{x:Bind AudioLevel, Mode=OneWay}" Value="{x:Bind MasterVolumePercent, Mode=TwoWay}" />
                                     </Grid>
                                 </Grid>
 
@@ -312,7 +328,7 @@
                                                     <Button x:Name="AppIconButton" DataContext="{x:Bind}" Tag="{x:Bind StableId}" Click="AppIconButton_Click" Style="{StaticResource AppIconButtonStyle}" ToolTipService.ToolTip="手动模式下选择输出设备"><Grid Width="24" Height="24"><Image Width="24" Height="24" Source="{x:Bind IconSource, Mode=OneWay}" Stretch="Uniform" Opacity="{x:Bind IconOpacity, Mode=OneWay}" /><Border Width="24" Height="24" Background="#FF0EA5E9" CornerRadius="7" Opacity="{x:Bind FallbackIconOpacity, Mode=OneWay}"><SymbolIcon Symbol="Audio" Width="14" Height="14" Foreground="White" /></Border></Grid></Button>
                                                     <StackPanel Grid.Column="1" Spacing="0" VerticalAlignment="Center"><TextBlock Text="{x:Bind DisplayName}" FontFamily="Segoe UI Variable Text" FontSize="11.5" FontWeight="Bold" Foreground="{ThemeResource RoutePrimaryBrush}" TextTrimming="CharacterEllipsis" /><TextBlock Text="{x:Bind StatusText, Mode=OneWay}" FontFamily="Segoe UI Variable Text" FontSize="9.5" FontWeight="Medium" Foreground="{ThemeResource RouteSecondaryBrush}" TextTrimming="CharacterEllipsis" /></StackPanel>
                                                 </Grid>
-                                                <Grid Grid.Column="1" ColumnDefinitions="*,32" ColumnSpacing="8"><Grid><controls:AudioLevelSlider Minimum="0" Maximum="100" StepFrequency="1" Style="{StaticResource GlowSliderStyle}" ToolTipService.ToolTip="应用音量" PeakLevel="{x:Bind AudioLevel, Mode=OneWay}" Value="{x:Bind VolumePercent, Mode=TwoWay}" /></Grid><TextBlock Grid.Column="1" Text="{x:Bind VolumePercentText, Mode=OneWay}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{ThemeResource RouteSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" /></Grid>
+                                                <Grid Grid.Column="1" ColumnDefinitions="*,32" ColumnSpacing="8"><Grid><controls:AudioLevelSlider Minimum="0" Maximum="100" StepFrequency="1" Style="{StaticResource GlowSliderStyle}" PlainThumbStyle="{StaticResource RoutePlainThumbStyle}" ToolTipService.ToolTip="应用音量" PeakLevel="{x:Bind AudioLevel, Mode=OneWay}" Value="{x:Bind VolumePercent, Mode=TwoWay}" /></Grid><TextBlock Grid.Column="1" Text="{x:Bind VolumePercentText, Mode=OneWay}" FontFamily="Consolas" FontSize="10.5" FontWeight="SemiBold" Foreground="{ThemeResource RouteSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" /></Grid>
                                                 <Button Grid.Column="2" Tag="{x:Bind}" Click="MuteButton_Click" Style="{StaticResource MuteButtonStyle}" ToolTipService.ToolTip="切换应用静音"><Grid Width="22" Height="22"><TextBlock Text="&#xE767;" Style="{StaticResource RouteVolumeGlyphStyle}" Opacity="{x:Bind VolumeIconOpacity, Mode=OneWay}" /><Border Background="#1FF43F5E" CornerRadius="6" Opacity="{x:Bind MuteIconOpacity, Mode=OneWay}" /><TextBlock Text="&#xE74F;" Style="{StaticResource RouteVolumeGlyphStyle}" Foreground="#FFF43F5E" Opacity="{x:Bind MuteIconOpacity, Mode=OneWay}" /></Grid></Button>
                                                 <Border Grid.Column="3" Width="110" Height="24" Padding="2" Background="{ThemeResource RoutePillWellBrush}" BorderBrush="{ThemeResource RoutePillBorderBrush}" BorderThickness="1" CornerRadius="12" VerticalAlignment="Center"><StackPanel Orientation="Horizontal"><RadioButton Content="{x:Bind ManualModeLabel}" GroupName="{x:Bind StableId}" IsChecked="{x:Bind IsManualMode, Mode=TwoWay}" Style="{StaticResource PillModeRadioButtonStyle}" /><RadioButton Content="{x:Bind SystemModeLabel}" GroupName="{x:Bind StableId}" IsChecked="{x:Bind IsSystemMode, Mode=TwoWay}" Style="{StaticResource PillModeRadioButtonStyle}" /><RadioButton Content="{x:Bind AutoModeLabel}" GroupName="{x:Bind StableId}" IsChecked="{x:Bind IsAutoMode, Mode=TwoWay}" Style="{StaticResource PillModeRadioButtonStyle}" /></StackPanel></Border>
                                             </Grid>

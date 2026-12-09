@@ -256,6 +256,18 @@
                         </StackPanel>
                     </Border>
 
+                    <Border Style="{StaticResource CardStyle}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <TextBlock Text="音量导轨样式" Style="{StaticResource TitleStyle}" VerticalAlignment="Center" />
+                            <ComboBox x:Name="VolumeTrackStyleCombo" Grid.Column="1" Width="156" VerticalAlignment="Center"
+                                      AutomationProperties.Name="音量导轨样式"
+                                      DisplayMemberPath="DisplayName" ItemsSource="{Binding VolumeTrackStyleOptions}"
+                                      SelectedItem="{Binding SelectedVolumeTrackStyleOption, Mode=TwoWay}"
+                                      Style="{StaticResource MonitorComboStyle}"
+                                      DropDownOpened="MonitorComboBox_DropDownOpened" />
+                        </Grid>
+                    </Border>
+
                     <Border Padding="12" Style="{StaticResource CardStyle}">
                         <StackPanel Spacing="10">
                             <Grid><TextBlock Text="显示器与输出设备自动绑定" Style="{StaticResource TitleStyle}" HorizontalAlignment="Center" /><Border Height="1" Width="172" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,-6" Background="{ThemeResource CardBorderBrush}" /></Grid>
