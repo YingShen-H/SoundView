@@ -32,7 +32,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     public IReadOnlyList<VolumeTrackStyleOption> VolumeTrackStyleOptions { get; } =
     [
         new("经典流光", VolumeTrackStyle.Classic),
-        new("独立微型电平线", VolumeTrackStyle.MicroMeter),
+        new("独立微电平", VolumeTrackStyle.MicroMeter),
         new("分段 LED 电平", VolumeTrackStyle.SegmentedLed),
     ];
 
