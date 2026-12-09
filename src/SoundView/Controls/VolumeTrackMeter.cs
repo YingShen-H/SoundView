@@ -22,9 +22,11 @@ public sealed class VolumeTrackMeter : Canvas
 
     private const double TrackHeight = 6;
     private const double TrackCenter = 13;
-    private const double MicroCenter = 20;
-    private const double MicroSegmentWidth = 2.35;
-    private const double MicroPitch = 3.35;
+    private const double MicroCenter = 20.5;
+    private const double MicroSegmentWidth = 2.5;
+    private const double MicroPitch = 5.35;
+    private const double MicroMinimumLineLength = 0.25;
+    private const double MicroHeightRange = 4.9;
     private const double LedSegmentWidth = 3;
     private const double LedPitch = 5;
 
@@ -36,6 +38,7 @@ public sealed class VolumeTrackMeter : Canvas
     private RectangleGeometry? _fillClip;
     private RectangleGeometry? _selectedClip;
     private RectangleGeometry? _signalClip;
+    private readonly List<LineGeometry> _microSegments = [];
     private VolumeTrackStyle _style;
     private double _volume;
     private double _peak;
@@ -146,7 +149,7 @@ public sealed class VolumeTrackMeter : Canvas
         else
         {
             SetClip(_fillClip!, faderEnd, TrackHeight);
-            SetClip(_signalClip!, signalEnd, 26);
+            DrawMicroWave(signalEnd);
         }
     }
 
@@ -161,30 +164,102 @@ public sealed class VolumeTrackMeter : Canvas
         _inactiveSegments!.Visibility = segmentsVisibility;
         _selectedSegments!.Visibility = segmentsVisibility;
 
-        _signalSegments!.StrokeThickness = isLed ? LedSegmentWidth : 2;
-        _signalSegments.Data = CreateSegmentGeometry(width, isLed);
-        _signalSegments.Width = width;
+        _signalSegments!.Width = width;
+        _microSegments.Clear();
         if (isLed)
         {
+            _signalSegments.StrokeThickness = LedSegmentWidth;
+            _signalSegments.Data = CreateLedGeometry(width);
             _inactiveSegments.StrokeThickness = _selectedSegments.StrokeThickness = LedSegmentWidth;
             // WinUI tracks native realization independently for each Shape.
-            _inactiveSegments.Data = CreateSegmentGeometry(width, isLed: true);
-            _selectedSegments.Data = CreateSegmentGeometry(width, isLed: true);
+            _inactiveSegments.Data = CreateLedGeometry(width);
+            _selectedSegments.Data = CreateLedGeometry(width);
             _inactiveSegments.Width = _selectedSegments.Width = width;
+        }
+        else
+        {
+            _signalSegments.StrokeThickness = MicroSegmentWidth;
+            _signalSegments.Data = CreateMicroGeometry(width);
         }
     }
 
-    private static GeometryGroup CreateSegmentGeometry(double width, bool isLed)
+    private GeometryGroup CreateMicroGeometry(double width)
     {
-        var widthPerSegment = isLed ? LedSegmentWidth : MicroSegmentWidth;
-        var pitch = isLed ? LedPitch : MicroPitch;
         var geometry = new GeometryGroup();
-        for (var offset = 0d; offset + widthPerSegment <= width; offset += pitch)
+        for (var offset = 0d; offset + MicroSegmentWidth <= width; offset += MicroPitch)
         {
-            var center = offset + widthPerSegment / 2;
-            var start = isLed ? new Point(center, TrackCenter - 2.5) : new Point(offset + 1, MicroCenter);
-            var end = isLed ? new Point(center, TrackCenter + 2.5) : new Point(offset + widthPerSegment - 1, MicroCenter);
-            geometry.Children.Add(new LineGeometry { StartPoint = start, EndPoint = end });
+            var x = offset + MicroSegmentWidth / 2;
+            var halfLength = MicroMinimumLineLength / 2;
+            var segment = new LineGeometry
+            {
+                StartPoint = new Point(x, MicroCenter - halfLength),
+                EndPoint = new Point(x, MicroCenter + halfLength),
+            };
+
+            geometry.Children.Add(segment);
+            _microSegments.Add(segment);
+        }
+
+        return geometry;
+    }
+
+    private void DrawMicroWave(double signalEnd)
+    {
+        var visibleCount = Math.Min(
+            _microSegments.Count,
+            (int)Math.Floor((signalEnd + MicroPitch - MicroSegmentWidth) / MicroPitch));
+        if (visibleCount == 0)
+        {
+            SetClip(_signalClip!, 0, 26);
+            return;
+        }
+
+        var extent = (visibleCount - 1) * MicroPitch + MicroSegmentWidth;
+        var amplitude = MicroHeightRange * Math.Clamp((_peak - 0.08) / 0.54, 0, 1);
+        var firstCrest = 0.34 + 0.10 * (_peak - 0.5);
+        var secondCrest = 0.68 - 0.08 * (_peak - 0.5);
+
+        // Use the live peak to shape the wave within the lit part of the meter.
+        // Reuse the same lines so the gradient stays anchored to the full track.
+        for (var i = 0; i < visibleCount; i++)
+        {
+            var x = i * MicroPitch + MicroSegmentWidth / 2;
+            var position = x / extent;
+            var crest = Math.Max(
+                MicroCrest(position, firstCrest, 0.24),
+                0.65 * MicroCrest(position, secondCrest, 0.18));
+            var variation = 0.82 + 0.18 * Math.Cos(i * 0.86 - _peak * 4);
+            var growth = Math.Round(amplitude * crest * variation * 2) / 2;
+            var halfLength = (MicroMinimumLineLength + growth) / 2;
+            var top = MicroCenter - halfLength;
+            var segment = _microSegments[i];
+            if (segment.StartPoint.Y != top)
+            {
+                segment.StartPoint = new Point(x, top);
+                segment.EndPoint = new Point(x, MicroCenter + halfLength);
+            }
+        }
+
+        SetClip(_signalClip!, extent, 26);
+    }
+
+    private static double MicroCrest(double position, double center, double radius)
+    {
+        var distance = Math.Max(0, 1 - Math.Abs(position - center) / radius);
+        return distance * distance * (3 - 2 * distance);
+    }
+
+    private static GeometryGroup CreateLedGeometry(double width)
+    {
+        var geometry = new GeometryGroup();
+        for (var offset = 0d; offset + LedSegmentWidth <= width; offset += LedPitch)
+        {
+            var center = offset + LedSegmentWidth / 2;
+            geometry.Children.Add(new LineGeometry
+            {
+                StartPoint = new Point(center, TrackCenter - 2.5),
+                EndPoint = new Point(center, TrackCenter + 2.5),
+            });
         }
 
         return geometry;
