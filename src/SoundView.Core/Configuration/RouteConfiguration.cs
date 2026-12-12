@@ -26,7 +26,8 @@ public sealed record RouteConfiguration(
     int PanelBlurRadius = 28,
     BackdropMaterialMode BackdropMaterialMode = BackdropMaterialMode.Acrylic,
     VolumeTrackStyle VolumeTrackStyle = RouteConfiguration.DefaultVolumeTrackStyle,
-    int PanelWidth = RouteConfiguration.DefaultPanelWidth)
+    int PanelWidth = RouteConfiguration.DefaultPanelWidth,
+    bool IsRouteHeaderHidden = false)
 {
     public const int DefaultSwitchDelayMilliseconds = 200;
     public const int MinimumPanelWidth = 480;

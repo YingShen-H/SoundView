@@ -357,6 +357,10 @@ public sealed partial class SettingsView : UserControl
         {
             viewModel.IsAutoCollapseEnabled = isEnabled;
         }
+        else if (ReferenceEquals(toggle, RouteHeaderHiddenToggle))
+        {
+            viewModel.IsRouteHeaderHidden = isEnabled;
+        }
         else if (ReferenceEquals(toggle, BackdropToggle))
         {
             viewModel.IsWindowBackdropEnabled = isEnabled;
@@ -386,6 +390,11 @@ public sealed partial class SettingsView : UserControl
             return "AutoCollapse";
         }
 
+        if (toggle.Name == nameof(RouteHeaderHiddenToggle))
+        {
+            return "RouteHeaderHidden";
+        }
+
         if (toggle.Name == nameof(BackdropToggle))
         {
             return "Backdrop";
@@ -399,6 +408,7 @@ public sealed partial class SettingsView : UserControl
         SyncToggleVisualState(AutoStartToggle, viewModel.IsAutoStartEnabled);
         SyncToggleVisualState(MediaPlayerToggle, viewModel.IsMediaPlayerFeatureEnabled);
         SyncToggleVisualState(AutoCollapseToggle, viewModel.IsAutoCollapseEnabled);
+        SyncToggleVisualState(RouteHeaderHiddenToggle, viewModel.IsRouteHeaderHidden);
         SyncToggleVisualState(BackdropToggle, viewModel.IsWindowBackdropEnabled);
     }
 

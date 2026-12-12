@@ -26,12 +26,15 @@ internal static class LiveRouteState
     private static VolumeTrackStyle _volumeTrackStyle;
     private static bool _isLoaded;
     private static bool _isMediaPlayerFeatureEnabled;
+    private static bool _isRouteHeaderHidden;
 
     public static event EventHandler? MediaFeatureChanged;
 
     public static event EventHandler? WindowBackdropChanged;
 
     public static event EventHandler? VolumeTrackStyleChanged;
+
+    public static event EventHandler? RouteHeaderVisibilityChanged;
 
     public static int DefaultDelayMilliseconds
     {
@@ -129,6 +132,18 @@ internal static class LiveRouteState
         }
     }
 
+    public static bool IsRouteHeaderHidden
+    {
+        get
+        {
+            lock (SyncRoot)
+            {
+                EnsureLoadedCore();
+                return _isRouteHeaderHidden;
+            }
+        }
+    }
+
     public static RouteConfiguration CreateConfiguration(
         IReadOnlyList<AudioDeviceInfo> devices,
         IReadOnlyList<AudioSessionInfo> sessions,
@@ -207,7 +222,8 @@ internal static class LiveRouteState
                 _panelBlurRadius,
                 _backdropMaterialMode,
                 _volumeTrackStyle,
-                _panelWidth);
+                _panelWidth,
+                _isRouteHeaderHidden);
         }
     }
 
@@ -396,6 +412,23 @@ internal static class LiveRouteState
         VolumeTrackStyleChanged?.Invoke(null, EventArgs.Empty);
     }
 
+    public static void SetRouteHeaderHidden(bool isHidden)
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            if (_isRouteHeaderHidden == isHidden)
+            {
+                return;
+            }
+
+            _isRouteHeaderHidden = isHidden;
+            TrySaveCore();
+        }
+
+        RouteHeaderVisibilityChanged?.Invoke(null, EventArgs.Empty);
+    }
+
     public static void UpdateEnvironment(
         IReadOnlyList<AudioDeviceInfo> devices,
         IReadOnlyList<MonitorInfo> monitors)
@@ -505,6 +538,7 @@ internal static class LiveRouteState
             _isWindowBackdropEnabled = true;
             _panelBlurRadius = 28;
             _backdropMaterialMode = BackdropMaterialMode.Acrylic;
+            _isRouteHeaderHidden = false;
             AppSettings.Clear();
             DeviceGroupExpansionStates.Clear();
             MonitorMappings.Clear();
@@ -550,6 +584,7 @@ internal static class LiveRouteState
         _volumeTrackStyle = Enum.IsDefined(configuration.VolumeTrackStyle)
             ? configuration.VolumeTrackStyle
             : RouteConfiguration.DefaultVolumeTrackStyle;
+        _isRouteHeaderHidden = configuration.IsRouteHeaderHidden;
 
         AppSettings.Clear();
         foreach (var settings in configuration.Apps)
@@ -587,7 +622,8 @@ internal static class LiveRouteState
             _panelBlurRadius,
             _backdropMaterialMode,
             _volumeTrackStyle,
-            _panelWidth);
+            _panelWidth,
+            _isRouteHeaderHidden);
 
         try
         {

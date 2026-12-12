@@ -32,6 +32,8 @@ public sealed partial class RoutePanelView : UserControl
     public RoutePanelView()
     {
         InitializeComponent();
+        UpdateRouteHeaderVisibility();
+        LiveRouteState.RouteHeaderVisibilityChanged += OnRouteHeaderVisibilityChanged;
         AddHandler(PointerPressedEvent, new PointerEventHandler(Route_BrightnessPointerPressed), true);
         AddHandler(PointerReleasedEvent, new PointerEventHandler(Route_BrightnessPointerReleased), true);
         AddHandler(PointerCaptureLostEvent, new PointerEventHandler(Route_BrightnessPointerCaptureLost), true);
@@ -142,6 +144,23 @@ public sealed partial class RoutePanelView : UserControl
         var contentWidth = Math.Max(0, windowWidth - 32);
         RouteContentPanel.Measure(new Windows.Foundation.Size(contentWidth, double.PositiveInfinity));
         return (int)Math.Ceiling(RouteContentPanel.DesiredSize.Height + 32);
+    }
+
+    private void OnRouteHeaderVisibilityChanged(object? sender, EventArgs e)
+    {
+        if (DispatcherQueue.HasThreadAccess)
+        {
+            UpdateRouteHeaderVisibility();
+        }
+        else
+        {
+            DispatcherQueue.TryEnqueue(UpdateRouteHeaderVisibility);
+        }
+    }
+
+    private void UpdateRouteHeaderVisibility()
+    {
+        RouteHeaderGrid.Opacity = LiveRouteState.IsRouteHeaderHidden ? 0d : 1d;
     }
 
     private void TitleSettingsButton_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)

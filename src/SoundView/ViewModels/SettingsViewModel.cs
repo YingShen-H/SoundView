@@ -17,6 +17,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
     private readonly IAudioRouter _audioRouter;
     private int _defaultDelayMilliseconds = LiveRouteState.DefaultDelayMilliseconds;
     private bool _isAutoCollapseEnabled = LiveRouteState.IsAutoCollapseEnabled;
+    private bool _isRouteHeaderHidden = LiveRouteState.IsRouteHeaderHidden;
     private bool _isWindowBackdropEnabled = LiveRouteState.IsWindowBackdropEnabled;
     private bool _isMediaPlayerFeatureEnabled = LiveRouteState.IsMediaPlayerFeatureEnabled;
     private bool _isAutoStartEnabled = Services.AutoStartService.IsEnabled;
@@ -361,6 +362,22 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
 
             _isAutoCollapseEnabled = value;
             LiveRouteState.SetAutoCollapseEnabled(value);
+            OnPropertyChanged();
+        }
+    }
+
+    public bool IsRouteHeaderHidden
+    {
+        get => _isRouteHeaderHidden;
+        set
+        {
+            if (_isRouteHeaderHidden == value)
+            {
+                return;
+            }
+
+            _isRouteHeaderHidden = value;
+            LiveRouteState.SetRouteHeaderHidden(value);
             OnPropertyChanged();
         }
     }
