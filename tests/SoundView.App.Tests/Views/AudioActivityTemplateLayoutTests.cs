@@ -67,4 +67,36 @@ public sealed class AudioActivityTemplateLayoutTests
         Assert.Equal(5000, SettingsViewModel.NormalizeDefaultDelayText("9999", 200, CultureInfo.InvariantCulture));
         Assert.Equal(200, SettingsViewModel.NormalizeDefaultDelayText("abc", 200, CultureInfo.InvariantCulture));
     }
+
+    [Fact]
+    public void SettingsControlsUseGlassCompatibleNeumorphicTemplatesWithoutWhiteHighlights()
+    {
+        var xamlPath = Path.Combine(
+            AppContext.BaseDirectory,
+            "Fixtures",
+            "SettingsView.xaml");
+        var xamlText = File.ReadAllText(xamlPath);
+        var xaml = XDocument.Parse(xamlText);
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+
+        var comboStyle = xaml
+            .Descendants()
+            .Single(element => (string?)element.Attribute(x + "Key") == "MonitorComboStyle");
+        Assert.Contains(comboStyle.Descendants(), e => (string?)e.Attribute(x + "Name") == "DropDownWell");
+        Assert.Contains(comboStyle.Descendants(), e => (string?)e.Attribute(x + "Name") == "ShadowLayer");
+
+        var toggleStyle = xaml
+            .Descendants()
+            .Single(element => (string?)element.Attribute(x + "Key") == "MiniToggleStyle");
+        Assert.Contains(toggleStyle.Descendants(), e => (string?)e.Attribute(x + "Name") == "KnobShadow");
+        Assert.Contains(toggleStyle.Descendants(), e => (string?)e.Attribute(x + "Name") == "KnobCoreDot");
+
+        var stepButtonStyle = xaml
+            .Descendants()
+            .Single(element => (string?)element.Attribute(x + "Key") == "StepButtonStyle");
+        Assert.Contains(stepButtonStyle.Descendants(), e => (string?)e.Attribute(x + "Name") == "FaceBorder");
+
+        Assert.DoesNotContain("#E6FFFFFF", xamlText, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("#FFF9FBFF", xamlText, StringComparison.OrdinalIgnoreCase);
+    }
 }

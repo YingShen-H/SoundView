@@ -26,17 +26,20 @@ internal static class NeumorphicComboBoxFlyout
             ? Color.FromArgb(0xFF, 0xED, 0xF1, 0xF7)
             : Color.FromArgb(0xFF, 0x1B, 0x29, 0x3D));
         var surfaceBorderBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0xFF, 0xF9, 0xFB, 0xFF)
-            : Color.FromArgb(0x42, 0xFF, 0xFF, 0xFF));
+            ? Color.FromArgb(0x2E, 0x64, 0x74, 0x8B)
+            : Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
+        var selectedBorderBrush = new SolidColorBrush(lightTheme
+            ? Color.FromArgb(0x26, 0x64, 0x74, 0x8B)
+            : Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF));
         var normalForeground = new SolidColorBrush(lightTheme
             ? Color.FromArgb(0xFF, 0x47, 0x55, 0x69)
             : Color.FromArgb(0xFF, 0xE2, 0xE8, 0xF0));
         var selectedForeground = new SolidColorBrush(Color.FromArgb(0xFF, 0x02, 0x84, 0xC7));
         var selectedBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0xFF, 0xFF, 0xFF, 0xFF)
+            ? Color.FromArgb(0xFF, 0xF5, 0xF8, 0xFC)
             : Color.FromArgb(0xFF, 0x2B, 0x3B, 0x50));
         var hoverBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0x99, 0xFF, 0xFF, 0xFF)
+            ? Color.FromArgb(0x88, 0xF5, 0xF8, 0xFC)
             : Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF));
 
         var list = new StackPanel
@@ -95,7 +98,7 @@ internal static class NeumorphicComboBoxFlyout
                 Height = 38,
                 Padding = new Thickness(12, 0, 11, 0),
                 Background = isSelected ? selectedBrush : transparent,
-                BorderBrush = isSelected ? surfaceBorderBrush : transparent,
+                BorderBrush = isSelected ? selectedBorderBrush : transparent,
                 BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(9),
                 Child = contentGrid,
