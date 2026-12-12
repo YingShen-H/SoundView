@@ -5,10 +5,9 @@
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
             <LinearGradientBrush x:Key="SliderTrackBrush" StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#FFD0D9E5" Offset="0" />
-                <GradientStop Color="#FFE9EEF4" Offset="0.42" />
-                <GradientStop Color="#FFE9EEF4" Offset="0.72" />
-                <GradientStop Color="#FFF9FBFD" Offset="1" />
+                <GradientStop Color="#72BCCAD9" Offset="0" />
+                <GradientStop Color="#54D6E0EC" Offset="0.45" />
+                <GradientStop Color="#3CE4ECF5" Offset="1" />
             </LinearGradientBrush>
         </ResourceDictionary>
         <ResourceDictionary x:Key="Default">
@@ -22,9 +21,9 @@
     </ResourceDictionary.ThemeDictionaries>
 
     <LinearGradientBrush x:Key="SliderThumbFaceBrush" StartPoint="0.15,0" EndPoint="0.85,1">
-        <GradientStop Color="#FFFAFCFE" Offset="0" />
-        <GradientStop Color="#FFF2F5F8" Offset="0.43" />
-        <GradientStop Color="#FFDDE4ED" Offset="1" />
+        <GradientStop Color="#D8FAFCFE" Offset="0" />
+        <GradientStop Color="#C4F0F4F9" Offset="0.45" />
+        <GradientStop Color="#B0DCE4EE" Offset="1" />
     </LinearGradientBrush>
     <RadialGradientBrush x:Key="SliderThumbShadowBrush" RadiusX="0.5" RadiusY="0.5">
         <GradientStop Color="#A055657B" Offset="0" />

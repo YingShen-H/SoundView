@@ -23,23 +23,23 @@ internal static class NeumorphicComboBoxFlyout
         var lightTheme = combo.ActualTheme == ElementTheme.Light;
         var transparent = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0));
         var surfaceBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0xFF, 0xED, 0xF1, 0xF7)
-            : Color.FromArgb(0xFF, 0x1B, 0x29, 0x3D));
+            ? Color.FromArgb(0xCC, 0xEE, 0xF3, 0xF9)
+            : Color.FromArgb(0xCC, 0x18, 0x25, 0x38));
         var surfaceBorderBrush = new SolidColorBrush(lightTheme
             ? Color.FromArgb(0x2E, 0x64, 0x74, 0x8B)
             : Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
         var selectedBorderBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0x26, 0x64, 0x74, 0x8B)
-            : Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF));
+            ? Color.FromArgb(0x22, 0x64, 0x74, 0x8B)
+            : Color.FromArgb(0x20, 0xFF, 0xFF, 0xFF));
         var normalForeground = new SolidColorBrush(lightTheme
             ? Color.FromArgb(0xFF, 0x47, 0x55, 0x69)
             : Color.FromArgb(0xFF, 0xE2, 0xE8, 0xF0));
         var selectedForeground = new SolidColorBrush(Color.FromArgb(0xFF, 0x02, 0x84, 0xC7));
         var selectedBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0xFF, 0xF5, 0xF8, 0xFC)
-            : Color.FromArgb(0xFF, 0x2B, 0x3B, 0x50));
+            ? Color.FromArgb(0xA4, 0xFA, 0xFC, 0xFF)
+            : Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF));
         var hoverBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0x88, 0xF5, 0xF8, 0xFC)
+            ? Color.FromArgb(0x64, 0xFA, 0xFC, 0xFF)
             : Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF));
 
         var list = new StackPanel
@@ -100,7 +100,7 @@ internal static class NeumorphicComboBoxFlyout
                 Background = isSelected ? selectedBrush : transparent,
                 BorderBrush = isSelected ? selectedBorderBrush : transparent,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(9),
+                CornerRadius = new CornerRadius(7),
                 Child = contentGrid,
             };
             var itemContainer = new ListViewItem
@@ -155,7 +155,7 @@ internal static class NeumorphicComboBoxFlyout
             Background = surfaceBrush,
             BorderBrush = surfaceBorderBrush,
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(13),
+            CornerRadius = new CornerRadius(9.5),
             Child = scrollViewer,
             Shadow = new ThemeShadow(),
             Translation = new Vector3(0, 0, 24),
@@ -166,7 +166,7 @@ internal static class NeumorphicComboBoxFlyout
         presenterStyle.Setters.Add(new Setter(Control.BorderBrushProperty, transparent));
         presenterStyle.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(0)));
         presenterStyle.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(0)));
-        presenterStyle.Setters.Add(new Setter(Control.CornerRadiusProperty, new CornerRadius(13)));
+        presenterStyle.Setters.Add(new Setter(Control.CornerRadiusProperty, new CornerRadius(9.5)));
         presenterStyle.Setters.Add(new Setter(Control.MinWidthProperty, comboWidth));
         presenterStyle.Setters.Add(new Setter(Control.MaxWidthProperty, comboWidth));
         presenterStyle.Setters.Add(new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Stretch));

@@ -105,5 +105,16 @@ public sealed class AudioActivityTemplateLayoutTests
 
         Assert.DoesNotContain("#E6FFFFFF", xamlText, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("#FFF9FBFF", xamlText, StringComparison.OrdinalIgnoreCase);
+
+        var gradientColors = xaml
+            .Descendants()
+            .Where(element =>
+                (string?)element.Attribute(x + "Key") is "NeumorphicWellBackgroundBrush" or "NeumorphicStepButtonFaceBrush")
+            .SelectMany(element => element.Descendants())
+            .Select(stop => (string?)stop.Attribute("Color"))
+            .Where(color => !string.IsNullOrEmpty(color))
+            .ToList();
+        Assert.NotEmpty(gradientColors);
+        Assert.All(gradientColors, color => Assert.False(color!.StartsWith("#FF", StringComparison.OrdinalIgnoreCase)));
     }
 }
