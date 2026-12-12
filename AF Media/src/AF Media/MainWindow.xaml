@@ -1,6 +1,7 @@
 <Window x:Class="AFMedia.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:artwork="urn:soundview:af-media:components"
         Title="AF Media"
         Icon="icon.ico"
         Height="52"
@@ -167,14 +168,10 @@
             VerticalAlignment="Center"
             Cursor="Hand">
       <Grid ClipToBounds="True">
-        <TextBlock x:Name="ArtworkPlaceholder"
-                   Text="&#xE8D6;"
-                   FontFamily="{StaticResource AppIconFontFamily}"
-                   FontSize="18"
-                   Foreground="{DynamicResource TaskbarSecondaryTextBrush}"
-                   Effect="{DynamicResource TaskbarTextEffect}"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center" />
+        <artwork:StarTrailArtworkMark x:Name="ArtworkPlaceholder"
+                                      Foreground="{DynamicResource TaskbarSecondaryTextBrush}"
+                                      HorizontalAlignment="Stretch"
+                                      VerticalAlignment="Stretch" />
         <Image x:Name="ArtworkImage"
                Stretch="UniformToFill">
           <Image.Clip>
@@ -415,14 +412,10 @@
                 HorizontalAlignment="Center"
                 Cursor="Hand">
           <Grid ClipToBounds="True">
-            <TextBlock x:Name="VerticalArtworkPlaceholder"
-                       Text="&#xE8D6;"
-                       FontFamily="{StaticResource AppIconFontFamily}"
-                       FontSize="20"
-                       Foreground="{DynamicResource TaskbarSecondaryTextBrush}"
-                       Effect="{DynamicResource TaskbarTextEffect}"
-                       HorizontalAlignment="Center"
-                       VerticalAlignment="Center" />
+            <artwork:StarTrailArtworkMark x:Name="VerticalArtworkPlaceholder"
+                                          Foreground="{DynamicResource TaskbarSecondaryTextBrush}"
+                                          HorizontalAlignment="Stretch"
+                                          VerticalAlignment="Stretch" />
             <Image x:Name="VerticalArtworkImage"
                    Stretch="UniformToFill">
               <Image.Clip>

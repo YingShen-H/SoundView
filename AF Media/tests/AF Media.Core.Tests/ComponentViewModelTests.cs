@@ -109,7 +109,7 @@ public sealed class ComponentViewModelTests
     }
 
     [STATestMethod]
-    public void ArtworkViewUsesTheOriginalFixedSizePlaceholderGlyph()
+    public void ArtworkViewUsesMonochromeStarTrailPlaceholder()
     {
         _ = Application.Current ?? new Application();
         var view = new ArtworkView
@@ -125,14 +125,13 @@ public sealed class ComponentViewModelTests
         button.ApplyTemplate();
         var clipHost = Assert.IsInstanceOfType<Grid>(
             button.Template.FindName("PART_ArtworkClipHost", button));
-        var placeholder = Assert.IsInstanceOfType<TextBlock>(
-            FindVisualChildren<TextBlock>(clipHost).Single());
+        var placeholder = Assert.IsInstanceOfType<StarTrailArtworkMark>(
+            FindVisualChildren<StarTrailArtworkMark>(clipHost).Single());
         Assert.IsInstanceOfType<Grid>(placeholder.Parent);
-        Assert.AreEqual(18d, placeholder.FontSize, 0.01);
-        Assert.AreEqual(HorizontalAlignment.Center, placeholder.HorizontalAlignment);
-        Assert.AreEqual(VerticalAlignment.Center, placeholder.VerticalAlignment);
-        Assert.IsLessThan(30d, placeholder.RenderSize.Width);
-        Assert.IsLessThan(30d, placeholder.RenderSize.Height);
+        Assert.AreEqual(HorizontalAlignment.Stretch, placeholder.HorizontalAlignment);
+        Assert.AreEqual(VerticalAlignment.Stretch, placeholder.VerticalAlignment);
+        Assert.AreEqual(40d, placeholder.RenderSize.Width, 0.01);
+        Assert.AreEqual(40d, placeholder.RenderSize.Height, 0.01);
     }
 
     [STATestMethod]

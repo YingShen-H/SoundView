@@ -1,6 +1,7 @@
 <UserControl x:Class="AFMedia.Components.Wpf.BuiltIn.Artwork.ArtworkView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:AFMedia.Components.Wpf.BuiltIn.Artwork"
              HorizontalContentAlignment="Stretch"
              VerticalContentAlignment="Stretch">
   <Button x:Name="ArtworkButton" Padding="0"
@@ -18,13 +19,21 @@
                     Padding="{Binding ContentMargin}"
                     Background="Transparent">
               <Grid x:Name="PART_ArtworkContentHost">
-                <TextBlock x:Name="PART_ArtworkPlaceholder"
-                           Text="&#xE8D6;"
-                           FontFamily="{DynamicResource AppIconFontFamily}"
-                           FontSize="18"
-                           Foreground="{DynamicResource TaskbarSecondaryTextBrush}"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center" />
+                <local:StarTrailArtworkMark x:Name="PART_ArtworkPlaceholder"
+                                            Foreground="{DynamicResource TaskbarSecondaryTextBrush}"
+                                            HorizontalAlignment="Stretch"
+                                            VerticalAlignment="Stretch">
+                  <local:StarTrailArtworkMark.Style>
+                    <Style TargetType="local:StarTrailArtworkMark">
+                      <Setter Property="Visibility" Value="Visible" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasArtwork}" Value="True">
+                          <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </local:StarTrailArtworkMark.Style>
+                </local:StarTrailArtworkMark>
                 <Image Source="{Binding Artwork}" Stretch="UniformToFill" />
               </Grid>
             </Border>
