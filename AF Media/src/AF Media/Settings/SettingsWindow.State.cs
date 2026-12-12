@@ -134,6 +134,7 @@ public partial class SettingsWindow
         new(SectionTag.LayoutEditor, Loc.Get("Settings.Layout.PropertyMaxLinesHint"), Loc.Get("Search.Kw.MediaInfo")),
         new(SectionTag.LayoutEditor, Loc.Get("Settings.LayoutWidget.ArtworkTitle"), Loc.Get("Search.Kw.Artwork")),
         new(SectionTag.LayoutEditor, Loc.Get("Settings.Layout.PropertyArtworkOpenSource"), Loc.Get("Search.Kw.MediaInfo")),
+        new(SectionTag.LayoutEditor, Loc.Get("Settings.Layout.PropertyArtworkNoMediaIconStyle"), Loc.Get("Search.Kw.Artwork")),
         new(SectionTag.LayoutEditor, Loc.Get("Settings.LayoutWidget.MediaTextTitle"), Loc.Get("Search.Kw.MediaInfo")),
         new(SectionTag.LayoutEditor, Loc.Get("Settings.LayoutWidget.LyricsTitle"), Loc.Get("Search.Kw.MediaInfo")),
         new(SectionTag.LayoutEditor, Loc.Get("Settings.Layout.PropertyTextTitleAndArtist"), Loc.Get("Search.Kw.MediaInfo")),

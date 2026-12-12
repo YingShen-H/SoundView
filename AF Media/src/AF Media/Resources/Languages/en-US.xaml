@@ -382,6 +382,9 @@
   <sys:String x:Key="Settings.Layout.PropertyArtworkOpenSource">Open media app when artwork is clicked</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyArtworkFullFrame">Fill the full frame</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyArtworkFullFrameHint">When enabled, the artwork or icon fills the component frame; when disabled, a half-cell blank space remains around it.</sys:String>
+  <sys:String x:Key="Settings.Layout.PropertyArtworkNoMediaIconStyle">No-media icon style</sys:String>
+  <sys:String x:Key="Settings.Layout.PropertyArtworkIconStarTrail">SoundView star trail</sys:String>
+  <sys:String x:Key="Settings.Layout.PropertyArtworkIconMusicNote">Classic music note</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyTextKind">Text kind</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyTextTitle">Title</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyTextArtist">Artist</sys:String>

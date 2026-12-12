@@ -8,9 +8,9 @@ internal sealed class ArtworkSchema5Codec : Schema5ComponentCodec<ArtworkSetting
 {
     public override string TypeId => ComponentTypeIds.Artwork;
     protected override ArtworkWidgetSettings ToSchema5(ArtworkSettings settings) =>
-        new(settings.CornerRadiusDip, settings.UseMediaPrimaryColor, settings.OpenSourceOnClick, settings.FullFrame);
+        new(settings.CornerRadiusDip, settings.UseMediaPrimaryColor, settings.OpenSourceOnClick, settings.FullFrame, settings.NoMediaIconStyle);
     protected override ArtworkSettings FromSchema5(ArtworkWidgetSettings settings) =>
-        new(settings.CornerRadiusDip, settings.UseMediaPrimaryColor, settings.OpenSourceOnClick, settings.FullFrame);
+        new(settings.CornerRadiusDip, settings.UseMediaPrimaryColor, settings.OpenSourceOnClick, settings.FullFrame, settings.NoMediaIconStyle);
 }
 
 internal sealed class MediaTextSchema5Codec : Schema5ComponentCodec<MediaTextSettings, MediaTextWidgetSettings>

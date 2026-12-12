@@ -381,6 +381,9 @@
   <sys:String x:Key="Settings.Layout.PropertyArtworkOpenSource">点击封面跳转媒体应用</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyArtworkFullFrame">全框铺满</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyArtworkFullFrameHint">开启后图标或封面铺满组件外框；关闭后图片四周保留半个网格的空白间距。</sys:String>
+  <sys:String x:Key="Settings.Layout.PropertyArtworkNoMediaIconStyle">无音乐时图标样式</sys:String>
+  <sys:String x:Key="Settings.Layout.PropertyArtworkIconStarTrail">SoundView 星轨</sys:String>
+  <sys:String x:Key="Settings.Layout.PropertyArtworkIconMusicNote">经典音符</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyTextKind">文本类型</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyTextTitle">歌曲名</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyTextArtist">歌手</sys:String>

@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using AFMedia.Components.BuiltIn.Audio;
 using AFMedia.Components.BuiltIn.System;
+using ArtworkPlaceholderIconStyle = AFMedia.Components.BuiltIn.Media.ArtworkPlaceholderIconStyle;
 
 namespace AFMedia.Layout.Models;
 
@@ -23,7 +24,8 @@ public sealed record ArtworkWidgetSettings(
     int CornerRadiusDip,
     bool UseMediaPrimaryColor,
     bool OpenSourceOnClick,
-    bool FullFrame = true) : WidgetSettings;
+    bool FullFrame = true,
+    ArtworkPlaceholderIconStyle NoMediaIconStyle = ArtworkPlaceholderIconStyle.StarTrail) : WidgetSettings;
 
 public sealed record MediaTextWidgetSettings(
     MediaTextKind TextKind,

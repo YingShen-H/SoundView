@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using AFMedia.Components.BuiltIn.Media;
@@ -18,16 +19,48 @@ public sealed class ArtworkStarTrailPlaceholderTests
         view.Arrange(new Rect(0, 0, 40, 40));
         view.UpdateLayout();
 
-        var placeholder = FindDescendant<StarTrailArtworkMark>(view);
-        Assert.IsNotNull(placeholder);
-        Assert.AreEqual(Visibility.Visible, placeholder.Visibility);
+        var starTrail = FindDescendant<StarTrailArtworkMark>(view, "PART_ArtworkPlaceholder");
+        var musicNote = FindDescendant<TextBlock>(view, "PART_MusicNotePlaceholder");
+        Assert.IsNotNull(starTrail);
+        Assert.IsNotNull(musicNote);
+        Assert.AreEqual(Visibility.Visible, starTrail.Visibility);
+        Assert.AreEqual(Visibility.Collapsed, musicNote.Visibility);
 
         var bitmap = new WriteableBitmap(16, 16, 96, 96, PixelFormats.Bgra32, null);
         bitmap.Freeze();
         viewModel.Artwork = bitmap;
         view.UpdateLayout();
 
-        Assert.AreEqual(Visibility.Collapsed, placeholder.Visibility);
+        Assert.AreEqual(Visibility.Collapsed, starTrail.Visibility);
+        Assert.AreEqual(Visibility.Collapsed, musicNote.Visibility);
+    }
+
+    [STATestMethod]
+    public void ArtworkViewUsesClassicMusicNoteWhenConfiguredAndHidesItWhenArtworkArrives()
+    {
+        var viewModel = new ArtworkViewModel(
+            "artwork",
+            new ArtworkSettings(NoMediaIconStyle: ArtworkPlaceholderIconStyle.MusicNote));
+        var view = new ArtworkView { DataContext = viewModel };
+        view.Measure(new Size(40, 40));
+        view.Arrange(new Rect(0, 0, 40, 40));
+        view.UpdateLayout();
+
+        var starTrail = FindDescendant<StarTrailArtworkMark>(view, "PART_ArtworkPlaceholder");
+        var musicNote = FindDescendant<TextBlock>(view, "PART_MusicNotePlaceholder");
+        Assert.IsNotNull(starTrail);
+        Assert.IsNotNull(musicNote);
+        Assert.AreEqual(Visibility.Collapsed, starTrail.Visibility);
+        Assert.AreEqual(Visibility.Visible, musicNote.Visibility);
+        Assert.AreEqual("\uE8D6", musicNote.Text);
+
+        var bitmap = new WriteableBitmap(16, 16, 96, 96, PixelFormats.Bgra32, null);
+        bitmap.Freeze();
+        viewModel.Artwork = bitmap;
+        view.UpdateLayout();
+
+        Assert.AreEqual(Visibility.Collapsed, starTrail.Visibility);
+        Assert.AreEqual(Visibility.Collapsed, musicNote.Visibility);
     }
 
     [STATestMethod]
@@ -64,17 +97,17 @@ public sealed class ArtworkStarTrailPlaceholderTests
             $"Expected visible monochrome star-trail rendering at 40x40, got {nonTransparentCount} pixels.");
     }
 
-    private static T? FindDescendant<T>(DependencyObject root) where T : DependencyObject
+    private static T? FindDescendant<T>(DependencyObject root, string? name = null) where T : FrameworkElement
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
         {
             var child = VisualTreeHelper.GetChild(root, i);
-            if (child is T match)
+            if (child is T match && (name is null || match.Name == name))
             {
                 return match;
             }
 
-            var nested = FindDescendant<T>(child);
+            var nested = FindDescendant<T>(child, name);
             if (nested is not null)
             {
                 return nested;

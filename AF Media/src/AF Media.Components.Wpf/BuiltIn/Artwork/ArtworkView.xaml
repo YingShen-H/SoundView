@@ -25,15 +25,33 @@
                                             VerticalAlignment="Stretch">
                   <local:StarTrailArtworkMark.Style>
                     <Style TargetType="local:StarTrailArtworkMark">
-                      <Setter Property="Visibility" Value="Visible" />
+                      <Setter Property="Visibility" Value="Collapsed" />
                       <Style.Triggers>
-                        <DataTrigger Binding="{Binding HasArtwork}" Value="True">
-                          <Setter Property="Visibility" Value="Collapsed" />
+                        <DataTrigger Binding="{Binding ShowStarTrailPlaceholder}" Value="True">
+                          <Setter Property="Visibility" Value="Visible" />
                         </DataTrigger>
                       </Style.Triggers>
                     </Style>
                   </local:StarTrailArtworkMark.Style>
                 </local:StarTrailArtworkMark>
+                <TextBlock x:Name="PART_MusicNotePlaceholder"
+                           Text="&#xE8D6;"
+                           FontFamily="{DynamicResource AppIconFontFamily}"
+                           FontSize="18"
+                           Foreground="{DynamicResource TaskbarSecondaryTextBrush}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                      <Setter Property="Visibility" Value="Collapsed" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding ShowMusicNotePlaceholder}" Value="True">
+                          <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
                 <Image Source="{Binding Artwork}" Stretch="UniformToFill" />
               </Grid>
             </Border>

@@ -11,6 +11,7 @@ using AFMedia.Controls;
 using AFMedia.Components.BuiltIn;
 using AFMedia.Components.Wpf;
 using AFMedia.Components.Abstractions;
+using ArtworkPlaceholderIconStyle = AFMedia.Components.BuiltIn.Media.ArtworkPlaceholderIconStyle;
 using ComponentKind = AFMedia.Components.Abstractions.ComponentKind;
 using ComponentRegistry = AFMedia.Components.Abstractions.IComponentRegistry;
 using AFMedia.Layout.Defaults;
@@ -4134,6 +4135,16 @@ public partial class SettingsWindow
         switch (widget.Settings)
         {
             case ArtworkWidgetSettings artwork:
+                AddEnumRow(
+                    panel,
+                    "Settings.Layout.PropertyArtworkNoMediaIconStyle",
+                    artwork.NoMediaIconStyle,
+                    new Dictionary<ArtworkPlaceholderIconStyle, string>
+                    {
+                        [ArtworkPlaceholderIconStyle.StarTrail] = "Settings.Layout.PropertyArtworkIconStarTrail",
+                        [ArtworkPlaceholderIconStyle.MusicNote] = "Settings.Layout.PropertyArtworkIconMusicNote"
+                    },
+                    value => UpdateWidget(widget, current => ((ArtworkWidgetSettings)current) with { NoMediaIconStyle = value }));
                 AddCheckRow(panel, "Settings.Layout.PropertyArtworkOpenSource", artwork.OpenSourceOnClick,
                     value => UpdateWidget(widget, current => ((ArtworkWidgetSettings)current) with { OpenSourceOnClick = value }));
                 AddSliderRow(panel, "Settings.Layout.PropertyArtworkRadius", artwork.CornerRadiusDip, 0, 32,

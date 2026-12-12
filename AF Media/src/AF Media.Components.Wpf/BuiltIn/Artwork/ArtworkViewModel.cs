@@ -32,9 +32,18 @@ public partial class ArtworkViewModel : ComponentViewModelBase
 
     public double CornerRadiusDip => Math.Clamp(Settings.CornerRadiusDip, 0, 32);
     public bool HasArtwork => Artwork is not null;
+    public bool ShowStarTrailPlaceholder =>
+        !HasArtwork && Settings.NoMediaIconStyle == ArtworkPlaceholderIconStyle.StarTrail;
+    public bool ShowMusicNotePlaceholder =>
+        !HasArtwork && Settings.NoMediaIconStyle == ArtworkPlaceholderIconStyle.MusicNote;
     public Thickness ContentMargin => new(ContentInsetDip);
 
-    partial void OnArtworkChanged(ImageSource? value) => OnPropertyChanged(nameof(HasArtwork));
+    partial void OnArtworkChanged(ImageSource? value)
+    {
+        OnPropertyChanged(nameof(HasArtwork));
+        OnPropertyChanged(nameof(ShowStarTrailPlaceholder));
+        OnPropertyChanged(nameof(ShowMusicNotePlaceholder));
+    }
     partial void OnContentInsetDipChanged(double value) => OnPropertyChanged(nameof(ContentMargin));
 
     [RelayCommand]
