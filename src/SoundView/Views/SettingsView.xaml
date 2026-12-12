@@ -196,7 +196,7 @@
                     <Border Style="{StaticResource CardStyle}">
                         <Grid ColumnDefinitions="Auto,*,42,Auto" ColumnSpacing="10">
                             <TextBlock Text="面板宽度" Style="{StaticResource TitleStyle}" VerticalAlignment="Center" />
-                            <Grid Grid.Column="1" Width="208" HorizontalAlignment="Right">
+                            <Grid x:Name="PanelWidthSliderHost" Grid.Column="1" Width="208" HorizontalAlignment="Right">
                                 <controls:AudioLevelSlider x:Name="PanelWidthSlider"
                                                            AutomationProperties.AutomationId="PanelWidthSlider"
                                                            AutomationProperties.Name="面板宽度"

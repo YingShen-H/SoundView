@@ -41,6 +41,13 @@ public sealed partial class SettingsView : UserControl
 
     public int? PreviewPanelWidth { get; private set; }
 
+    public void SetPanelWidthSliderAlignment(bool alignLeft)
+    {
+        PanelWidthSliderHost.HorizontalAlignment = alignLeft
+            ? HorizontalAlignment.Left
+            : HorizontalAlignment.Right;
+    }
+
     public int GetDesiredWindowHeight(int windowWidth)
     {
         var contentWidth = Math.Max(0, windowWidth - 32);

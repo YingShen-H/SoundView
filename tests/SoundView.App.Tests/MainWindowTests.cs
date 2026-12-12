@@ -160,6 +160,78 @@ public sealed class MainWindowTests
     }
 
     [Fact]
+    public void SettingsPanelUsesRoutePageCoordinatesWhenOpenedFromLeftAfMedia()
+    {
+        var workArea = new RectInt32(0, 0, 2560, 1528);
+        var anchorBounds = new RectInt32(12, 1537, 648, 60);
+        var routeSize = new SizeInt32(720, 464);
+        var settingsSize = new SizeInt32(720, 960);
+        var routePosition = MainWindow.CalculateMediaWidgetPopupPosition(
+            anchorBounds,
+            routeSize,
+            workArea,
+            margin: 12);
+        var baseRect = new RectInt32(routePosition.X, routePosition.Y, routeSize.Width, routeSize.Height);
+
+        var settingsRect = MainWindow.CalculateAnchoredPanelRect(
+            baseRect,
+            settingsSize,
+            workArea,
+            maxPanelWidthPixels: 1020);
+
+        Assert.Equal(baseRect.X, settingsRect.X);
+        Assert.Equal(baseRect.X + baseRect.Width, settingsRect.X + settingsRect.Width);
+        Assert.Equal(baseRect.Y + baseRect.Height, settingsRect.Y + settingsRect.Height);
+    }
+
+    [Fact]
+    public void LeftAnchoredPanelGrowsRightwardWhileKeepingRouteLeftEdge()
+    {
+        var workArea = new RectInt32(0, 0, 2560, 1528);
+        var baseRect = new RectInt32(0, 1061, 720, 464);
+
+        Assert.True(MainWindow.ShouldAnchorLeftEdge(baseRect, workArea, maxPanelWidthPixels: 1020));
+
+        var widenedSettingsRect = MainWindow.CalculateAnchoredPanelRect(
+            baseRect,
+            new SizeInt32(900, 960),
+            workArea,
+            maxPanelWidthPixels: 1020);
+        var widenedRouteRect = MainWindow.CalculateAnchoredPanelRect(
+            baseRect,
+            new SizeInt32(900, 464),
+            workArea,
+            maxPanelWidthPixels: 1020);
+
+        Assert.Equal(0, widenedSettingsRect.X);
+        Assert.Equal(widenedSettingsRect.X, widenedRouteRect.X);
+        Assert.Equal(widenedSettingsRect.Y + widenedSettingsRect.Height, widenedRouteRect.Y + widenedRouteRect.Height);
+    }
+
+    [Fact]
+    public void RightAnchoredPanelGrowsLeftwardWhileKeepingRouteRightEdge()
+    {
+        var workArea = new RectInt32(0, 0, 2560, 1528);
+        var baseRect = new RectInt32(1828, 1052, 720, 464);
+
+        Assert.False(MainWindow.ShouldAnchorLeftEdge(baseRect, workArea, maxPanelWidthPixels: 1020));
+
+        var settingsRect = MainWindow.CalculateAnchoredPanelRect(
+            baseRect,
+            new SizeInt32(720, 960),
+            workArea,
+            maxPanelWidthPixels: 1020);
+        var widenedSettingsRect = MainWindow.CalculateAnchoredPanelRect(
+            baseRect,
+            new SizeInt32(900, 960),
+            workArea,
+            maxPanelWidthPixels: 1020);
+
+        Assert.Equal(baseRect.X, settingsRect.X);
+        Assert.Equal(baseRect.X + baseRect.Width, widenedSettingsRect.X + widenedSettingsRect.Width);
+    }
+
+    [Fact]
     public void MediaWidgetWindowSelectionPrefersTheWindowUnderThePointer()
     {
         var selected = AfMediaProcessHost.SelectWidgetBounds(
