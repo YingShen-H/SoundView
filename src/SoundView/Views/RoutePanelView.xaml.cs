@@ -229,21 +229,21 @@ public sealed partial class RoutePanelView : UserControl
     {
         var lightTheme = ActualTheme == ElementTheme.Light;
         var popupBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0xCC, 0xEE, 0xF3, 0xF9)
-            : Color.FromArgb(0xCC, 0x18, 0x25, 0x38));
+            ? Color.FromArgb(0x98, 0xF5, 0xF8, 0xFC)
+            : Color.FromArgb(0x98, 0x18, 0x25, 0x38));
         var popupBorderBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0x2E, 0x64, 0x74, 0x8B)
-            : Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF));
+            ? Color.FromArgb(0x16, 0x64, 0x74, 0x8B)
+            : Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF));
         var normalForeground = new SolidColorBrush(lightTheme
             ? Color.FromArgb(0xFF, 0x47, 0x55, 0x69)
             : Color.FromArgb(0xFF, 0xE2, 0xE8, 0xF0));
         var selectedForeground = new SolidColorBrush(Color.FromArgb(0xFF, 0x02, 0x84, 0xC7));
         var selectedBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0xA4, 0xFA, 0xFC, 0xFF)
-            : Color.FromArgb(0x38, 0xFF, 0xFF, 0xFF));
+            ? Color.FromArgb(0x52, 0xFA, 0xFC, 0xFF)
+            : Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF));
         var hoverBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0x64, 0xFA, 0xFC, 0xFF)
-            : Color.FromArgb(0x1F, 0xFF, 0xFF, 0xFF));
+            ? Color.FromArgb(0x34, 0xFA, 0xFC, 0xFF)
+            : Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
         var transparentBrush = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0));
 
         var flyoutPresenterStyle = new Style(typeof(FlyoutPresenter));

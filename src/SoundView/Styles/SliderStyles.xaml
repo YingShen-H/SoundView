@@ -5,25 +5,25 @@
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
             <LinearGradientBrush x:Key="SliderTrackBrush" StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#72BCCAD9" Offset="0" />
-                <GradientStop Color="#54D6E0EC" Offset="0.45" />
-                <GradientStop Color="#3CE4ECF5" Offset="1" />
+                <GradientStop Color="#3EC8D4E2" Offset="0" />
+                <GradientStop Color="#2CD8E2EE" Offset="0.45" />
+                <GradientStop Color="#1EE6EEF7" Offset="1" />
             </LinearGradientBrush>
         </ResourceDictionary>
         <ResourceDictionary x:Key="Default">
             <LinearGradientBrush x:Key="SliderTrackBrush" StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Color="#60091220" Offset="0" />
-                <GradientStop Color="#40313D50" Offset="0.36" />
-                <GradientStop Color="#4D738197" Offset="0.79" />
-                <GradientStop Color="#478D9AAF" Offset="1" />
+                <GradientStop Color="#38091220" Offset="0" />
+                <GradientStop Color="#28313D50" Offset="0.36" />
+                <GradientStop Color="#2C738197" Offset="0.79" />
+                <GradientStop Color="#288D9AAF" Offset="1" />
             </LinearGradientBrush>
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 
     <LinearGradientBrush x:Key="SliderThumbFaceBrush" StartPoint="0.15,0" EndPoint="0.85,1">
-        <GradientStop Color="#D8FAFCFE" Offset="0" />
-        <GradientStop Color="#C4F0F4F9" Offset="0.45" />
-        <GradientStop Color="#B0DCE4EE" Offset="1" />
+        <GradientStop Color="#A8FAFCFF" Offset="0" />
+        <GradientStop Color="#96F2F6FB" Offset="0.45" />
+        <GradientStop Color="#84E4ECF5" Offset="1" />
     </LinearGradientBrush>
     <RadialGradientBrush x:Key="SliderThumbShadowBrush" RadiusX="0.5" RadiusY="0.5">
         <GradientStop Color="#A055657B" Offset="0" />
@@ -74,7 +74,7 @@
                         <!-- The shallow shadow follows the thumb without changing its layout or hit area. -->
                         <Canvas IsHitTestVisible="False">
                             <Rectangle x:Name="Shade" Canvas.Left="-3" Canvas.Top="-2" Width="28" Height="16"
-                                       Fill="{StaticResource SliderThumbShadowBrush}" Opacity="0.48">
+                                       Fill="{StaticResource SliderThumbShadowBrush}" Opacity="0.28">
                                 <Rectangle.RenderTransform>
                                     <TranslateTransform x:Name="ShadeOffset" X="0.9" Y="1.3" />
                                 </Rectangle.RenderTransform>
