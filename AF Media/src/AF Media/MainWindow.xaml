@@ -712,7 +712,7 @@
            Opened="AudioControlPopup_OnOpened"
            Closed="OutputDevicePopup_OnClosed">
       <Border Margin="10,8,10,12"
-              Width="284"
+              Width="308"
               MaxHeight="368"
               Padding="6"
               Background="{DynamicResource ContextMenuBackgroundBrush}"
@@ -769,11 +769,7 @@
           </Border>
           <ListBox x:Name="OutputDeviceList"
                    MaxHeight="300"
-                   BorderThickness="0"
-                   Background="Transparent"
-                   Foreground="{DynamicResource MenuPrimaryTextBrush}"
-                   ScrollViewer.HorizontalScrollBarVisibility="Hidden"
-                   ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                   Style="{StaticResource DevicePopupListBoxStyle}"
                    ItemContainerStyle="{StaticResource OutputDeviceListItemStyle}"
                    PreviewMouseLeftButtonUp="OutputDeviceList_OnPreviewMouseLeftButtonUp">
             <ListBox.ItemTemplate>
@@ -825,7 +821,7 @@
            Opened="AudioControlPopup_OnOpened"
            Closed="InputDevicePopup_OnClosed">
       <Border Margin="10,8,10,12"
-              Width="284"
+              Width="308"
               MaxHeight="368"
               Padding="6"
               Background="{DynamicResource ContextMenuBackgroundBrush}"
@@ -882,11 +878,7 @@
           </Border>
           <ListBox x:Name="InputDeviceList"
                    MaxHeight="300"
-                   BorderThickness="0"
-                   Background="Transparent"
-                   Foreground="{DynamicResource MenuPrimaryTextBrush}"
-                   ScrollViewer.HorizontalScrollBarVisibility="Hidden"
-                   ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                   Style="{StaticResource DevicePopupListBoxStyle}"
                    ItemContainerStyle="{StaticResource OutputDeviceListItemStyle}"
                    PreviewMouseLeftButtonUp="InputDeviceList_OnPreviewMouseLeftButtonUp">
             <ListBox.ItemTemplate>

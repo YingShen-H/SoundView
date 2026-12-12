@@ -104,6 +104,9 @@ public sealed class PlayerContextMenuBehaviorTests
         var appXaml = File.ReadAllText(Path.Combine(repositoryDirectory, "src", "AF Media", "App.xaml"));
         var mainWindowXaml = File.ReadAllText(Path.Combine(repositoryDirectory, "src", "AF Media", "MainWindow.xaml"));
 
+        StringAssert.Contains(appXaml, "x:Key=\"DevicePopupListBoxStyle\"");
+        StringAssert.Contains(appXaml, "HorizontalScrollBarVisibility=\"Disabled\"");
+
         var listStyleStart = appXaml.IndexOf("x:Key=\"OutputDeviceListItemStyle\"", StringComparison.Ordinal);
         Assert.IsGreaterThanOrEqualTo(0, listStyleStart);
         var listStyleSlice = appXaml[listStyleStart..];
@@ -120,6 +123,7 @@ public sealed class PlayerContextMenuBehaviorTests
         StringAssert.Contains(inputPopupSlice, "ContextMenuHeaderBrush");
         StringAssert.Contains(inputPopupSlice, "ContextMenuHeaderBorderBrush");
         StringAssert.Contains(inputPopupSlice, "ContextMenuShadowEffect");
+        StringAssert.Contains(inputPopupSlice, "Style=\"{StaticResource DevicePopupListBoxStyle}\"");
         StringAssert.Contains(inputPopupSlice, "&#xE720;");
     }
 
