@@ -54,7 +54,8 @@ public sealed class LayoutRuntimeService
         {
             ShowGameFps = requestedMetrics.Contains(MetricKind.GameFps),
             ShowCpuTemperature = requestedMetrics.Contains(MetricKind.CpuTemperature),
-            ShowGpuTemperature = requestedMetrics.Contains(MetricKind.GpuTemperature)
+            ShowGpuTemperature = requestedMetrics.Contains(MetricKind.GpuTemperature),
+            InputDeviceSwitcherEnabled = features.InputDeviceEnabled
         };
     }
 

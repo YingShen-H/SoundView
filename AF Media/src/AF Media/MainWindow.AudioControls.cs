@@ -33,9 +33,12 @@ public partial class MainWindow
     private readonly ApplicationVolumeService _applicationVolumeService = new(WpfStringLocalizer.Instance);
     private readonly DispatcherTimer _audioMonitorTimer;
     private readonly DispatcherTimer _outputDeviceApplyTimer;
+    private readonly DispatcherTimer _inputDeviceApplyTimer;
+    private readonly DispatcherTimer _inputDeviceStatusHideTimer;
     private readonly DispatcherTimer _volumeApplyTimer;
     private AudioPopupCoordinator _audioPopupCoordinator = null!;
     private IReadOnlyList<AudioDeviceOption> _outputDevices = [];
+    private IReadOnlyList<AudioDeviceOption> _inputDevices = [];
     private AudioMonitorService? _audioMonitorService;
     private bool _audioMonitorReadyLogged;
     private bool _audioMonitorSignalLogged;
@@ -43,6 +46,8 @@ public partial class MainWindow
     // Output-device wheel input previews a candidate, then applies it after one idle second.
     private string? _pendingOutputDeviceId;
     private int _pendingOutputDeviceWheelSteps;
+    private string? _pendingInputDeviceId;
+    private int _pendingInputDeviceWheelSteps;
     private ApplicationVolumeSnapshot? _currentApplicationVolume;
     // 组件图标气泡：当前输出设备名（惰性拉取，失败按 30s 退避重试）。
     // Component icon bubbles: current output device name (lazy fetch, 30s backoff on failure).
@@ -69,6 +74,8 @@ public partial class MainWindow
     private bool _isProcessingOutputDeviceWheel;
     private bool _isProcessingVolumeWheel;
     private bool _outputDeviceWheelUsesCompactStatus;
+    private bool _isProcessingInputDeviceWheel;
+    private bool _inputDeviceWheelUsesCompactStatus;
     private bool _volumeWheelUsesCompactStatus;
     private bool _showingVolumeHoverStatus;
     private readonly float[] _audioSpectrum = new float[AudioMonitorService.BandCount];
@@ -734,6 +741,301 @@ public partial class MainWindow
     {
         UpdateMouseHookState();
         ScheduleCollapse();
+    }
+    private void ApplyInputDeviceSettings()
+    {
+        if (_metricSettings.InputDeviceSwitcherEnabled)
+        {
+            return;
+        }
+
+        _audioPopupCoordinator.CloseInputDevicePopups();
+        _inputDeviceApplyTimer.Stop();
+        _inputDeviceStatusHideTimer.Stop();
+        _pendingInputDeviceId = null;
+        _pendingInputDeviceWheelSteps = 0;
+        _inputDeviceWheelUsesCompactStatus = false;
+        _inputDevices = [];
+        InputDeviceList.ItemsSource = null;
+    }
+
+    private async Task RefreshInputDevicesAsync(string? preferredId = null)
+    {
+        try
+        {
+            var devices = await _audioDeviceService.GetCaptureDevicesAsync()
+                .WaitAsync(TimeSpan.FromSeconds(2));
+            _inputDevices = devices;
+            InputDeviceList.ItemsSource = devices;
+
+            var selected = devices.FirstOrDefault(device =>
+                    !string.IsNullOrWhiteSpace(preferredId) &&
+                    string.Equals(device.Id, preferredId, StringComparison.OrdinalIgnoreCase)) ??
+                devices.FirstOrDefault(device => device.IsDefault) ??
+                devices.FirstOrDefault();
+            InputDeviceList.SelectedItem = selected;
+
+            var current = devices.FirstOrDefault(device => device.IsDefault) ?? selected;
+            InputDeviceCurrentText.Text = current?.DisplayName ?? Loc.Get("Main.Device.NotFound");
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLogService.Write("input-device-refresh", exception);
+            _inputDevices = [];
+            InputDeviceList.ItemsSource = null;
+            InputDeviceCurrentText.Text = Loc.Get("Main.Device.ReadFailed");
+        }
+    }
+
+    private async void InputDeviceButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        _audioPopupCoordinator.CloseOutputDevicePopups();
+        _audioPopupCoordinator.CloseVolumePopups();
+        _inputDeviceStatusHideTimer.Stop();
+        InputDeviceStatusPopup.IsOpen = false;
+        if (_audioPopupCoordinator.IsInputDeviceOpen)
+        {
+            InputDevicePopup.IsOpen = false;
+            return;
+        }
+
+        await RefreshInputDevicesAsync(_pendingInputDeviceId);
+        if (_inputDevices.Count > 0)
+        {
+            InputDevicePopup.IsOpen = true;
+        }
+        else
+        {
+            InputDeviceStatusText.Text = Loc.Get("Main.Device.NoInputDevices");
+            InputDeviceStatusPopup.IsOpen = true;
+            _inputDeviceStatusHideTimer.Stop();
+            _inputDeviceStatusHideTimer.Start();
+        }
+    }
+
+    private async void InputDeviceList_OnPreviewMouseLeftButtonUp(
+        object sender,
+        MouseButtonEventArgs e)
+    {
+        var container = ItemsControl.ContainerFromElement(
+            InputDeviceList,
+            e.OriginalSource as DependencyObject) as ListBoxItem;
+        if (container?.DataContext is not AudioDeviceOption device)
+        {
+            return;
+        }
+
+        e.Handled = true;
+        _inputDeviceApplyTimer.Stop();
+        _inputDeviceStatusHideTimer.Stop();
+        InputDeviceStatusPopup.IsOpen = false;
+        _pendingInputDeviceId = null;
+        _pendingInputDeviceWheelSteps = 0;
+        _inputDeviceWheelUsesCompactStatus = false;
+        InputDeviceList.SelectedItem = device;
+        if (await SwitchInputDeviceAsync(device))
+        {
+            InputDevicePopup.IsOpen = false;
+        }
+    }
+
+    private void InputDevicePopup_OnPreviewMouseWheel(
+        object sender,
+        MouseWheelEventArgs e)
+    {
+        e.Handled = true;
+        QueueInputDeviceFromWheel(e.Delta, useCompactStatus: false);
+    }
+
+    private void InputDevicePopup_OnClosed(object? sender, EventArgs e)
+    {
+        UpdateMouseHookState();
+        ScheduleCollapse();
+    }
+
+    private void QueueInputDeviceFromWheel(int delta, bool useCompactStatus)
+    {
+        if (delta == 0)
+        {
+            return;
+        }
+
+        _inputDeviceWheelUsesCompactStatus = useCompactStatus;
+        var stepCount = WheelInput.GetStepCount(delta);
+        _pendingInputDeviceWheelSteps += delta > 0 ? -stepCount : stepCount;
+        _ = ProcessInputDeviceWheelAsync();
+    }
+
+    private async Task ProcessInputDeviceWheelAsync()
+    {
+        if (_isProcessingInputDeviceWheel)
+        {
+            return;
+        }
+
+        _isProcessingInputDeviceWheel = true;
+        try
+        {
+            if (_inputDevices.Count == 0 ||
+                (_pendingInputDeviceId is null &&
+                 !_audioPopupCoordinator.IsInputDeviceOpen &&
+                 !_audioPopupCoordinator.IsInputDeviceStatusOpen))
+            {
+                await RefreshInputDevicesAsync(_pendingInputDeviceId);
+            }
+
+            if (_inputDevices.Count == 0)
+            {
+                _pendingInputDeviceWheelSteps = 0;
+                if (_inputDeviceWheelUsesCompactStatus)
+                {
+                    InputDeviceStatusText.Text = Loc.Get("Main.Device.NoInputDevices");
+                    InputDeviceStatusPopup.IsOpen = true;
+                    _inputDeviceApplyTimer.Stop();
+                    _inputDeviceStatusHideTimer.Stop();
+                    _inputDeviceStatusHideTimer.Start();
+                }
+
+                return;
+            }
+
+            while (_pendingInputDeviceWheelSteps != 0)
+            {
+                var wheelSteps = _pendingInputDeviceWheelSteps;
+                _pendingInputDeviceWheelSteps = 0;
+                var currentIndex = -1;
+                if (!string.IsNullOrWhiteSpace(_pendingInputDeviceId))
+                {
+                    currentIndex = FindInputDeviceIndex(_pendingInputDeviceId);
+                }
+
+                if (currentIndex < 0)
+                {
+                    currentIndex = _inputDevices
+                        .Select((device, index) => (device, index))
+                        .Where(pair => pair.device.IsDefault)
+                        .Select(pair => pair.index)
+                        .DefaultIfEmpty(0)
+                        .First();
+                }
+
+                var nextIndex = WheelInput.MoveCircular(
+                    currentIndex,
+                    wheelSteps,
+                    _inputDevices.Count);
+
+                var nextDevice = _inputDevices[nextIndex];
+                _pendingInputDeviceId = nextDevice.Id;
+                InputDeviceList.SelectedItem = nextDevice;
+                InputDeviceCurrentText.Text = nextDevice.DisplayName;
+                if (_inputDeviceWheelUsesCompactStatus)
+                {
+                    _audioPopupCoordinator.CloseOutputDevicePopups();
+                    _audioPopupCoordinator.CloseVolumePopups();
+                    _inputDeviceStatusHideTimer.Stop();
+                    InputDeviceStatusText.Text = Loc.Get("Main.Device.InputFormat", nextDevice.DisplayName);
+                    InputDeviceStatusPopup.IsOpen = true;
+                    InputDevicePopup.IsOpen = false;
+                }
+                else
+                {
+                    _inputDeviceStatusHideTimer.Stop();
+                    InputDeviceStatusPopup.IsOpen = false;
+                    InputDevicePopup.IsOpen = true;
+                    InputDeviceList.ScrollIntoView(nextDevice);
+                }
+
+                _inputDeviceApplyTimer.Stop();
+                _inputDeviceApplyTimer.Start();
+            }
+        }
+        finally
+        {
+            _isProcessingInputDeviceWheel = false;
+            if (_pendingInputDeviceWheelSteps != 0)
+            {
+                _ = ProcessInputDeviceWheelAsync();
+            }
+        }
+    }
+
+    private int FindInputDeviceIndex(string deviceId)
+    {
+        for (var index = 0; index < _inputDevices.Count; index++)
+        {
+            if (string.Equals(
+                    _inputDevices[index].Id,
+                    deviceId,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return index;
+            }
+        }
+
+        return -1;
+    }
+
+    private async void OnInputDeviceApplyTimerTick(object? sender, EventArgs e)
+    {
+        _inputDeviceApplyTimer.Stop();
+        var compactStatus = _inputDeviceWheelUsesCompactStatus;
+        _inputDeviceWheelUsesCompactStatus = false;
+        InputDevicePopup.IsOpen = false;
+        var deviceId = _pendingInputDeviceId;
+        _pendingInputDeviceId = null;
+        var device = _inputDevices.FirstOrDefault(candidate =>
+            string.Equals(candidate.Id, deviceId, StringComparison.OrdinalIgnoreCase));
+        if (device is not null)
+        {
+            var switched = device.IsDefault || await SwitchInputDeviceAsync(device);
+            if (switched && compactStatus)
+            {
+                InputDeviceStatusText.Text = Loc.Get("Main.Device.InputFormat", device.DisplayName);
+                InputDeviceStatusPopup.IsOpen = true;
+                _inputDeviceStatusHideTimer.Stop();
+                _inputDeviceStatusHideTimer.Start();
+                return;
+            }
+        }
+
+        if (!InputDeviceStatusPopup.IsOpen || !_inputDeviceStatusHideTimer.IsEnabled)
+        {
+            InputDeviceStatusPopup.IsOpen = false;
+        }
+    }
+
+    private void OnInputDeviceStatusHideTimerTick(object? sender, EventArgs e)
+    {
+        _inputDeviceStatusHideTimer.Stop();
+        if (_pendingInputDeviceId is null)
+        {
+            InputDeviceStatusPopup.IsOpen = false;
+        }
+    }
+
+    private async Task<bool> SwitchInputDeviceAsync(AudioDeviceOption device)
+    {
+        try
+        {
+            await Task.Run(() => _audioDeviceService.SetDefaultCaptureDevice(device.PolicyId))
+                .WaitAsync(TimeSpan.FromSeconds(3));
+            await Task.Delay(120);
+            await RefreshInputDevicesAsync(device.Id);
+            return true;
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLogService.Write(
+                "input-device-switch",
+                exception,
+                $"Device={device.DisplayName};Id={device.Id}");
+            InputDeviceCurrentText.Text = Loc.Get("Main.Device.SwitchFailed");
+            InputDeviceStatusText.Text = Loc.Get("Main.Device.InputSwitchFailedFormat", exception.Message);
+            InputDeviceStatusPopup.IsOpen = true;
+            _inputDeviceStatusHideTimer.Stop();
+            _inputDeviceStatusHideTimer.Start();
+            return false;
+        }
     }
 
     private async Task RefreshCurrentMediaVolumeAsync(

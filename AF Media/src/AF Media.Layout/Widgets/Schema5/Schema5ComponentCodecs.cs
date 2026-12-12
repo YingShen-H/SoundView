@@ -13,6 +13,7 @@ internal static class Schema5ComponentCodecs
         new MediaSourceSchema5Codec(),
         new PlaybackCommandSchema5Codec(),
         new OutputDeviceSchema5Codec(),
+        new InputDeviceSchema5Codec(),
         new VolumeSchema5Codec(),
         new SpectrumSchema5Codec(),
         new MetricsSchema5Codec(),

@@ -13,6 +13,7 @@ internal sealed class PlaybackCommandSchema5Codec : Schema5ComponentCodec<Playba
     protected override IComponentSettings? FromSchema5(CommandWidgetSettings settings) => settings.Command switch
     {
         MediaCommandKind.SelectOutputDevice => new OutputDeviceSettings(settings.ButtonSizeDip),
+        MediaCommandKind.SelectInputDevice => new InputDeviceSettings(settings.ButtonSizeDip),
         MediaCommandKind.AdjustVolume => new VolumeSettings(settings.ButtonSizeDip),
         _ => new PlaybackCommandSettings((PlaybackCommandKind)settings.Command, settings.ButtonSizeDip)
     };
@@ -34,4 +35,13 @@ internal sealed class VolumeSchema5Codec : Schema5ComponentCodec<VolumeSettings,
         new(MediaCommandKind.AdjustVolume, settings.ButtonSizeDip);
     protected override VolumeSettings? FromSchema5(CommandWidgetSettings settings) =>
         settings.Command == MediaCommandKind.AdjustVolume ? new(settings.ButtonSizeDip) : null;
+}
+
+internal sealed class InputDeviceSchema5Codec : Schema5ComponentCodec<InputDeviceSettings, CommandWidgetSettings>
+{
+    public override string TypeId => ComponentTypeIds.InputDevice;
+    protected override CommandWidgetSettings ToSchema5(InputDeviceSettings settings) =>
+        new(MediaCommandKind.SelectInputDevice, settings.ButtonSizeDip);
+    protected override InputDeviceSettings? FromSchema5(CommandWidgetSettings settings) =>
+        settings.Command == MediaCommandKind.SelectInputDevice ? new(settings.ButtonSizeDip) : null;
 }

@@ -151,6 +151,7 @@ public partial class MainWindow
         }
 
         ApplyOutputDeviceSettings();
+        ApplyInputDeviceSettings();
         ApplyVolumeControlSettings();
         _metricCycleIndex = 0;
         _metricCycleTicks = 0;

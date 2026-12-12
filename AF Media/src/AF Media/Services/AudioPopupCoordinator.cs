@@ -15,18 +15,23 @@ internal sealed class AudioPopupCoordinator : IDisposable
     private readonly Popup _outputDeviceStatusPopup;
     private readonly Popup _volumeControlPopup;
     private readonly Popup _volumeStatusPopup;
+    private readonly Popup? _inputDevicePopup;
+    private readonly Popup? _inputDeviceStatusPopup;
     private readonly Action _volumeInteractionClosed;
     private readonly DispatcherTimer _volumeCloseTimer;
     private bool _disposed;
 
     internal AudioPopupCoordinator(Popup outputDevicePopup, Popup outputDeviceStatusPopup,
         Popup volumeControlPopup, Popup volumeStatusPopup, Dispatcher dispatcher,
-        Action volumeInteractionClosed)
+        Action volumeInteractionClosed,
+        Popup? inputDevicePopup = null, Popup? inputDeviceStatusPopup = null)
     {
         _outputDevicePopup = outputDevicePopup;
         _outputDeviceStatusPopup = outputDeviceStatusPopup;
         _volumeControlPopup = volumeControlPopup;
         _volumeStatusPopup = volumeStatusPopup;
+        _inputDevicePopup = inputDevicePopup;
+        _inputDeviceStatusPopup = inputDeviceStatusPopup;
         _volumeInteractionClosed = volumeInteractionClosed;
         _volumeCloseTimer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background,
             OnVolumeCloseTimerTick, dispatcher);
@@ -34,9 +39,11 @@ internal sealed class AudioPopupCoordinator : IDisposable
 
     internal bool IsOutputDeviceOpen => _outputDevicePopup.IsOpen;
     internal bool IsOutputDeviceStatusOpen => _outputDeviceStatusPopup.IsOpen;
+    internal bool IsInputDeviceOpen => _inputDevicePopup?.IsOpen == true;
+    internal bool IsInputDeviceStatusOpen => _inputDeviceStatusPopup?.IsOpen == true;
     internal bool IsVolumeControlOpen => _volumeControlPopup.IsOpen;
     internal bool IsVolumeStatusOpen => _volumeStatusPopup.IsOpen;
-    internal bool IsAnyPrimaryOpen => IsOutputDeviceOpen || IsVolumeControlOpen;
+    internal bool IsAnyPrimaryOpen => IsOutputDeviceOpen || IsInputDeviceOpen || IsVolumeControlOpen;
     internal bool IsVolumeClosePending => _volumeCloseTimer.IsEnabled;
 
     internal void StartVolumeInteractionClose()
@@ -52,6 +59,8 @@ internal sealed class AudioPopupCoordinator : IDisposable
     {
         _outputDevicePopup.IsOpen = false;
         _outputDeviceStatusPopup.IsOpen = false;
+        if (_inputDevicePopup is not null) _inputDevicePopup.IsOpen = false;
+        if (_inputDeviceStatusPopup is not null) _inputDeviceStatusPopup.IsOpen = false;
         _volumeControlPopup.IsOpen = false;
         _volumeStatusPopup.IsOpen = false;
         _volumeCloseTimer.Stop();
@@ -62,6 +71,12 @@ internal sealed class AudioPopupCoordinator : IDisposable
     {
         _outputDevicePopup.IsOpen = false;
         _outputDeviceStatusPopup.IsOpen = false;
+    }
+
+    internal void CloseInputDevicePopups()
+    {
+        if (_inputDevicePopup is not null) _inputDevicePopup.IsOpen = false;
+        if (_inputDeviceStatusPopup is not null) _inputDeviceStatusPopup.IsOpen = false;
     }
 
     internal void CloseVolumePopups()
@@ -87,9 +102,12 @@ internal sealed class AudioPopupCoordinator : IDisposable
             _volumeControlPopup,
             _outputDevicePopup,
             _outputDeviceStatusPopup,
+            _inputDevicePopup,
+            _inputDeviceStatusPopup,
             _volumeStatusPopup
         })
         {
+            if (popup is null) continue;
             popup.Placement = placement;
             popup.HorizontalOffset = horizontalOffset;
             popup.VerticalOffset = verticalOffset;
@@ -113,6 +131,11 @@ internal sealed class AudioPopupCoordinator : IDisposable
             _outputDevicePopup.PlacementTarget = target;
             _outputDeviceStatusPopup.PlacementTarget = target;
         }
+        else if (command == MediaCommandKind.SelectInputDevice)
+        {
+            if (_inputDevicePopup is not null) _inputDevicePopup.PlacementTarget = target;
+            if (_inputDeviceStatusPopup is not null) _inputDeviceStatusPopup.PlacementTarget = target;
+        }
         else if (command == MediaCommandKind.AdjustVolume)
         {
             _volumeControlPopup.PlacementTarget = target;
@@ -123,8 +146,6 @@ internal sealed class AudioPopupCoordinator : IDisposable
     private void OnVolumeCloseTimerTick(object? sender, EventArgs e)
     {
         _volumeCloseTimer.Stop();
-        // Keep a hovered or captured slider alive. Retry after interaction ends
-        // so wheel feedback still dismisses normally when the pointer leaves.
         if (_volumeControlPopup.IsOpen &&
             _volumeControlPopup.Child is UIElement child &&
             (child.IsMouseOver || child.IsMouseCaptureWithin))

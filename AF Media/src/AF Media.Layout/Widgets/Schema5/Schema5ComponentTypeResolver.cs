@@ -14,6 +14,7 @@ internal static class Schema5ComponentTypeResolver
             ? command.Command switch
             {
                 MediaCommandKind.SelectOutputDevice => ComponentTypeIds.OutputDevice,
+                MediaCommandKind.SelectInputDevice => ComponentTypeIds.InputDevice,
                 MediaCommandKind.AdjustVolume => ComponentTypeIds.Volume,
                 _ => ComponentTypeIds.PlaybackCommand
             }

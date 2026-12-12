@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
@@ -41,6 +41,11 @@
   <sys:String x:Key="Main.Device.ReadFailedFormat">Could not read output devices: {0}</sys:String>
   <sys:String x:Key="Main.Device.SwitchFailed">Switch failed</sys:String>
   <sys:String x:Key="Main.Device.SwitchFailedFormat">Could not switch output device: {0}</sys:String>
+  <sys:String x:Key="Main.Device.Input">Microphone</sys:String>
+  <sys:String x:Key="Main.Device.InputFormat">Microphone: {0}</sys:String>
+  <sys:String x:Key="Main.Device.NoInputDevices">No microphones available</sys:String>
+  <sys:String x:Key="Main.Device.InputReadFailedFormat">Could not read microphones: {0}</sys:String>
+  <sys:String x:Key="Main.Device.InputSwitchFailedFormat">Could not switch microphone: {0}</sys:String>
 
   <!-- Media volume -->
   <sys:String x:Key="Main.Volume.Current">Current media volume</sys:String>
@@ -307,6 +312,8 @@
   <sys:String x:Key="Settings.LayoutWidget.CommandDescription">Runs previous, play, next, or device actions.</sys:String>
   <sys:String x:Key="Settings.LayoutWidget.OutputDeviceTitle">Output device widget</sys:String>
   <sys:String x:Key="Settings.LayoutWidget.OutputDeviceDescription">Shows and switches the current audio output device.</sys:String>
+  <sys:String x:Key="Settings.LayoutWidget.InputDeviceTitle">Microphone widget</sys:String>
+  <sys:String x:Key="Settings.LayoutWidget.InputDeviceDescription">Shows and switches the current microphone input device.</sys:String>
   <sys:String x:Key="Settings.LayoutWidget.VolumeTitle">Volume widget</sys:String>
   <sys:String x:Key="Settings.LayoutWidget.VolumeDescription">Shows and adjusts the current media volume.</sys:String>
   <sys:String x:Key="Settings.LayoutWidget.MetricsTitle">Metrics widget</sys:String>

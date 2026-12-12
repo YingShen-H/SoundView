@@ -26,6 +26,7 @@ public sealed partial class PlaybackCommandViewModel : ComponentViewModelBase
         PlaybackCommandKind.SelectSource => "\uE8F4",
         PlaybackCommandKind.AdjustVolume => "\uE767",
         PlaybackCommandKind.SelectOutputDevice => "\uE7F5",
+        PlaybackCommandKind.SelectInputDevice => "\uE720",
         PlaybackCommandKind.PlayPause when IsPlaying => "\uE769",
         _ => "\uE768"
     };

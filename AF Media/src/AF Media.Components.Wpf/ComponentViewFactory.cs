@@ -9,6 +9,7 @@ using AFMedia.Components.Wpf.BuiltIn.MediaSource;
 using AFMedia.Components.Wpf.BuiltIn.MediaText;
 using AFMedia.Components.Wpf.BuiltIn.Lyrics;
 using AFMedia.Components.Wpf.BuiltIn.Metrics;
+using AFMedia.Components.Wpf.BuiltIn.InputDevice;
 using AFMedia.Components.Wpf.BuiltIn.OutputDevice;
 using AFMedia.Components.Wpf.BuiltIn.PlaybackCommand;
 using AFMedia.Components.Wpf.BuiltIn.Separator;
@@ -30,7 +31,9 @@ public interface IComponentViewFactory
         Action<int, object?>? outputDeviceWheelRequested = null,
         Action<int, object?>? volumeWheelRequested = null,
         Action<bool, object?>? volumeHoverRequested = null,
-        Action? metricsRequested = null);
+        Action? metricsRequested = null,
+        Action<object?>? inputDeviceRequested = null,
+        Action<int, object?>? inputDeviceWheelRequested = null);
 }
 
 public sealed class DefaultComponentViewFactory : IComponentViewFactory
@@ -45,7 +48,9 @@ public sealed class DefaultComponentViewFactory : IComponentViewFactory
         Action<int, object?>? outputDeviceWheelRequested = null,
         Action<int, object?>? volumeWheelRequested = null,
         Action<bool, object?>? volumeHoverRequested = null,
-        Action? metricsRequested = null)
+        Action? metricsRequested = null,
+        Action<object?>? inputDeviceRequested = null,
+        Action<int, object?>? inputDeviceWheelRequested = null)
     {
         return settings switch
         {
@@ -55,6 +60,7 @@ public sealed class DefaultComponentViewFactory : IComponentViewFactory
             MediaSourceSettings source => new MediaSourceViewModel(instanceId, source, sourceRequested),
             PlaybackCommandSettings command => new PlaybackCommandViewModel(instanceId, command, commandRequested),
             OutputDeviceSettings device => new OutputDeviceViewModel(instanceId, device, deviceRequested, outputDeviceWheelRequested),
+            InputDeviceSettings device => new InputDeviceViewModel(instanceId, device, inputDeviceRequested, inputDeviceWheelRequested),
             VolumeSettings volume => new VolumeViewModel(instanceId, volume, volumeRequested, volumeWheelRequested, volumeHoverRequested),
             SpectrumSettings spectrum => new SpectrumViewModel(instanceId, spectrum),
             MetricsSettings metrics => new MetricsViewModel(instanceId, metrics, metricsRequested),
@@ -82,7 +88,9 @@ public static class ComponentViewFactory
         Action<int, object?>? outputDeviceWheelRequested = null,
         Action<int, object?>? volumeWheelRequested = null,
         Action<bool, object?>? volumeHoverRequested = null,
-        Action? metricsRequested = null) =>
+        Action? metricsRequested = null,
+        Action<object?>? inputDeviceRequested = null,
+        Action<int, object?>? inputDeviceWheelRequested = null) =>
         Default.Create(
             instanceId,
             settings,
@@ -93,5 +101,7 @@ public static class ComponentViewFactory
             outputDeviceWheelRequested,
             volumeWheelRequested,
             volumeHoverRequested,
-            metricsRequested);
+            metricsRequested,
+            inputDeviceRequested,
+            inputDeviceWheelRequested);
 }

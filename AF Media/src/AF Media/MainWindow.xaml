@@ -706,6 +706,82 @@
       </Border>
     </Popup>
 
+    <Popup x:Name="InputDevicePopup"
+           Placement="Top"
+           VerticalOffset="-7"
+           AllowsTransparency="True"
+           StaysOpen="False"
+           PopupAnimation="Fade"
+           Opened="AudioControlPopup_OnOpened"
+           Closed="InputDevicePopup_OnClosed">
+      <Border Width="268"
+              MaxHeight="360"
+              Padding="8"
+              Background="{DynamicResource MenuBackgroundBrush}"
+              BorderBrush="{DynamicResource MenuBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="8"
+              PreviewMouseWheel="InputDevicePopup_OnPreviewMouseWheel">
+        <StackPanel>
+          <DockPanel Margin="4,2,4,8">
+            <TextBlock Text="{DynamicResource Main.Device.Input}"
+                       Foreground="{DynamicResource MenuPrimaryTextBrush}"
+                       FontFamily="{DynamicResource AppTextFontFamily}"
+                       FontSize="13"
+                       FontWeight="SemiBold" />
+            <TextBlock x:Name="InputDeviceCurrentText"
+                       DockPanel.Dock="Right"
+                       MaxWidth="150"
+                       TextTrimming="CharacterEllipsis"
+                       Foreground="{DynamicResource MenuSecondaryTextBrush}"
+                       FontFamily="{DynamicResource AppTextFontFamily}"
+                       FontSize="11"
+                       HorizontalAlignment="Right" />
+          </DockPanel>
+          <ListBox x:Name="InputDeviceList"
+                   MaxHeight="300"
+                   BorderThickness="0"
+                   Background="Transparent"
+                   Foreground="{DynamicResource MenuPrimaryTextBrush}"
+                   ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+                   ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                   ItemContainerStyle="{StaticResource OutputDeviceListItemStyle}"
+                   PreviewMouseLeftButtonUp="InputDeviceList_OnPreviewMouseLeftButtonUp">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <TextBlock Text="{Binding DisplayName}"
+                           TextTrimming="CharacterEllipsis"
+                           FontFamily="{DynamicResource AppTextFontFamily}"
+                           FontSize="12.5" />
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </StackPanel>
+      </Border>
+    </Popup>
+
+    <Popup x:Name="InputDeviceStatusPopup"
+           Placement="Top"
+           VerticalOffset="-7"
+           AllowsTransparency="True"
+           StaysOpen="True"
+           PopupAnimation="Fade">
+      <Border MaxWidth="300"
+              Padding="10,6"
+              Background="{DynamicResource MenuBackgroundBrush}"
+              BorderBrush="{DynamicResource MenuBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="5"
+              IsHitTestVisible="False">
+        <TextBlock x:Name="InputDeviceStatusText"
+                   Foreground="{DynamicResource MenuPrimaryTextBrush}"
+                   FontFamily="{DynamicResource AppTextFontFamily}"
+                   FontSize="12"
+                   TextTrimming="CharacterEllipsis"
+                   TextWrapping="NoWrap" />
+      </Border>
+    </Popup>
+
     <Popup x:Name="VolumeStatusPopup"
            PlacementTarget="{Binding ElementName=VolumeControlHost}"
            Placement="Top"

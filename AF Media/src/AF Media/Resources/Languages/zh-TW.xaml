@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=System.Runtime">
 
@@ -40,6 +40,11 @@
   <sys:String x:Key="Main.Device.ReadFailedFormat">無法讀取輸出裝置：{0}</sys:String>
   <sys:String x:Key="Main.Device.SwitchFailed">切換失敗</sys:String>
   <sys:String x:Key="Main.Device.SwitchFailedFormat">無法切換輸出裝置：{0}</sys:String>
+  <sys:String x:Key="Main.Device.Input">麥克風</sys:String>
+  <sys:String x:Key="Main.Device.InputFormat">麥克風：{0}</sys:String>
+  <sys:String x:Key="Main.Device.NoInputDevices">目前沒有可用的麥克風</sys:String>
+  <sys:String x:Key="Main.Device.InputReadFailedFormat">無法讀取麥克風：{0}</sys:String>
+  <sys:String x:Key="Main.Device.InputSwitchFailedFormat">無法切換麥克風：{0}</sys:String>
 
   <!-- 媒體音量 -->
   <sys:String x:Key="Main.Volume.Current">目前媒體音量</sys:String>
@@ -306,6 +311,8 @@
   <sys:String x:Key="Settings.LayoutWidget.CommandDescription">執行上一首、播放、下一首或裝置控制操作。</sys:String>
   <sys:String x:Key="Settings.LayoutWidget.OutputDeviceTitle">輸出裝置元件</sys:String>
   <sys:String x:Key="Settings.LayoutWidget.OutputDeviceDescription">顯示並切換目前的音訊輸出裝置。</sys:String>
+  <sys:String x:Key="Settings.LayoutWidget.InputDeviceTitle">麥克風元件</sys:String>
+  <sys:String x:Key="Settings.LayoutWidget.InputDeviceDescription">顯示並切換目前的麥克風輸入裝置。</sys:String>
   <sys:String x:Key="Settings.LayoutWidget.VolumeTitle">音量元件</sys:String>
   <sys:String x:Key="Settings.LayoutWidget.VolumeDescription">顯示並調整目前的媒體音量。</sys:String>
   <sys:String x:Key="Settings.LayoutWidget.MetricsTitle">效能指標元件</sys:String>

@@ -7,6 +7,7 @@
     <ResourceDictionary Source="BuiltIn/MediaSource/MediaSourceTemplates.xaml" />
     <ResourceDictionary Source="BuiltIn/PlaybackCommand/PlaybackCommandTemplates.xaml" />
     <ResourceDictionary Source="BuiltIn/OutputDevice/OutputDeviceTemplates.xaml" />
+    <ResourceDictionary Source="BuiltIn/InputDevice/InputDeviceTemplates.xaml" />
     <ResourceDictionary Source="BuiltIn/Volume/VolumeTemplates.xaml" />
     <ResourceDictionary Source="BuiltIn/Spectrum/SpectrumTemplates.xaml" />
     <ResourceDictionary Source="BuiltIn/Metrics/MetricsTemplates.xaml" />

@@ -13,6 +13,9 @@ using AFMedia.Adapters;
 using AFMedia.Controls;
 using AFMedia.Components.Wpf;
 using AFMedia.Layout.Widgets;
+using AFMedia.Components.Wpf.BuiltIn.InputDevice;
+using AFMedia.Components.Wpf.BuiltIn.OutputDevice;
+using AFMedia.Components.Wpf.BuiltIn.Volume;
 using AFMedia.Interop;
 using AFMedia.Models;
 using AFMedia.Services;
@@ -115,7 +118,9 @@ public partial class MainWindow : Window
             VolumeControlPopup,
             VolumeStatusPopup,
             Dispatcher,
-            () => _volumeWheelUsesCompactStatus = false);
+            () => _volumeWheelUsesCompactStatus = false,
+            InputDevicePopup,
+            InputDeviceStatusPopup);
         InitializeComponentLayout(settings.Layout);
         // The media service starts with a disconnected snapshot and may deduplicate the first empty-session update.
         // Seed the current no-media copy explicitly so the first frame uses the user's configured text.
@@ -225,6 +230,18 @@ public partial class MainWindow : Window
             OnOutputDeviceApplyTimerTick,
             Dispatcher);
         _outputDeviceApplyTimer.Stop();
+        _inputDeviceApplyTimer = new DispatcherTimer(
+            TimeSpan.FromMilliseconds(450),
+            DispatcherPriority.Background,
+            OnInputDeviceApplyTimerTick,
+            Dispatcher);
+        _inputDeviceApplyTimer.Stop();
+        _inputDeviceStatusHideTimer = new DispatcherTimer(
+            TimeSpan.FromMilliseconds(950),
+            DispatcherPriority.Background,
+            OnInputDeviceStatusHideTimerTick,
+            Dispatcher);
+        _inputDeviceStatusHideTimer.Stop();
         _volumeApplyTimer = new DispatcherTimer(
             TimeSpan.FromMilliseconds(90),
             DispatcherPriority.Background,
@@ -375,6 +392,8 @@ public partial class MainWindow : Window
         _marqueeTimer.Stop();
         _audioMonitorTimer.Stop();
         _outputDeviceApplyTimer.Stop();
+        _inputDeviceApplyTimer.Stop();
+        _inputDeviceStatusHideTimer.Stop();
         _volumeApplyTimer.Stop();
         _audioPopupCoordinator.Dispose();
         _edgeAnimationTimer.Stop();
@@ -790,6 +809,13 @@ public partial class MainWindow : Window
         {
             e.Handled = true;
             QueueOutputDeviceFromWheel(e.Delta, useCompactStatus: false);
+            return;
+        }
+
+        if (_audioPopupCoordinator.IsInputDeviceOpen)
+        {
+            e.Handled = true;
+            QueueInputDeviceFromWheel(e.Delta, useCompactStatus: false);
             return;
         }
 
@@ -1351,8 +1377,13 @@ public partial class MainWindow : Window
     {
         for (var current = source; current is not null; current = VisualTreeHelper.GetParent(current))
         {
+            if (current is FrameworkElement { DataContext: OutputDeviceViewModel or InputDeviceViewModel or VolumeViewModel })
+            {
+                return true;
+            }
+
             if (current is FrameworkElement { Tag: MediaCommandKind command } &&
-                command is MediaCommandKind.SelectOutputDevice or MediaCommandKind.AdjustVolume &&
+                command is MediaCommandKind.SelectOutputDevice or MediaCommandKind.SelectInputDevice or MediaCommandKind.AdjustVolume &&
                 ComponentLayoutSurface.GetIsInteractiveElement(current))
             {
                 return true;

@@ -15,6 +15,7 @@ public readonly record struct MetricSettings(
     public bool ShowGameFps { get; init; }
     public bool ShowCpuTemperature { get; init; }
     public bool ShowGpuTemperature { get; init; }
+    public bool InputDeviceSwitcherEnabled { get; init; }
 
     public static MetricSettings Default { get; } = new(
         true,

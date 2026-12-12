@@ -5,6 +5,7 @@ using AFMedia.Components.BuiltIn.Playback;
 using AFMedia.Components.BuiltIn.System;
 using AFMedia.Components.Wpf.BuiltIn.Artwork;
 using AFMedia.Components.Wpf.BuiltIn.Metrics;
+using AFMedia.Components.Wpf.BuiltIn.InputDevice;
 using AFMedia.Components.Wpf.BuiltIn.OutputDevice;
 using AFMedia.Components.Wpf.BuiltIn.PlaybackCommand;
 using AFMedia.Components.Wpf.BuiltIn.Spectrum;
@@ -351,6 +352,7 @@ public sealed class ComponentViewModelTests
             typeof(AFMedia.Components.Wpf.BuiltIn.MediaSource.MediaSourceViewModel),
             typeof(PlaybackCommandViewModel),
             typeof(OutputDeviceViewModel),
+            typeof(InputDeviceViewModel),
             typeof(VolumeViewModel),
             typeof(SpectrumViewModel),
             typeof(MetricsViewModel),
@@ -370,6 +372,7 @@ public sealed class ComponentViewModelTests
         {
             new PlaybackCommandView(),
             new OutputDeviceView(),
+            new InputDeviceView(),
             new VolumeView()
         };
 
@@ -486,7 +489,7 @@ public sealed class ComponentViewModelTests
         var document = LayoutDefaultTemplates.LoadDocument();
         using var viewModel = new LayoutEditorViewModel(document, localize: key => key);
 
-        Assert.HasCount(26, viewModel.Palette);
+        Assert.HasCount(27, viewModel.Palette);
         Assert.HasCount(5, viewModel.PaletteGroups);
         Assert.IsTrue(viewModel.Palette.Select(x => x.Token).ToHashSet(StringComparer.Ordinal).IsSupersetOf(
         [
@@ -498,6 +501,7 @@ public sealed class ComponentViewModelTests
             $"{AFMedia.Layout.Models.BuiltInWidgetTypeIds.Command}|{(int)AFMedia.Layout.Models.MediaCommandKind.Next}",
             $"{AFMedia.Layout.Models.BuiltInWidgetTypeIds.Command}|{(int)AFMedia.Layout.Models.MediaCommandKind.SelectSource}",
             $"{AFMedia.Layout.Models.BuiltInWidgetTypeIds.Command}|{(int)AFMedia.Layout.Models.MediaCommandKind.SelectOutputDevice}",
+            $"{AFMedia.Layout.Models.BuiltInWidgetTypeIds.Command}|{(int)AFMedia.Layout.Models.MediaCommandKind.SelectInputDevice}",
             $"{AFMedia.Layout.Models.BuiltInWidgetTypeIds.Command}|{(int)AFMedia.Layout.Models.MediaCommandKind.AdjustVolume}",
             $"{AFMedia.Layout.Models.BuiltInWidgetTypeIds.MediaText}|{(int)AFMedia.Layout.Models.MediaTextKind.Title}",
             $"{AFMedia.Layout.Models.BuiltInWidgetTypeIds.MediaText}|{(int)AFMedia.Layout.Models.MediaTextKind.Artist}",
@@ -644,6 +648,32 @@ public sealed class ComponentViewModelTests
         Assert.IsTrue(viewModel.CanRedo);
     }
 
+
+    [TestMethod]
+    public void InputDeviceViewModelRaisesSelectAndWheelCallbacks()
+    {
+        object? selectedAnchor = null;
+        int wheelDelta = 0;
+        object? wheelAnchor = null;
+        var input = new InputDeviceViewModel(
+            "mic",
+            new InputDeviceSettings(28),
+            anchor => selectedAnchor = anchor,
+            (delta, anchor) =>
+            {
+                wheelDelta = delta;
+                wheelAnchor = anchor;
+            });
+
+        input.SelectCommand.Execute("btn");
+        input.RequestWheel(120, "btn-wheel");
+
+        Assert.AreEqual(28d, input.ButtonSizeDip);
+        Assert.AreEqual("btn", selectedAnchor);
+        Assert.AreEqual(120, wheelDelta);
+        Assert.AreEqual("btn-wheel", wheelAnchor);
+    }
+
     private static IEnumerable<LayoutTreeItemViewModel> Descendants(LayoutTreeItemViewModel item) =>
         new[] { item }.Concat(item.Children.SelectMany(Descendants));
 
@@ -679,7 +709,9 @@ public sealed class ComponentViewModelTests
             Action<int, object?>? outputDeviceWheelRequested = null,
             Action<int, object?>? volumeWheelRequested = null,
             Action<bool, object?>? volumeHoverRequested = null,
-            Action? metricsRequested = null)
+            Action? metricsRequested = null,
+            Action<object?>? inputDeviceRequested = null,
+            Action<int, object?>? inputDeviceWheelRequested = null)
         {
             CreateCount++;
             return ComponentViewFactory.Create(
@@ -692,7 +724,9 @@ public sealed class ComponentViewModelTests
                 outputDeviceWheelRequested,
                 volumeWheelRequested,
                 volumeHoverRequested,
-                metricsRequested);
+                metricsRequested,
+                inputDeviceRequested,
+                inputDeviceWheelRequested);
         }
     }
 }

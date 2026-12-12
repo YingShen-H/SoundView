@@ -86,11 +86,18 @@ public sealed class ComponentArchitectureBaselineTests
             InstanceId = "mapping-volume",
             Settings = new CommandWidgetSettings(MediaCommandKind.AdjustVolume, 24)
         };
+        var input = output with
+        {
+            InstanceId = "mapping-input",
+            Settings = new CommandWidgetSettings(MediaCommandKind.SelectInputDevice, 24)
+        };
 
         Assert.IsTrue(ComponentDefinitionAdapter.TryMapSettings(output, out var outputSettings));
         Assert.IsTrue(ComponentDefinitionAdapter.TryMapSettings(volume, out var volumeSettings));
+        Assert.IsTrue(ComponentDefinitionAdapter.TryMapSettings(input, out var inputSettings));
         Assert.AreEqual(ComponentTypeIds.OutputDevice, outputSettings.TypeId);
         Assert.AreEqual(ComponentTypeIds.Volume, volumeSettings.TypeId);
+        Assert.AreEqual(ComponentTypeIds.InputDevice, inputSettings.TypeId);
     }
 
     [TestMethod]
@@ -180,6 +187,7 @@ public sealed class ComponentArchitectureBaselineTests
             new MediaSourceSettings(12, 1),
             new PlaybackCommandSettings(PlaybackCommandKind.Next, 28),
             new OutputDeviceSettings(30),
+            new InputDeviceSettings(28),
             new VolumeSettings(32),
             new SpectrumSettings(7, 24, 80),
             new MetricsSettings(ComponentMetricKind.SystemCpu, true, 750, [ComponentMetricKind.SystemCpu, ComponentMetricKind.SystemGpu],
@@ -382,6 +390,7 @@ public sealed class ComponentArchitectureBaselineTests
         Assert.DoesNotContain(AFMedia.Layout.Models.MetricKind.SystemCpu, features.RequestedMetrics);
         Assert.IsFalse(features.SpectrumEnabled);
         Assert.IsTrue(features.OutputDeviceEnabled);
+        Assert.IsFalse(features.InputDeviceEnabled);
         Assert.IsTrue(features.VolumeEnabled);
         Assert.IsFalse(features.OpenTaskManagerOnClick);
         Assert.AreEqual(1000, features.MinimumMetricRefreshIntervalMilliseconds);

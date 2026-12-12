@@ -34,6 +34,7 @@ public static class LayoutComponentFeatureQueryService
             .ToHashSet();
         var commands = LayoutProfileQueryService.FindWidgets(profile, ComponentTypeIds.PlaybackCommand)
             .Concat(LayoutProfileQueryService.FindWidgets(profile, ComponentTypeIds.OutputDevice))
+            .Concat(LayoutProfileQueryService.FindWidgets(profile, ComponentTypeIds.InputDevice))
             .Concat(LayoutProfileQueryService.FindWidgets(profile, ComponentTypeIds.Volume))
             .Select(widget => mapper.TryMapSettings(widget, out var settings) ? settings : null)
             .ToHashSet();
@@ -46,7 +47,8 @@ public static class LayoutComponentFeatureQueryService
             metrics.Any(settings => settings.OpenTaskManagerOnClick),
             metrics.Length == 0
                 ? null
-                : metrics.Min(settings => Math.Clamp(settings.RefreshIntervalMilliseconds, 250, 30_000)));
+                : metrics.Min(settings => Math.Clamp(settings.RefreshIntervalMilliseconds, 250, 30_000)),
+            commands.Any(settings => settings is InputDeviceSettings));
     }
 }
 
@@ -56,4 +58,5 @@ public sealed record LayoutComponentFeatureSet(
     bool OutputDeviceEnabled,
     bool VolumeEnabled,
     bool OpenTaskManagerOnClick,
-    int? MinimumMetricRefreshIntervalMilliseconds);
+    int? MinimumMetricRefreshIntervalMilliseconds,
+    bool InputDeviceEnabled = false);

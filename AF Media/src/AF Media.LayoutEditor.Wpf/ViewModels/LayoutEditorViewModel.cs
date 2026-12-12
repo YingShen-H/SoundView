@@ -199,6 +199,7 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
                 ComponentTypeIds.HoverSwitchContainer => "container:hover",
                 ComponentTypeIds.CollapseContainer => "container:edge",
                 ComponentTypeIds.OutputDevice => $"{ComponentTypeIds.PlaybackCommand}|{(int)MediaCommandKind.SelectOutputDevice}",
+                ComponentTypeIds.InputDevice => $"{ComponentTypeIds.PlaybackCommand}|{(int)MediaCommandKind.SelectInputDevice}",
                 ComponentTypeIds.Volume => $"{ComponentTypeIds.PlaybackCommand}|{(int)MediaCommandKind.AdjustVolume}",
                 _ => definition.Metadata.TypeId
             };

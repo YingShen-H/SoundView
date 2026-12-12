@@ -7,8 +7,8 @@ using Windows.Media.Devices;
 namespace AFMedia.Services;
 
 /// <summary>
-/// 枚举 Windows 输出设备，并通过音频策略接口切换默认端点。
-/// Enumerates Windows render devices and switches the default audio endpoint.
+/// 枚举 Windows 输出与输入设备，并通过音频策略接口切换默认端点。
+/// Enumerates Windows render and capture devices and switches default audio endpoints.
 /// </summary>
 public sealed class AudioDeviceService
 {
@@ -23,11 +23,21 @@ public sealed class AudioDeviceService
         _localizer = localizer;
     }
 
-    public async Task<IReadOnlyList<AudioDeviceOption>> GetRenderDevicesAsync()
+    public Task<IReadOnlyList<AudioDeviceOption>> GetRenderDevicesAsync() =>
+        GetDevicesAsync(
+            MediaDevice.GetAudioRenderSelector(),
+            MediaDevice.GetDefaultAudioRenderId(AudioDeviceRole.Default));
+
+    public Task<IReadOnlyList<AudioDeviceOption>> GetCaptureDevicesAsync() =>
+        GetDevicesAsync(
+            MediaDevice.GetAudioCaptureSelector(),
+            MediaDevice.GetDefaultAudioCaptureId(AudioDeviceRole.Default));
+
+    private static async Task<IReadOnlyList<AudioDeviceOption>> GetDevicesAsync(
+        string selector,
+        string defaultId)
     {
-        var defaultId = MediaDevice.GetDefaultAudioRenderId(AudioDeviceRole.Default);
-        var deviceInformation = await DeviceInformation.FindAllAsync(
-            MediaDevice.GetAudioRenderSelector());
+        var deviceInformation = await DeviceInformation.FindAllAsync(selector);
         return deviceInformation
             .Where(device => device.IsEnabled)
             .Select(device => new AudioDeviceOption(
@@ -58,7 +68,13 @@ public sealed class AudioDeviceService
             : deviceInformationId[start..];
     }
 
-    public void SetDefaultRenderDevice(string deviceId)
+    public void SetDefaultRenderDevice(string deviceId) =>
+        SetDefaultDevice(deviceId);
+
+    public void SetDefaultCaptureDevice(string deviceId) =>
+        SetDefaultDevice(deviceId);
+
+    private void SetDefaultDevice(string deviceId)
     {
         object? client = null;
         try

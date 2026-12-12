@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Threading;
+using AFMedia.Models;
 using AFMedia.Services;
 
 namespace AFMedia.Core.Tests;
@@ -72,6 +73,51 @@ public sealed class AudioPopupCoordinatorTests
         {
             volume.IsOpen = false;
             status.IsOpen = false;
+        }
+    }
+
+
+    [STATestMethod]
+    public void CoordinatorTracksAndTargetsInputDevicePopups()
+    {
+        _ = Application.Current ?? new Application();
+        var input = CreateVolumePopup(new Border { Width = 40, Height = 80 });
+        var inputStatus = CreateVolumePopup(new Border { Width = 40, Height = 30 });
+        var target = new Border();
+        using var coordinator = new AudioPopupCoordinator(
+            new Popup(),
+            new Popup(),
+            new Popup(),
+            new Popup(),
+            Dispatcher.CurrentDispatcher,
+            () => { },
+            input,
+            inputStatus);
+        try
+        {
+            coordinator.SetPlacementTarget(MediaCommandKind.SelectInputDevice, target);
+            coordinator.SetPlacement(PlacementMode.Top, 0, -7);
+            input.IsOpen = true;
+            inputStatus.IsOpen = true;
+
+            Assert.AreSame(target, input.PlacementTarget);
+            Assert.AreSame(target, inputStatus.PlacementTarget);
+            Assert.AreEqual(PlacementMode.Top, input.Placement);
+            Assert.AreEqual(-7d, inputStatus.VerticalOffset);
+            Assert.IsTrue(coordinator.IsInputDeviceOpen);
+            Assert.IsTrue(coordinator.IsInputDeviceStatusOpen);
+            Assert.IsTrue(coordinator.IsAnyPrimaryOpen);
+
+            coordinator.CloseInputDevicePopups();
+
+            Assert.IsFalse(input.IsOpen);
+            Assert.IsFalse(inputStatus.IsOpen);
+            Assert.IsFalse(coordinator.IsAnyPrimaryOpen);
+        }
+        finally
+        {
+            input.IsOpen = false;
+            inputStatus.IsOpen = false;
         }
     }
 

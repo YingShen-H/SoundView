@@ -108,7 +108,8 @@ public enum MediaCommandKind
     Next = 2,
     SelectSource = 3,
     AdjustVolume = 4,
-    SelectOutputDevice = 5
+    SelectOutputDevice = 5,
+    SelectInputDevice = 6
 }
 
 /// <summary>

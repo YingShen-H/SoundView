@@ -148,6 +148,7 @@ public partial class SettingsWindow
         new(SectionTag.LayoutEditor, Loc.Get("Settings.Layout.PropertyOpenTaskManager"), Loc.Get("Search.Kw.TaskManager")),
         new(SectionTag.LayoutEditor, Loc.Get("Settings.LayoutWidget.SpectrumTitle"), Loc.Get("Search.Kw.Spectrum")),
         new(SectionTag.LayoutEditor, Loc.Get("Main.Device.Output"), Loc.Get("Search.Kw.OutputSwitch")),
+        new(SectionTag.LayoutEditor, Loc.Get("Main.Device.Input"), Loc.Get("Search.Kw.OutputSwitch")),
         new(SectionTag.LayoutEditor, Loc.Get("Main.Volume.Current"), Loc.Get("Search.Kw.MediaVolume")),
         new(SectionTag.Layout, Loc.Get("Settings.Layout.AvoidTaskbarTitle"), Loc.Get("Search.Kw.AvoidTaskbar")),
         new(SectionTag.Layout, Loc.Get("Settings.Layout.LockPositionTitle"), Loc.Get("Search.Kw.LockPosition")),

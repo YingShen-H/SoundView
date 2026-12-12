@@ -481,7 +481,7 @@ public partial class MainWindow
             var insideExpanded = IsEdgeSurfacePointerInside(state);
             if (isExpanded)
             {
-                if (!insideExpanded && !nearTrigger && !state.Host.IsMouseOver)
+                if (!insideExpanded && !nearTrigger && !state.Host.IsMouseOver && !_audioPopupCoordinator.IsAnyPrimaryOpen)
                 {
                     SetEdgeSurfaceExpanded(state, expanded: false);
                     return;
@@ -510,7 +510,7 @@ public partial class MainWindow
             var insideExpanded = IsEdgeSurfacePointerInside(state);
             if (isExpanded && state.TargetExpanded)
             {
-                if (!insideExpanded && !nearTrigger && !state.Host.IsMouseOver)
+                if (!insideExpanded && !nearTrigger && !state.Host.IsMouseOver && !_audioPopupCoordinator.IsAnyPrimaryOpen)
                 {
                     SetEdgeSurfaceExpanded(state, expanded: false);
                     return;
@@ -934,6 +934,15 @@ public partial class MainWindow
                     e.PlacementTarget ?? OutputDeviceButton,
                     new RoutedEventArgs());
                 break;
+            case MediaCommandKind.SelectInputDevice:
+                if (e.PlacementTarget is not null)
+                {
+                    _audioPopupCoordinator.SetPlacementTarget(MediaCommandKind.SelectInputDevice, e.PlacementTarget);
+                }
+                InputDeviceButton_OnClick(
+                    e.PlacementTarget ?? this,
+                    new RoutedEventArgs());
+                break;
         }
     }
 
@@ -955,6 +964,13 @@ public partial class MainWindow
         {
             _audioPopupCoordinator.SetPlacementTarget(MediaCommandKind.SelectOutputDevice, e.PlacementTarget);
             QueueOutputDeviceFromWheel(e.Delta, useCompactStatus: true);
+            return;
+        }
+
+        if (e.Command == MediaCommandKind.SelectInputDevice)
+        {
+            _audioPopupCoordinator.SetPlacementTarget(MediaCommandKind.SelectInputDevice, e.PlacementTarget);
+            QueueInputDeviceFromWheel(e.Delta, useCompactStatus: true);
             return;
         }
 

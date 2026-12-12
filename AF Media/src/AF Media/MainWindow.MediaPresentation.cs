@@ -291,6 +291,7 @@ public partial class MainWindow
             !_isExpanded ||
             _isMenuOpen ||
             OutputDevicePopup.IsOpen ||
+            InputDevicePopup.IsOpen ||
             VolumeControlPopup.IsOpen ||
             _isDragging ||
             IsCursorInsideWindow())

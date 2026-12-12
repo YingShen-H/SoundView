@@ -18,6 +18,7 @@ using AFMedia.Components.Wpf.BuiltIn.MediaSource;
 using AFMedia.Components.Wpf.BuiltIn.MediaText;
 using AFMedia.Components.Wpf.BuiltIn.Lyrics;
 using AFMedia.Components.Wpf.BuiltIn.Metrics;
+using AFMedia.Components.Wpf.BuiltIn.InputDevice;
 using AFMedia.Components.Wpf.BuiltIn.OutputDevice;
 using AFMedia.Components.Wpf.BuiltIn.PlaybackCommand;
 using AFMedia.Components.Wpf.BuiltIn.Spectrum;
@@ -1628,7 +1629,7 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
     {
         ArtworkViewModel artwork => artwork.Settings.OpenSourceOnClick,
         MetricsViewModel metrics => metrics.Settings.OpenTaskManagerOnClick,
-        MediaSourceViewModel or PlaybackCommandViewModel or OutputDeviceViewModel or VolumeViewModel => true,
+        MediaSourceViewModel or PlaybackCommandViewModel or OutputDeviceViewModel or InputDeviceViewModel or VolumeViewModel => true,
         _ => false
     };
 
@@ -2281,6 +2282,7 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
         MediaCommandKind.SelectSource => Loc.Get("Main.Menu.ShowSource"),
         MediaCommandKind.AdjustVolume => Loc.Get("Main.Volume.Current"),
         MediaCommandKind.SelectOutputDevice => Loc.Get("Main.Device.Output"),
+        MediaCommandKind.SelectInputDevice => Loc.Get("Main.Device.Input"),
         _ => string.Empty
     };
 

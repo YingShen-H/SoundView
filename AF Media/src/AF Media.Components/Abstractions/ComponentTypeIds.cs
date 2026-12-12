@@ -11,6 +11,7 @@ public static class ComponentTypeIds
     public const string MediaSource = "builtin.media-source";
     public const string PlaybackCommand = "builtin.command";
     public const string OutputDevice = "builtin.output-device";
+    public const string InputDevice = "builtin.input-device";
     public const string Volume = "builtin.volume";
     public const string Spectrum = "builtin.spectrum";
     public const string Metrics = "builtin.metrics";

@@ -76,7 +76,7 @@ public partial class ComponentPaletteView : UserControl
         host.Content = item is null ? null : _previewFactory?.Invoke(item);
         _previewHosts[host] = item;
         host.RenderTransform = item?.TypeId is ComponentTypeIds.PlaybackCommand
-            or ComponentTypeIds.OutputDevice or ComponentTypeIds.Volume
+            or ComponentTypeIds.OutputDevice or ComponentTypeIds.InputDevice or ComponentTypeIds.Volume
             ? new TranslateTransform(FixedPreviewHorizontalCorrectionDip, 0)
             : Transform.Identity;
     }

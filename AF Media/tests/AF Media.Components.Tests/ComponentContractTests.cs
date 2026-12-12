@@ -1,6 +1,7 @@
 using AFMedia.Components.Abstractions;
 using AFMedia.Components.BuiltIn;
 using AFMedia.Components.BuiltIn.Layout;
+using AFMedia.Components.BuiltIn.Audio;
 using AFMedia.Components.BuiltIn.Media;
 
 namespace AFMedia.Components.Tests;
@@ -37,7 +38,7 @@ public sealed class ComponentContractTests
     public void EveryDefinitionOwnsTypedDefaultsAndSmallGridWarning()
     {
         var registry = new BuiltInComponentRegistry();
-        Assert.HasCount(20, registry.Items);
+        Assert.HasCount(21, registry.Items);
 
         foreach (var definition in registry.Items)
         {
@@ -108,5 +109,21 @@ public sealed class ComponentContractTests
             definition.Measure(settings, new ComponentMeasureContext(48, 24, 8, false)).PreferredHeight,
             arcMeasured.PreferredHeight);
         Assert.IsNotEmpty(definition.Validate(settings with { OffsetMilliseconds = 60_001 }));
+    }
+
+    [TestMethod]
+    public void InputDeviceDefinitionOwnsSettingsMeasurementAndValidation()
+    {
+        var definition = new InputDeviceDefinition();
+        var settings = definition.CreateDefault();
+        var measured = definition.Measure(settings, new ComponentMeasureContext(48, 24, 8, false));
+
+        Assert.AreEqual(ComponentTypeIds.InputDevice, settings.TypeId);
+        Assert.AreEqual(ComponentCategory.Audio, definition.Metadata.Category);
+        Assert.AreEqual(3, measured.PreferredWidth);
+        Assert.AreEqual(3, measured.PreferredHeight);
+        Assert.IsEmpty(definition.Validate(settings));
+        Assert.IsNotEmpty(definition.Validate(new InputDeviceSettings(19)));
+        Assert.IsNotEmpty(definition.Validate(new InputDeviceSettings(97)));
     }
 }

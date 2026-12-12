@@ -10,4 +10,6 @@ public sealed record ComponentInteractionCallbacks(
     Action<int, object?>? OutputDeviceWheelRequested = null,
     Action<int, object?>? VolumeWheelRequested = null,
     Action<bool, object?>? VolumeHoverRequested = null,
-    Action? MetricsRequested = null);
+    Action? MetricsRequested = null,
+    Action<object?>? InputDeviceRequested = null,
+    Action<int, object?>? InputDeviceWheelRequested = null);

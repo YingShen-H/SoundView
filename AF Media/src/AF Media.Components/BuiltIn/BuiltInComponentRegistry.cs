@@ -34,6 +34,7 @@ public sealed class BuiltInComponentRegistry : IComponentRegistry
         list.Add(new MediaSourceDefinition());
         list.Add(new PlaybackCommandDefinition());
         list.Add(new OutputDeviceDefinition());
+        list.Add(new InputDeviceDefinition());
         list.Add(new VolumeDefinition());
         list.Add(new SpectrumDefinition());
         list.Add(new DedicatedMetricDefinition(

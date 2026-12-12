@@ -409,6 +409,7 @@ public partial class SettingsWindow
             typeId = option switch
             {
                 (int)MediaCommandKind.SelectOutputDevice => ComponentTypeIds.OutputDevice,
+                (int)MediaCommandKind.SelectInputDevice => ComponentTypeIds.InputDevice,
                 (int)MediaCommandKind.AdjustVolume => ComponentTypeIds.Volume,
                 _ => typeId
             };
@@ -426,6 +427,10 @@ public partial class SettingsWindow
                 ComponentTypeIds.OutputDevice =>
                     new CommandWidgetSettings(
                         MediaCommandKind.SelectOutputDevice,
+                        CommandWidgetSettings.DefaultButtonSizeDip),
+                ComponentTypeIds.InputDevice =>
+                    new CommandWidgetSettings(
+                        MediaCommandKind.SelectInputDevice,
                         CommandWidgetSettings.DefaultButtonSizeDip),
                 ComponentTypeIds.Volume =>
                     new CommandWidgetSettings(
@@ -808,7 +813,7 @@ public partial class SettingsWindow
                         $"{metadata.TypeId}|{(int)command}",
                         Loc.Get(GetCommandOptionKey(command)),
                         Loc.Get(metadata.DescriptionResourceKey),
-                        command is MediaCommandKind.AdjustVolume or MediaCommandKind.SelectOutputDevice
+                        command is MediaCommandKind.AdjustVolume or MediaCommandKind.SelectOutputDevice or MediaCommandKind.SelectInputDevice
                             ? ComponentCategory.Audio
                             : ToLegacyComponentCategory(metadata.Category));
                 }
@@ -5411,6 +5416,7 @@ public partial class SettingsWindow
         MediaCommandKind.SelectSource => "Main.Menu.ShowSource",
         MediaCommandKind.AdjustVolume => "Main.Volume.Current",
         MediaCommandKind.SelectOutputDevice => "Main.Device.Output",
+        MediaCommandKind.SelectInputDevice => "Main.Device.Input",
         _ => "Settings.Layout.PropertyCommand"
     };
 
