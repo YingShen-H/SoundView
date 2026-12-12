@@ -202,6 +202,7 @@ public sealed partial class MainWindow : Window
     {
         SetRoutePanelVisible(false);
         StopDeactivationMonitor();
+        StopHeaderContrastTimer();
         if (IsTrayAvailable || _dispatcherQueue is null || _trayRetryTimer is not null)
         {
             return;
@@ -246,6 +247,7 @@ public sealed partial class MainWindow : Window
         SnapToRoutePanel();
         _isHiddenToTray = false;
         StopDeactivationMonitor();
+        StopHeaderContrastTimer();
         try
         {
             if (ShouldUseSnapshotBackdrop())
@@ -260,7 +262,9 @@ public sealed partial class MainWindow : Window
             _deactivationObservedAt = default;
             _ignoreDeactivationUntil = now.AddMilliseconds(250);
             SetRoutePanelVisible(true);
+            SampleAndApplyHeaderBackdropContrastImmediate(CalculateRouteWindowRect());
             BeginShowAnimation();
+            EnsureHeaderContrastTimerStarted();
             _snapshotWindowHidden = false;
             UpdateSnapshotViewportForCurrentWindow();
             QueueDpiLayoutRefresh();
@@ -376,6 +380,7 @@ public sealed partial class MainWindow : Window
         _foregroundWaitDeadline = default;
         _deactivationObservedAt = default;
         StopDeactivationMonitor();
+        StopHeaderContrastTimer();
         ReleaseForegroundToPreviousOwner();
         SetWindowTopmost(false);
         PlaceBehindTaskbar();
@@ -1195,6 +1200,10 @@ public sealed partial class MainWindow : Window
         SettingsView.Opacity = _fadeToSettings;
         RouteView.Visibility = _fadeToRoute > 0 ? Visibility.Visible : Visibility.Collapsed;
         SettingsView.Visibility = _fadeToSettings > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (!_isHiddenToTray && !_isParkedOffscreen)
+        {
+            RequestHeaderBackdropContrastUpdate();
+        }
     }
 
     private static double Interpolate(double from, double to, double progress) =>
@@ -1467,6 +1476,7 @@ public sealed partial class MainWindow : Window
     {
         _isWindowClosed = true;
         _trayRetryTimer?.Stop();
+        StopHeaderContrastTimer();
         ++_panelOperationVersion;
         _backdropPolicyMonitor.Changed -= OnBackdropPolicyChanged;
         _backdropPolicyMonitor.Dispose();

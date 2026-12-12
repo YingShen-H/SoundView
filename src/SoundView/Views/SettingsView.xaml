@@ -183,7 +183,7 @@
                     </Button>
                     <Border x:Name="DiagnosticsGestureArea" Grid.Column="1" HorizontalAlignment="Left" Background="Transparent" PointerPressed="DiagnosticsGestureArea_PointerPressed" PointerReleased="DiagnosticsGestureArea_PointerReleased">
                         <StackPanel Spacing="0" VerticalAlignment="Center">
-                            <TextBlock Text="SoundView 设置" FontFamily="Segoe UI Variable Display" FontSize="16" FontWeight="Bold" Foreground="{ThemeResource PrimaryBrush}" />
+                            <TextBlock x:Name="SettingsHeaderTitleText" Text="SoundView 设置" FontFamily="Segoe UI Variable Display" FontSize="16" FontWeight="Bold" Foreground="{ThemeResource PrimaryBrush}" />
                         </StackPanel>
                     </Border>
                 </Grid>

@@ -163,6 +163,21 @@ public sealed partial class RoutePanelView : UserControl
         RouteHeaderGrid.Opacity = LiveRouteState.IsRouteHeaderHidden ? 0d : 1d;
     }
 
+    public void ApplyHeaderBackdropContrast(
+        bool useLightLeftForeground,
+        bool useLightRightForeground)
+    {
+        RouteHeaderTitleText.Foreground = new SolidColorBrush(useLightLeftForeground
+            ? Color.FromArgb(0xFF, 0xF8, 0xFA, 0xFC)
+            : Color.FromArgb(0xFF, 0x0F, 0x17, 0x2A));
+        RouteHeaderArrowIcon.Foreground = new SolidColorBrush(useLightLeftForeground
+            ? Color.FromArgb(0xFF, 0xCB, 0xD5, 0xE1)
+            : Color.FromArgb(0xFF, 0x64, 0x74, 0x8B));
+        RouteHeaderSettingsIcon.Foreground = new SolidColorBrush(useLightRightForeground
+            ? Color.FromArgb(0xFF, 0xF8, 0xFA, 0xFC)
+            : Color.FromArgb(0xFF, 0x0F, 0x17, 0x2A));
+    }
+
     private void TitleSettingsButton_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
     {
         SettingsRequested?.Invoke(this, EventArgs.Empty);

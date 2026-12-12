@@ -438,6 +438,14 @@ public sealed partial class SettingsView : UserControl
         ContentSizeChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    public void ApplyHeaderBackdropContrast(bool useLightForeground)
+    {
+        SettingsHeaderTitleText.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(
+            useLightForeground
+                ? Windows.UI.Color.FromArgb(0xFF, 0xF8, 0xFA, 0xFC)
+                : Windows.UI.Color.FromArgb(0xFF, 0x0F, 0x17, 0x2A));
+    }
+
     internal void SetBackdropPolicy(SystemBackdropPolicy policy)
     {
         if (_backdropPolicy == policy) return;

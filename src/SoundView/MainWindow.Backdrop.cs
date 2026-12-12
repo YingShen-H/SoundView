@@ -1,3 +1,4 @@
+using Microsoft.UI.Dispatching;
 using SoundView.Shared;
 using SoundView.App.Services;
 using SoundView.App.ViewModels;
@@ -28,8 +29,13 @@ public sealed partial class MainWindow
     private int _blurUpdateVersion;
     private bool _blurUpdatePendingAfterCapture;
     private readonly HashSet<string> _pendingSnapshotFiles = [];
+    private static readonly TimeSpan HeaderContrastPollInterval = TimeSpan.FromMilliseconds(220);
     private readonly SnapshotCaptureSchedule _snapshotCaptureSchedule = new();
     private RectInt32? _snapshotCaptureBounds;
+    private DispatcherQueueTimer? _headerContrastTimer;
+    private int _headerContrastSampleInProgress;
+    private bool _useLightHeaderLeftForeground;
+    private bool _useLightHeaderRightForeground;
 
     private void OnBackdropPolicyChanged(object? sender, EventArgs args)
     {
@@ -63,6 +69,7 @@ public sealed partial class MainWindow
             // A transparent SolidColorBrush can make WinUI's custom popup surface opaque.
             // Keep the verified native path's null brush so live DWM remains visible.
             RootSurface.Background = null;
+            RequestHeaderBackdropContrastUpdate();
             return;
         }
 
@@ -84,6 +91,7 @@ public sealed partial class MainWindow
 
         ClearDesktopSnapshotBackdrop();
         RootSurface.Background = WindowBackdropService.CreateFallbackSurfaceBrush();
+        RequestHeaderBackdropContrastUpdate();
     }
 
     // Public/event entry points discard only this fault-observing wrapper, never a raw
@@ -431,6 +439,139 @@ public sealed partial class MainWindow
         };
         _snapshotTransition = transition;
         transition.Begin();
+    }
+
+    private void EnsureHeaderContrastTimerStarted()
+    {
+        if (_isWindowClosed || _isHiddenToTray)
+        {
+            return;
+        }
+
+        if (_headerContrastTimer is null)
+        {
+            _headerContrastTimer = _dispatcherQueue?.CreateTimer();
+            if (_headerContrastTimer is null)
+            {
+                return;
+            }
+
+            _headerContrastTimer.Interval = HeaderContrastPollInterval;
+            _headerContrastTimer.IsRepeating = true;
+            _headerContrastTimer.Tick += (_, _) =>
+            {
+                if (_isWindowClosed || _isHiddenToTray || _isParkedOffscreen || _snapshotWindowHidden)
+                {
+                    return;
+                }
+
+                RequestHeaderBackdropContrastUpdate();
+            };
+        }
+
+        if (!_headerContrastTimer.IsRunning)
+        {
+            _headerContrastTimer.Start();
+        }
+    }
+
+    private void StopHeaderContrastTimer() => _headerContrastTimer?.Stop();
+
+    private void SampleAndApplyHeaderBackdropContrastImmediate(RectInt32 targetBounds)
+    {
+        if (_isWindowClosed)
+        {
+            return;
+        }
+
+        if (!LiveRouteState.IsWindowBackdropEnabled)
+        {
+            var darkTheme = RootSurface.ActualTheme == ElementTheme.Dark;
+            ApplyHeaderBackdropContrastState(darkTheme, darkTheme);
+            return;
+        }
+
+        if (HeaderBackdropContrastService.TrySampleZones(
+                targetBounds,
+                _panelDpi,
+                out var leftLuminance,
+                out var rightLuminance))
+        {
+            var nextLeft = HeaderBackdropContrastService.ShouldUseLightForeground(
+                leftLuminance,
+                _useLightHeaderLeftForeground);
+            var nextRight = HeaderBackdropContrastService.ShouldUseLightForeground(
+                rightLuminance,
+                _useLightHeaderRightForeground);
+            ApplyHeaderBackdropContrastState(nextLeft, nextRight);
+        }
+    }
+
+    private void RequestHeaderBackdropContrastUpdate(RectInt32? explicitBounds = null)
+    {
+        if (_isWindowClosed || _isHiddenToTray)
+        {
+            return;
+        }
+
+        if (!LiveRouteState.IsWindowBackdropEnabled)
+        {
+            var darkTheme = RootSurface.ActualTheme == ElementTheme.Dark;
+            ApplyHeaderBackdropContrastState(darkTheme, darkTheme);
+            return;
+        }
+
+        if (Interlocked.CompareExchange(ref _headerContrastSampleInProgress, 1, 0) != 0)
+        {
+            return;
+        }
+
+        var bounds = explicitBounds ?? GetCurrentWindowRect();
+        var dpi = _panelDpi;
+        var currentLeft = _useLightHeaderLeftForeground;
+        var currentRight = _useLightHeaderRightForeground;
+
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                if (!HeaderBackdropContrastService.TrySampleZones(
+                        bounds,
+                        dpi,
+                        out var leftLuminance,
+                        out var rightLuminance))
+                {
+                    return;
+                }
+
+                var nextLeft = HeaderBackdropContrastService.ShouldUseLightForeground(
+                    leftLuminance,
+                    currentLeft);
+                var nextRight = HeaderBackdropContrastService.ShouldUseLightForeground(
+                    rightLuminance,
+                    currentRight);
+
+                _dispatcherQueue?.TryEnqueue(() =>
+                {
+                    if (!_isWindowClosed && !_isHiddenToTray)
+                    {
+                        ApplyHeaderBackdropContrastState(nextLeft, nextRight);
+                    }
+                });
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _headerContrastSampleInProgress, 0);
+            }
+        });
+    }
+
+    private void ApplyHeaderBackdropContrastState(bool useLightLeft, bool useLightRight)
+    {
+        _useLightHeaderLeftForeground = useLightLeft;
+        _useLightHeaderRightForeground = useLightRight;
+        RouteView.ApplyHeaderBackdropContrast(useLightLeft, useLightRight);
+        SettingsView.ApplyHeaderBackdropContrast(useLightLeft);
     }
 }
 
