@@ -126,6 +126,23 @@
   <sys:String x:Key="Settings.General.HideMiddleContainerWhenNoMediaDescription">沒有媒體工作階段時隱藏中間容器及其狀態內容。</sys:String>
   <sys:String x:Key="Settings.General.HideTrailingContainerWhenNoMediaTitle">無媒體時隱藏右側容器</sys:String>
   <sys:String x:Key="Settings.General.HideTrailingContainerWhenNoMediaDescription">沒有媒體工作階段時隱藏右側容器。</sys:String>
+  <sys:String x:Key="Settings.General.ConfigTransferSectionTitle">設定管理</sys:String>
+  <sys:String x:Key="Settings.General.ConfigTransferTitle">匯入與匯出設定</sys:String>
+  <sys:String x:Key="Settings.General.ConfigTransferDescription">將設定與版面編輯器設定匯出為檔案，或依需求勾選要匯入的部分。</sys:String>
+  <sys:String x:Key="Settings.General.ImportSettingsOption">匯入設定</sys:String>
+  <sys:String x:Key="Settings.General.ImportLayoutEditorOption">匯入版面編輯器</sys:String>
+  <sys:String x:Key="Settings.General.ImportConfigAction">匯入設定</sys:String>
+  <sys:String x:Key="Settings.General.ExportConfigAction">匯出設定</sys:String>
+  <sys:String x:Key="Settings.General.ImportConfigDialogTitle">匯入 AF Media 設定</sys:String>
+  <sys:String x:Key="Settings.General.ExportConfigDialogTitle">匯出 AF Media 設定</sys:String>
+  <sys:String x:Key="Settings.General.ConfigFileFilter">AF Media 設定檔 (*.json)|*.json</sys:String>
+  <sys:String x:Key="Settings.General.ImportSelectAtLeastOneHint">請至少勾選「匯入設定」或「匯入版面編輯器」中的一項。</sys:String>
+  <sys:String x:Key="Settings.General.ExportConfigSuccessFormat">已匯出設定：{0}</sys:String>
+  <sys:String x:Key="Settings.General.ExportConfigFailedFormat">匯出設定失敗：{0}</sys:String>
+  <sys:String x:Key="Settings.General.ImportConfigSuccessBothFormat">已匯入設定與版面編輯器：{0}</sys:String>
+  <sys:String x:Key="Settings.General.ImportConfigSuccessSettingsOnlyFormat">已匯入設定：{0}</sys:String>
+  <sys:String x:Key="Settings.General.ImportConfigSuccessLayoutOnlyFormat">已匯入版面編輯器：{0}</sys:String>
+  <sys:String x:Key="Settings.General.ImportConfigFailedFormat">匯入設定失敗：{0}</sys:String>
   <sys:String x:Key="Settings.General.Reset">還原</sys:String>
   <sys:String x:Key="Settings.General.ResetAll">還原全部預設設定</sys:String>
 
@@ -472,4 +489,5 @@
   <sys:String x:Key="Search.Kw.TopMost">置頂 顯示</sys:String>
   <sys:String x:Key="Search.Kw.LowPerf">效能 GPU 動畫 轉譯</sys:String>
   <sys:String x:Key="Search.Kw.Reconnect">診斷 媒體 連線</sys:String>
+  <sys:String x:Key="Search.Kw.ConfigTransfer">設定 配置 匯入 匯出 備份 還原 版面編輯器 JSON</sys:String>
 </ResourceDictionary>

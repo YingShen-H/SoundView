@@ -88,6 +88,7 @@ public partial class SettingsWindow
         LanguageEnUsRadioButton.IsChecked = settings.Language == AppLanguage.EnUs;
         _isSyncing = false;
         UpdateNoMediaStateControls();
+        UpdateConfigTransferControls();
         RebuildSearchIndex();
         UpdateDependencies();
         UpdateFpsPermissionStatus();
@@ -162,7 +163,8 @@ public partial class SettingsWindow
         new(SectionTag.Appearance, Loc.Get("Settings.Interaction.TopMostTitle"), Loc.Get("Search.Kw.TopMost")),
         new(SectionTag.General, Loc.Get("Settings.Performance.LowPerfTitle"), Loc.Get("Search.Kw.LowPerf")),
         new(SectionTag.General, Loc.Get("Settings.Performance.FpsPermissionTitle"), Loc.Get("Search.Kw.Metrics")),
-        new(SectionTag.General, Loc.Get("Settings.Performance.Reconnect"), Loc.Get("Search.Kw.Reconnect"))
+        new(SectionTag.General, Loc.Get("Settings.Performance.Reconnect"), Loc.Get("Search.Kw.Reconnect")),
+        new(SectionTag.General, Loc.Get("Settings.General.ConfigTransferTitle"), Loc.Get("Search.Kw.ConfigTransfer"))
     ];
 
     private void UpdateDependencies()

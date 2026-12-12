@@ -127,6 +127,23 @@
   <sys:String x:Key="Settings.General.HideMiddleContainerWhenNoMediaDescription">Hide the middle container and its state content while no session exists.</sys:String>
   <sys:String x:Key="Settings.General.HideTrailingContainerWhenNoMediaTitle">Hide trailing container without media</sys:String>
   <sys:String x:Key="Settings.General.HideTrailingContainerWhenNoMediaDescription">Hide the trailing container while no media session exists.</sys:String>
+  <sys:String x:Key="Settings.General.ConfigTransferSectionTitle">Configuration management</sys:String>
+  <sys:String x:Key="Settings.General.ConfigTransferTitle">Import &amp; export configuration</sys:String>
+  <sys:String x:Key="Settings.General.ConfigTransferDescription">Export settings and layout editor configurations to a file, or select the parts to import.</sys:String>
+  <sys:String x:Key="Settings.General.ImportSettingsOption">Import settings</sys:String>
+  <sys:String x:Key="Settings.General.ImportLayoutEditorOption">Import layout editor</sys:String>
+  <sys:String x:Key="Settings.General.ImportConfigAction">Import config</sys:String>
+  <sys:String x:Key="Settings.General.ExportConfigAction">Export config</sys:String>
+  <sys:String x:Key="Settings.General.ImportConfigDialogTitle">Import AF Media configuration</sys:String>
+  <sys:String x:Key="Settings.General.ExportConfigDialogTitle">Export AF Media configuration</sys:String>
+  <sys:String x:Key="Settings.General.ConfigFileFilter">AF Media configuration (*.json)|*.json</sys:String>
+  <sys:String x:Key="Settings.General.ImportSelectAtLeastOneHint">Select at least "Import settings" or "Import layout editor".</sys:String>
+  <sys:String x:Key="Settings.General.ExportConfigSuccessFormat">Exported configuration: {0}</sys:String>
+  <sys:String x:Key="Settings.General.ExportConfigFailedFormat">Could not export configuration: {0}</sys:String>
+  <sys:String x:Key="Settings.General.ImportConfigSuccessBothFormat">Imported settings and layout editor: {0}</sys:String>
+  <sys:String x:Key="Settings.General.ImportConfigSuccessSettingsOnlyFormat">Imported settings: {0}</sys:String>
+  <sys:String x:Key="Settings.General.ImportConfigSuccessLayoutOnlyFormat">Imported layout editor: {0}</sys:String>
+  <sys:String x:Key="Settings.General.ImportConfigFailedFormat">Could not import configuration: {0}</sys:String>
   <sys:String x:Key="Settings.General.Reset">Reset</sys:String>
   <sys:String x:Key="Settings.General.ResetAll">Restore all default settings</sys:String>
 
@@ -473,4 +490,5 @@
   <sys:String x:Key="Search.Kw.TopMost">always on top</sys:String>
   <sys:String x:Key="Search.Kw.LowPerf">performance GPU animation rendering</sys:String>
   <sys:String x:Key="Search.Kw.Reconnect">diagnostics media connection</sys:String>
+  <sys:String x:Key="Search.Kw.ConfigTransfer">configuration config import export backup restore settings layout editor JSON</sys:String>
 </ResourceDictionary>

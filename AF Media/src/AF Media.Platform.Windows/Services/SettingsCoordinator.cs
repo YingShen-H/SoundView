@@ -198,6 +198,65 @@ public sealed class SettingsCoordinator
         Publish(SettingsSection.All);
     }
 
+    public void ApplyImportedConfiguration(
+        ConfigurationExportSettings? settings,
+        LayoutDocument? layout)
+    {
+        var changedSections = SettingsSection.None;
+        var next = Current;
+
+        if (settings is not null)
+        {
+            var normalizedWindow = NoMediaPresentationService.NormalizeSettings(
+                settings.Window with { EdgeAutoCollapse = false });
+            var normalizedFont = settings.Font with
+            {
+                Weight = FontSettings.NormalizeWeight(settings.Font.Weight)
+            };
+
+            MetricSettingsService.Save(settings.Metrics);
+            ThemeSettingsService.Save(settings.Theme);
+            FontSettingsService.Save(normalizedFont);
+            LanguageSettingsService.Save(settings.Language);
+            WindowSettingsService.Save(normalizedWindow);
+            PlacementSettingsService.Save(settings.Placement);
+
+            next = next with
+            {
+                Metrics = settings.Metrics,
+                Theme = settings.Theme,
+                Font = normalizedFont,
+                Language = settings.Language,
+                Window = normalizedWindow,
+                Placement = settings.Placement
+            };
+            changedSections |= SettingsSection.General |
+                SettingsSection.Window |
+                SettingsSection.Placement |
+                SettingsSection.Appearance |
+                SettingsSection.Interaction |
+                SettingsSection.Performance |
+                SettingsSection.Font |
+                SettingsSection.Language;
+        }
+
+        if (layout is not null)
+        {
+            var normalizedLayout = LayoutDocumentNormalizer.Normalize(layout);
+            LayoutSettingsService.Save(normalizedLayout);
+            next = next with { Layout = normalizedLayout };
+            changedSections |= SettingsSection.Layout;
+        }
+
+        if (changedSections == SettingsSection.None)
+        {
+            return;
+        }
+
+        Current = next;
+        Publish(changedSections);
+    }
+
     /// <summary>
     /// Synchronize legacy options only while the document still matches their generated defaults.
     /// </summary>

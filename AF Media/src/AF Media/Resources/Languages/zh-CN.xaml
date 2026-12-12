@@ -126,6 +126,23 @@
   <sys:String x:Key="Settings.General.HideMiddleContainerWhenNoMediaDescription">没有媒体会话时隐藏中间容器及其状态内容。</sys:String>
   <sys:String x:Key="Settings.General.HideTrailingContainerWhenNoMediaTitle">无媒体时隐藏右侧容器</sys:String>
   <sys:String x:Key="Settings.General.HideTrailingContainerWhenNoMediaDescription">没有媒体会话时隐藏右侧容器。</sys:String>
+  <sys:String x:Key="Settings.General.ConfigTransferSectionTitle">配置管理</sys:String>
+  <sys:String x:Key="Settings.General.ConfigTransferTitle">导入与导出配置</sys:String>
+  <sys:String x:Key="Settings.General.ConfigTransferDescription">将设置与布局编辑器配置导出为文件，或按需勾选要导入的部分。</sys:String>
+  <sys:String x:Key="Settings.General.ImportSettingsOption">导入设置</sys:String>
+  <sys:String x:Key="Settings.General.ImportLayoutEditorOption">导入布局编辑器</sys:String>
+  <sys:String x:Key="Settings.General.ImportConfigAction">导入配置</sys:String>
+  <sys:String x:Key="Settings.General.ExportConfigAction">导出配置</sys:String>
+  <sys:String x:Key="Settings.General.ImportConfigDialogTitle">导入 AF Media 配置</sys:String>
+  <sys:String x:Key="Settings.General.ExportConfigDialogTitle">导出 AF Media 配置</sys:String>
+  <sys:String x:Key="Settings.General.ConfigFileFilter">AF Media 配置文件 (*.json)|*.json</sys:String>
+  <sys:String x:Key="Settings.General.ImportSelectAtLeastOneHint">请至少勾选“导入设置”或“导入布局编辑器”中的一项。</sys:String>
+  <sys:String x:Key="Settings.General.ExportConfigSuccessFormat">已导出配置：{0}</sys:String>
+  <sys:String x:Key="Settings.General.ExportConfigFailedFormat">导出配置失败：{0}</sys:String>
+  <sys:String x:Key="Settings.General.ImportConfigSuccessBothFormat">已导入设置与布局编辑器：{0}</sys:String>
+  <sys:String x:Key="Settings.General.ImportConfigSuccessSettingsOnlyFormat">已导入设置：{0}</sys:String>
+  <sys:String x:Key="Settings.General.ImportConfigSuccessLayoutOnlyFormat">已导入布局编辑器：{0}</sys:String>
+  <sys:String x:Key="Settings.General.ImportConfigFailedFormat">导入配置失败：{0}</sys:String>
   <sys:String x:Key="Settings.General.Reset">恢复</sys:String>
   <sys:String x:Key="Settings.General.ResetAll">恢复全部默认设置</sys:String>
 
@@ -472,4 +489,5 @@
   <sys:String x:Key="Search.Kw.TopMost">置顶 显示</sys:String>
   <sys:String x:Key="Search.Kw.LowPerf">性能 GPU 动画 渲染</sys:String>
   <sys:String x:Key="Search.Kw.Reconnect">诊断 媒体 连接</sys:String>
+  <sys:String x:Key="Search.Kw.ConfigTransfer">配置 导入 导出 备份 恢复 设置 布局编辑器 JSON</sys:String>
 </ResourceDictionary>

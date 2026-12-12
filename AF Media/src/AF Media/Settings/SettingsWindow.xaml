@@ -322,6 +322,45 @@
               <Button Content="{DynamicResource Settings.Performance.Reconnect}" Style="{StaticResource SettingsActionButtonStyle}" Click="Reconnect_OnClick" />
             </ui:CardControl>
 
+            <TextBlock Text="{DynamicResource Settings.General.ConfigTransferSectionTitle}" Style="{StaticResource SettingsSectionTitleStyle}" />
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon ArrowSwap24}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.General.ConfigTransferTitle}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock Text="{DynamicResource Settings.General.ConfigTransferDescription}" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                  <WrapPanel Margin="0,10,0,0">
+                    <CheckBox x:Name="ImportSettingsCheckBox"
+                              Content="{DynamicResource Settings.General.ImportSettingsOption}"
+                              IsChecked="True"
+                              Style="{StaticResource SettingsOptionCheckBoxStyle}"
+                              Checked="ImportOptionCheckBox_OnChanged"
+                              Unchecked="ImportOptionCheckBox_OnChanged" />
+                    <CheckBox x:Name="ImportLayoutEditorCheckBox"
+                              Content="{DynamicResource Settings.General.ImportLayoutEditorOption}"
+                              IsChecked="True"
+                              Style="{StaticResource SettingsOptionCheckBoxStyle}"
+                              Checked="ImportOptionCheckBox_OnChanged"
+                              Unchecked="ImportOptionCheckBox_OnChanged" />
+                  </WrapPanel>
+                  <TextBlock x:Name="ConfigTransferStatusText"
+                             Margin="0,6,0,0"
+                             Visibility="Collapsed"
+                             Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <WrapPanel VerticalAlignment="Center">
+                <Button x:Name="ImportConfigurationButton"
+                        Content="{DynamicResource Settings.General.ImportConfigAction}"
+                        Style="{StaticResource SettingsActionButtonStyle}"
+                        Click="ImportConfiguration_OnClick" />
+                <Button x:Name="ExportConfigurationButton"
+                        Content="{DynamicResource Settings.General.ExportConfigAction}"
+                        Margin="0"
+                        Style="{StaticResource SettingsActionButtonStyle}"
+                        Click="ExportConfiguration_OnClick" />
+              </WrapPanel>
+            </ui:CardControl>
+
             <TextBlock Text="{DynamicResource Settings.General.Reset}" Style="{StaticResource SettingsSectionTitleStyle}" />
             <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon ArrowReset24}">
               <ui:CardControl.Header>

@@ -2229,6 +2229,17 @@ public partial class SettingsWindow
         PopulateLayoutEditorOptions();
     }
 
+    private void ReloadLayoutPreviewConfigurations(LayoutPreviewConfigurationState? state = null)
+    {
+        var resolvedState = state ?? LayoutPreviewConfigurationService.LoadState();
+        _layoutPreviewConfigurations = resolvedState.Configurations;
+        _selectedLayoutPreviewConfigurationName =
+            LayoutPreviewConfigurationService.ResolveInitialActiveName(
+                resolvedState,
+                _coordinator.Current.Layout);
+        PopulateLayoutEditorOptions();
+    }
+
     private string? ShowLayoutPreviewConfigurationNameDialog(string? initialName)
     {
         var dialog = new Window

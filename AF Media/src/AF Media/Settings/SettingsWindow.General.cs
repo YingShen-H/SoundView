@@ -1,3 +1,4 @@
+using System.IO;
 using System.Diagnostics;
 using System.Reflection;
 using System.Windows;
@@ -6,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using AFMedia.Models;
 using AFMedia.Services;
+using Microsoft.Win32;
 using Loc = AFMedia.Services.Localization;
 
 namespace AFMedia.Settings;
@@ -190,6 +192,151 @@ public partial class SettingsWindow
             _coordinator.UpdatePlacement(PlacementSettings.Default);
             _coordinator.UpdateWindow(currentWindow);
         });
+    }
+
+    private void ImportOptionCheckBox_OnChanged(object sender, RoutedEventArgs e)
+    {
+        if (_isSyncing)
+        {
+            return;
+        }
+
+        UpdateConfigTransferControls();
+    }
+
+    internal ConfigurationImportOptions GetConfigurationImportOptions() => new(
+        ImportSettings: ImportSettingsCheckBox?.IsChecked == true,
+        ImportLayoutEditor: ImportLayoutEditorCheckBox?.IsChecked == true);
+
+    private void UpdateConfigTransferControls()
+    {
+        if (ImportConfigurationButton is null)
+        {
+            return;
+        }
+
+        var options = GetConfigurationImportOptions();
+        ImportConfigurationButton.IsEnabled = options.HasAnySelection;
+        if (!options.HasAnySelection)
+        {
+            ShowConfigTransferStatus(Loc.Get("Settings.General.ImportSelectAtLeastOneHint"));
+        }
+        else if (ConfigTransferStatusText is not null &&
+                 string.Equals(
+                     ConfigTransferStatusText.Text,
+                     Loc.Get("Settings.General.ImportSelectAtLeastOneHint"),
+                     StringComparison.Ordinal))
+        {
+            ConfigTransferStatusText.Text = string.Empty;
+            ConfigTransferStatusText.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void ExportConfiguration_OnClick(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = Loc.Get("Settings.General.ExportConfigDialogTitle"),
+            Filter = Loc.Get("Settings.General.ConfigFileFilter"),
+            DefaultExt = ".json",
+            AddExtension = true,
+            FileName = $"AF-Media-config-{DateTime.Now:yyyyMMdd-HHmmss}.json"
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        try
+        {
+            var previewState = new LayoutPreviewConfigurationState(
+                _layoutPreviewConfigurations,
+                _selectedLayoutPreviewConfigurationName ?? string.Empty);
+            ConfigurationTransferService.ExportToFile(dialog.FileName, _coordinator, previewState);
+            ShowConfigTransferStatus(
+                Loc.Get("Settings.General.ExportConfigSuccessFormat", Path.GetFileName(dialog.FileName)));
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLogService.Write("export-configuration", exception, dialog.FileName);
+            MessageBox.Show(
+                Loc.Get("Settings.General.ExportConfigFailedFormat", exception.Message),
+                Loc.Get("Settings.General.ExportConfigAction"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+    }
+
+    private void ImportConfiguration_OnClick(object sender, RoutedEventArgs e)
+    {
+        var options = GetConfigurationImportOptions();
+        if (!options.HasAnySelection)
+        {
+            ShowConfigTransferStatus(Loc.Get("Settings.General.ImportSelectAtLeastOneHint"));
+            return;
+        }
+
+        var dialog = new OpenFileDialog
+        {
+            Title = Loc.Get("Settings.General.ImportConfigDialogTitle"),
+            Filter = Loc.Get("Settings.General.ConfigFileFilter"),
+            DefaultExt = ".json",
+            CheckFileExists = true
+        };
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        try
+        {
+            var result = ConfigurationTransferService.ImportFromFile(
+                dialog.FileName,
+                _coordinator,
+                options);
+            if (result.ImportedLayoutEditor)
+            {
+                ReloadLayoutPreviewConfigurations(result.LayoutPreviewState);
+                SyncLayoutEditor();
+            }
+
+            if (result.ImportedSettings)
+            {
+                ApplyWpfUiTheme();
+                QueueBackdropRefresh();
+            }
+
+            var fileName = Path.GetFileName(dialog.FileName);
+            var statusMessage = (result.ImportedSettings, result.ImportedLayoutEditor) switch
+            {
+                (true, true) => Loc.Get("Settings.General.ImportConfigSuccessBothFormat", fileName),
+                (true, false) => Loc.Get("Settings.General.ImportConfigSuccessSettingsOnlyFormat", fileName),
+                _ => Loc.Get("Settings.General.ImportConfigSuccessLayoutOnlyFormat", fileName)
+            };
+            ShowConfigTransferStatus(statusMessage);
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLogService.Write("import-configuration", exception, dialog.FileName);
+            MessageBox.Show(
+                Loc.Get("Settings.General.ImportConfigFailedFormat", exception.Message),
+                Loc.Get("Settings.General.ImportConfigAction"),
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+        }
+    }
+
+    private void ShowConfigTransferStatus(string message)
+    {
+        if (ConfigTransferStatusText is null)
+        {
+            return;
+        }
+
+        ConfigTransferStatusText.Text = message;
+        ConfigTransferStatusText.Visibility = string.IsNullOrWhiteSpace(message)
+            ? Visibility.Collapsed
+            : Visibility.Visible;
     }
 
 }
