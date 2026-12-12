@@ -55,8 +55,9 @@
       <ui:TitleBar.CenterContent>
         <Grid Width="360" VerticalAlignment="Center">
           <TextBox x:Name="SearchBox"
-                   Height="34"
+                   MinHeight="34"
                    Padding="12,6"
+                   VerticalContentAlignment="Center"
                    ToolTip="{DynamicResource Settings.Search.Placeholder}"
                    TextChanged="SearchBox_OnTextChanged" />
           <TextBlock x:Name="SearchPlaceholder"
@@ -203,7 +204,8 @@
                   </StackPanel>
                   <StackPanel Grid.Column="1" Width="240" VerticalAlignment="Center">
                     <ComboBox x:Name="NoMediaModeComboBox"
-                              Height="34"
+                              MinHeight="36"
+                              VerticalContentAlignment="Center"
                               SelectionChanged="NoMediaModeComboBox_OnSelectionChanged">
                       <ComboBoxItem Content="{DynamicResource Settings.General.NoMediaModeCustom}" />
                       <ComboBoxItem Content="{DynamicResource Settings.General.NoMediaModeTriggered}" />
@@ -213,16 +215,18 @@
                                  Margin="0,0,0,4"
                                  Style="{StaticResource SettingsRowDescriptionStyle}" />
                       <TextBox x:Name="NoMediaTitleTextBox"
-                               Height="34"
+                               MinHeight="34"
                                Padding="12,6"
+                               VerticalContentAlignment="Center"
                                MaxLength="80"
                                LostFocus="NoMediaText_OnLostFocus" />
                       <TextBlock Text="{DynamicResource Settings.General.NoMediaSubtitleLabel}"
                                  Margin="0,10,0,4"
                                  Style="{StaticResource SettingsRowDescriptionStyle}" />
                       <TextBox x:Name="NoMediaSubtitleTextBox"
-                               Height="34"
+                               MinHeight="34"
                                Padding="12,6"
+                               VerticalContentAlignment="Center"
                                MaxLength="140"
                                LostFocus="NoMediaText_OnLostFocus" />
                     </StackPanel>
