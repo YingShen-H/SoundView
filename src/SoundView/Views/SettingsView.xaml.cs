@@ -16,6 +16,7 @@ public sealed partial class SettingsView : UserControl
 {
     private const int DelayStep = 50;
     private bool _isInitialized;
+    private bool _isEditingDefaultDelay;
     private uint? _panelWidthPointerId;
     private double _panelWidthPointerOffset;
     private double _panelWidthPointerScale;
@@ -33,7 +34,12 @@ public sealed partial class SettingsView : UserControl
         InitializeComponent();
         PanelWidthSlider.Maximum = RouteConfiguration.MaximumPanelWidth;
         PanelWidthSlider.Minimum = RouteConfiguration.MinimumPanelWidth;
+        AddHandler(
+            UIElement.PointerPressedEvent,
+            new PointerEventHandler(OnRootPointerPressed),
+            handledEventsToo: true);
         Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
         SettingsContentPanel.SizeChanged += (_, _) => ContentSizeChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -74,14 +80,25 @@ public sealed partial class SettingsView : UserControl
         _panelWidthPointerId = null;
         CommitPanelWidth();
         PanelWidthSlider.SetThumbPointerState(false);
+        CommitPendingEdits();
 
+        NeumorphicComboBoxFlyout.CloseAll(this);
+        CloseOpenDropDowns(this);
+    }
+
+    public void CommitPendingEdits()
+    {
         if (DataContext is SettingsViewModel viewModel)
         {
             CommitDefaultDelay(viewModel);
         }
 
-        NeumorphicComboBoxFlyout.CloseAll(this);
-        CloseOpenDropDowns(this);
+        _isEditingDefaultDelay = false;
+        UpdateDefaultDelayWellFocusState(isFocused: false);
+        if (DefaultDelayTextBox.FocusState != FocusState.Unfocused)
+        {
+            SettingsScrollViewer.Focus(FocusState.Programmatic);
+        }
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -307,24 +324,112 @@ public sealed partial class SettingsView : UserControl
         RestoreDefaultDelayDisplay(viewModel.DefaultDelayMilliseconds);
     }
 
+    private void DefaultDelayTextBox_GotFocus(object sender, RoutedEventArgs e)
+    {
+        _isEditingDefaultDelay = true;
+        UpdateDefaultDelayWellFocusState(isFocused: true);
+    }
+
+    private void DefaultDelayTextBox_LosingFocus(UIElement sender, LosingFocusEventArgs args)
+    {
+        if (DataContext is SettingsViewModel viewModel)
+        {
+            CommitDefaultDelay(viewModel);
+        }
+
+        _isEditingDefaultDelay = false;
+        UpdateDefaultDelayWellFocusState(isFocused: false);
+    }
+
     private void DefaultDelayTextBox_LostFocus(object sender, RoutedEventArgs e)
     {
         if (DataContext is SettingsViewModel viewModel)
         {
             CommitDefaultDelay(viewModel);
         }
+
+        _isEditingDefaultDelay = false;
+        UpdateDefaultDelayWellFocusState(isFocused: false);
     }
 
     private void DefaultDelayTextBox_KeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key != Windows.System.VirtualKey.Enter || DataContext is not SettingsViewModel viewModel)
+        if (e.Key is not (Windows.System.VirtualKey.Enter or Windows.System.VirtualKey.Escape)
+            || DataContext is not SettingsViewModel viewModel)
         {
             return;
         }
 
         CommitDefaultDelay(viewModel);
+        _isEditingDefaultDelay = false;
+        UpdateDefaultDelayWellFocusState(isFocused: false);
         SettingsScrollViewer.Focus(FocusState.Programmatic);
         e.Handled = true;
+    }
+
+    private void OnRootPointerPressed(object sender, PointerRoutedEventArgs e)
+    {
+        if (e.OriginalSource is DependencyObject source && IsDescendantOf(source, DefaultDelayTextBox))
+        {
+            return;
+        }
+
+        if (_isEditingDefaultDelay
+            || DefaultDelayTextBox.FocusState != FocusState.Unfocused
+            || HasUncommittedDefaultDelayText())
+        {
+            CommitPendingEdits();
+        }
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs e)
+    {
+        CommitPendingEdits();
+    }
+
+    private bool HasUncommittedDefaultDelayText()
+    {
+        if (DataContext is not SettingsViewModel viewModel)
+        {
+            return false;
+        }
+
+        var expectedText = viewModel.DefaultDelayMilliseconds.ToString(CultureInfo.CurrentCulture);
+        return !string.Equals(DefaultDelayTextBox.Text, expectedText, StringComparison.Ordinal);
+    }
+
+    private void UpdateDefaultDelayWellFocusState(bool isFocused)
+    {
+        if (DefaultDelayWellBorder is null)
+        {
+            return;
+        }
+
+        if (isFocused)
+        {
+            DefaultDelayWellBorder.BorderBrush = new Microsoft.UI.Xaml.Media.SolidColorBrush(
+                Windows.UI.Color.FromArgb(0x99, 0x28, 0xA9, 0xF5));
+            return;
+        }
+
+        if (Resources.TryGetValue("NeumorphicWellBorderBrush", out var resource)
+            && resource is Microsoft.UI.Xaml.Media.Brush brush)
+        {
+            DefaultDelayWellBorder.BorderBrush = brush;
+        }
+    }
+
+    private static bool IsDescendantOf(DependencyObject? element, DependencyObject target)
+    {
+        for (var current = element; current is not null; current = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(current))
+        {
+            if (ReferenceEquals(current, target))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private void CommitDefaultDelay(SettingsViewModel viewModel)
@@ -507,16 +612,13 @@ public sealed partial class SettingsView : UserControl
 
     private void BackButton_Click(object sender, RoutedEventArgs e)
     {
-        if (DataContext is SettingsViewModel viewModel)
-        {
-            CommitDefaultDelay(viewModel);
-        }
-
+        CommitPendingEdits();
         BackRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private void MediaSettingsButton_Click(object sender, RoutedEventArgs e)
     {
+        CommitPendingEdits();
         MediaSettingsRequested?.Invoke(this, EventArgs.Empty);
     }
 

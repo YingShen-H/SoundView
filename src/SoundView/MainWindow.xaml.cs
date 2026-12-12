@@ -1495,6 +1495,7 @@ public sealed partial class MainWindow : Window
 
     private void OnWindowClosed(object sender, WindowEventArgs args)
     {
+        SettingsView.CommitPendingEdits();
         _isWindowClosed = true;
         _trayRetryTimer?.Stop();
         StopHeaderContrastTimer();
@@ -1544,6 +1545,8 @@ public sealed partial class MainWindow : Window
             _deactivationObservedAt = default;
             return;
         }
+
+        SettingsView.CommitPendingEdits();
 
         if (!LiveRouteState.IsAutoCollapseEnabled || _isHiddenToTray || _panelOperationPending || _snapshotWindowHidden)
         {
