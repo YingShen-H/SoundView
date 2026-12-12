@@ -71,6 +71,10 @@
                         <GradientStop Color="#40000000" Offset="0.55" />
                         <GradientStop Color="#18000000" Offset="1" />
                     </LinearGradientBrush>
+                    <SolidColorBrush x:Key="NeumorphicSoftShadowBrush" Color="#FF000000" />
+                    <SolidColorBrush x:Key="NeumorphicToggleLabelOnBrush" Color="#FFE2E8F0" />
+                    <SolidColorBrush x:Key="NeumorphicToggleLabelOffBrush" Color="#FF94A3B8" />
+                    <SolidColorBrush x:Key="NeumorphicToggleGrooveBrush" Color="#70CBD5E1" />
                     <SolidColorBrush x:Key="NeumorphicRecessedRowBrush" Color="#24000000" />
                     <SolidColorBrush x:Key="NeumorphicRecessedRowBorderBrush" Color="#12FFFFFF" />
                     <SolidColorBrush x:Key="NeumorphicTagWellBrush" Color="#220EA5E9" />
@@ -151,6 +155,10 @@
                         <GradientStop Color="#2E58687E" Offset="0.55" />
                         <GradientStop Color="#1064788E" Offset="1" />
                     </LinearGradientBrush>
+                    <SolidColorBrush x:Key="NeumorphicSoftShadowBrush" Color="#FF58687E" />
+                    <SolidColorBrush x:Key="NeumorphicToggleLabelOnBrush" Color="#FF526071" />
+                    <SolidColorBrush x:Key="NeumorphicToggleLabelOffBrush" Color="#FF8492A6" />
+                    <SolidColorBrush x:Key="NeumorphicToggleGrooveBrush" Color="#5264748B" />
                     <SolidColorBrush x:Key="NeumorphicRecessedRowBrush" Color="#66DCE4EE" />
                     <SolidColorBrush x:Key="NeumorphicRecessedRowBorderBrush" Color="#1F64748B" />
                     <SolidColorBrush x:Key="NeumorphicTagWellBrush" Color="#1F0EA5E9" />
@@ -229,6 +237,10 @@
                         <GradientStop Color="#40000000" Offset="0.55" />
                         <GradientStop Color="#18000000" Offset="1" />
                     </LinearGradientBrush>
+                    <SolidColorBrush x:Key="NeumorphicSoftShadowBrush" Color="#FF000000" />
+                    <SolidColorBrush x:Key="NeumorphicToggleLabelOnBrush" Color="#FFE2E8F0" />
+                    <SolidColorBrush x:Key="NeumorphicToggleLabelOffBrush" Color="#FF94A3B8" />
+                    <SolidColorBrush x:Key="NeumorphicToggleGrooveBrush" Color="#70CBD5E1" />
                     <SolidColorBrush x:Key="NeumorphicRecessedRowBrush" Color="#24000000" />
                     <SolidColorBrush x:Key="NeumorphicRecessedRowBorderBrush" Color="#12FFFFFF" />
                     <SolidColorBrush x:Key="NeumorphicTagWellBrush" Color="#220EA5E9" />
@@ -284,7 +296,7 @@
             </Style>
 
             <Style x:Key="MiniToggleStyle" TargetType="ToggleButton">
-                <Setter Property="Width" Value="40" />
+                <Setter Property="Width" Value="46" />
                 <Setter Property="Height" Value="22" />
                 <Setter Property="Background" Value="{ThemeResource NeumorphicWellBackgroundBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource NeumorphicWellBorderBrush}" />
@@ -292,47 +304,77 @@
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="ToggleButton">
-                            <Grid Width="40" Height="22">
+                            <Grid Width="46" Height="22">
                                 <Border x:Name="Track"
                                         Background="{TemplateBinding Background}"
                                         BorderBrush="{TemplateBinding BorderBrush}"
                                         BorderThickness="{TemplateBinding BorderThickness}"
-                                        CornerRadius="11" />
+                                        CornerRadius="7" />
+                                <TextBlock x:Name="OnLabel"
+                                           Text="on"
+                                           Margin="7,0,0,1"
+                                           HorizontalAlignment="Left"
+                                           VerticalAlignment="Center"
+                                           FontFamily="Segoe UI Variable Text"
+                                           FontSize="9.5"
+                                           FontWeight="Bold"
+                                           Foreground="{ThemeResource NeumorphicToggleLabelOnBrush}"
+                                           Opacity="0"
+                                           IsHitTestVisible="False" />
+                                <TextBlock x:Name="OffLabel"
+                                           Text="off"
+                                           Margin="0,0,6,1"
+                                           HorizontalAlignment="Right"
+                                           VerticalAlignment="Center"
+                                           FontFamily="Segoe UI Variable Text"
+                                           FontSize="9"
+                                           FontWeight="SemiBold"
+                                           Foreground="{ThemeResource NeumorphicToggleLabelOffBrush}"
+                                           Opacity="0.92"
+                                           IsHitTestVisible="False" />
                                 <Grid x:Name="KnobHost"
-                                      Width="16"
-                                      Height="16"
-                                      Margin="3,0"
+                                      Width="18"
+                                      Height="18"
+                                      Margin="2,0"
                                       HorizontalAlignment="Left"
                                       VerticalAlignment="Center">
                                     <Grid.RenderTransform>
                                         <TranslateTransform x:Name="KnobOffset" X="0" Y="0" />
                                     </Grid.RenderTransform>
-                                    <Canvas IsHitTestVisible="False">
-                                        <Ellipse x:Name="KnobShadow"
-                                                 Canvas.Left="-2"
-                                                 Canvas.Top="-1"
-                                                 Width="20"
-                                                 Height="20"
-                                                 Fill="{ThemeResource NeumorphicStepButtonShadowBrush}"
-                                                 Opacity="0.46" />
-                                    </Canvas>
+                                    <Border x:Name="KnobShadow"
+                                            Margin="-0.5,1,-1.5,-1.5"
+                                            Background="{ThemeResource NeumorphicSoftShadowBrush}"
+                                            CornerRadius="6"
+                                            Opacity="0.16"
+                                            IsHitTestVisible="False" />
                                     <Border x:Name="Knob"
-                                            Width="16"
-                                            Height="16"
+                                            Width="18"
+                                            Height="18"
                                             Background="{ThemeResource NeumorphicStepButtonFaceBrush}"
                                             BorderBrush="{ThemeResource NeumorphicStepButtonBorderBrush}"
                                             BorderThickness="1"
-                                            CornerRadius="8">
-                                        <Ellipse x:Name="KnobCoreDot"
-                                                 Width="4"
-                                                 Height="4"
-                                                 Fill="{ThemeResource NeumorphicStepGlyphBrush}"
-                                                 Opacity="0.45"
-                                                 HorizontalAlignment="Center"
-                                                 VerticalAlignment="Center" />
+                                            CornerRadius="5.5">
+                                        <Grid Width="6" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <Rectangle Width="1.6"
+                                                       Height="7.5"
+                                                       RadiusX="0.8"
+                                                       RadiusY="0.8"
+                                                       Margin="0.8,0.8,0,0"
+                                                       Fill="{ThemeResource NeumorphicStepGlyphEtchBrush}"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" />
+                                            <Rectangle x:Name="KnobCoreDot"
+                                                       Width="1.6"
+                                                       Height="7.5"
+                                                       RadiusX="0.8"
+                                                       RadiusY="0.8"
+                                                       Fill="{ThemeResource NeumorphicToggleGrooveBrush}"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" />
+                                        </Grid>
                                     </Border>
                                 </Grid>
-                                <Border x:Name="FocusRing" BorderBrush="#FF38BDF8" BorderThickness="1" CornerRadius="11" Opacity="0" />
+                                <Border x:Name="FocusRing" BorderBrush="#FF38BDF8" BorderThickness="1" CornerRadius="7" Opacity="0" />
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
                                         <VisualStateGroup.Transitions>
@@ -342,14 +384,14 @@
                                         <VisualState x:Name="PointerOver">
                                             <VisualState.Setters>
                                                 <Setter Target="Knob.Background" Value="{ThemeResource NeumorphicStepButtonHoverBrush}" />
-                                                <Setter Target="KnobShadow.Opacity" Value="0.58" />
-                                                <Setter Target="KnobCoreDot.Opacity" Value="0.75" />
+                                                <Setter Target="KnobShadow.Opacity" Value="0.24" />
+                                                <Setter Target="KnobCoreDot.Fill" Value="#FF0EA5E9" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Pressed">
                                             <VisualState.Setters>
                                                 <Setter Target="Knob.Background" Value="{ThemeResource NeumorphicStepButtonPressedBrush}" />
-                                                <Setter Target="KnobShadow.Opacity" Value="0.24" />
+                                                <Setter Target="KnobShadow.Opacity" Value="0.08" />
                                                 <Setter Target="KnobOffset.Y" Value="0.5" />
                                             </VisualState.Setters>
                                         </VisualState>
@@ -363,25 +405,23 @@
                                     <VisualStateGroup x:Name="CheckStates">
                                         <VisualState x:Name="Checked">
                                             <VisualState.Setters>
-                                                <Setter Target="Track.Background" Value="{ThemeResource NeumorphicActiveWellBackgroundBrush}" />
-                                                <Setter Target="Track.BorderBrush" Value="{ThemeResource NeumorphicActiveWellBorderBrush}" />
                                                 <Setter Target="KnobHost.HorizontalAlignment" Value="Right" />
-                                                <Setter Target="KnobCoreDot.Fill" Value="#FF0EA5E9" />
-                                                <Setter Target="KnobCoreDot.Opacity" Value="0.95" />
+                                                <Setter Target="OnLabel.Opacity" Value="1" />
+                                                <Setter Target="OffLabel.Opacity" Value="0" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Unchecked">
                                             <VisualState.Setters>
-                                                <Setter Target="Track.Background" Value="{ThemeResource NeumorphicWellBackgroundBrush}" />
-                                                <Setter Target="Track.BorderBrush" Value="{ThemeResource NeumorphicWellBorderBrush}" />
                                                 <Setter Target="KnobHost.HorizontalAlignment" Value="Left" />
+                                                <Setter Target="OnLabel.Opacity" Value="0" />
+                                                <Setter Target="OffLabel.Opacity" Value="0.92" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Indeterminate">
                                             <VisualState.Setters>
-                                                <Setter Target="Track.Background" Value="{ThemeResource NeumorphicWellBackgroundBrush}" />
-                                                <Setter Target="Track.BorderBrush" Value="{ThemeResource NeumorphicWellBorderBrush}" />
                                                 <Setter Target="KnobHost.HorizontalAlignment" Value="Left" />
+                                                <Setter Target="OnLabel.Opacity" Value="0" />
+                                                <Setter Target="OffLabel.Opacity" Value="0.92" />
                                             </VisualState.Setters>
                                         </VisualState>
                                     </VisualStateGroup>
@@ -397,10 +437,22 @@
                 </Setter>
             </Style>
 
+            <Style x:Key="HeaderBackButtonStyle" TargetType="Button">
+                <Setter Property="Width" Value="26" />
+                <Setter Property="Height" Value="26" />
+                <Setter Property="MinWidth" Value="26" />
+                <Setter Property="MinHeight" Value="26" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Foreground" Value="{ThemeResource SecondaryBrush}" />
+                <Setter Property="CornerRadius" Value="8" />
+            </Style>
+
             <Style x:Key="StepButtonStyle" TargetType="Button">
                 <Setter Property="Width" Value="46" /><Setter Property="Height" Value="24" />
                 <Setter Property="MinWidth" Value="24" /><Setter Property="MinHeight" Value="24" />
-                <Setter Property="Padding" Value="8,0" /><Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="8,0" /><Setter Property="CornerRadius" Value="7" />
                 <Setter Property="Background" Value="{ThemeResource NeumorphicStepButtonFaceBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource NeumorphicStepButtonBorderBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
@@ -411,11 +463,16 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
                             <Grid Width="{TemplateBinding Width}" Height="{TemplateBinding Height}" Background="Transparent">
+                                <Border Margin="-1,1.5,-2.5,-2.5"
+                                        Background="{ThemeResource NeumorphicSoftShadowBrush}"
+                                        CornerRadius="8.5"
+                                        Opacity="0.08"
+                                        IsHitTestVisible="False" />
                                 <Border x:Name="ShadowLayer"
-                                        Margin="1,2,1,-1"
-                                        Background="{ThemeResource NeumorphicPillShadowBrush}"
+                                        Margin="0,1,-1.5,-1.5"
+                                        Background="{ThemeResource NeumorphicSoftShadowBrush}"
                                         CornerRadius="{TemplateBinding CornerRadius}"
-                                        Opacity="0.72"
+                                        Opacity="0.16"
                                         IsHitTestVisible="False" />
                                 <Border x:Name="FaceBorder"
                                         Padding="{TemplateBinding Padding}"
@@ -443,14 +500,14 @@
                                         <VisualState x:Name="Normal" />
                                         <VisualState x:Name="PointerOver">
                                             <VisualState.Setters>
-                                                <Setter Target="ShadowLayer.Opacity" Value="0.92" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.22" />
                                                 <Setter Target="FaceBorder.Background" Value="{ThemeResource NeumorphicStepButtonHoverBrush}" />
                                                 <Setter Target="ContentPresenter.Foreground" Value="#FF0EA5E9" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Pressed">
                                             <VisualState.Setters>
-                                                <Setter Target="ShadowLayer.Opacity" Value="0.28" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.06" />
                                                 <Setter Target="FaceOffset.Y" Value="0.6" />
                                                 <Setter Target="FaceBorder.Background" Value="{ThemeResource NeumorphicStepButtonPressedBrush}" />
                                                 <Setter Target="ContentPresenter.Foreground" Value="#FF0284C7" />
@@ -459,7 +516,7 @@
                                         <VisualState x:Name="Disabled">
                                             <VisualState.Setters>
                                                 <Setter Target="FaceBorder.Opacity" Value="0.45" />
-                                                <Setter Target="ShadowLayer.Opacity" Value="0.18" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.05" />
                                             </VisualState.Setters>
                                         </VisualState>
                                     </VisualStateGroup>
@@ -639,7 +696,7 @@
             </Style>
             <Style x:Key="MonitorComboStyle" TargetType="ComboBox">
                 <Setter Property="MinHeight" Value="30" /><Setter Property="Height" Value="30" />
-                <Setter Property="Padding" Value="10,0,5,0" /><Setter Property="CornerRadius" Value="9" />
+                <Setter Property="Padding" Value="12,0,10,0" /><Setter Property="CornerRadius" Value="7.5" />
                 <Setter Property="ItemContainerStyle" Value="{StaticResource NeumorphicComboBoxItemStyle}" />
                 <Setter Property="Background" Value="{ThemeResource NeumorphicStepButtonFaceBrush}" /><Setter Property="BorderBrush" Value="{ThemeResource NeumorphicStepButtonBorderBrush}" />
                 <Setter Property="BorderThickness" Value="1" /><Setter Property="Foreground" Value="{ThemeResource PrimaryBrush}" />
@@ -650,11 +707,21 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="ComboBox">
                             <Grid x:Name="LayoutRoot" Height="{TemplateBinding Height}" MinHeight="{TemplateBinding MinHeight}">
+                                <Border Margin="-1.5,2,-3.5,-3.5"
+                                        Background="{ThemeResource NeumorphicSoftShadowBrush}"
+                                        CornerRadius="10"
+                                        Opacity="0.06"
+                                        IsHitTestVisible="False" />
+                                <Border Margin="-0.5,1.5,-2,-2.5"
+                                        Background="{ThemeResource NeumorphicSoftShadowBrush}"
+                                        CornerRadius="9"
+                                        Opacity="0.11"
+                                        IsHitTestVisible="False" />
                                 <Border x:Name="ShadowLayer"
-                                        Margin="1,2,1,-1"
-                                        Background="{ThemeResource NeumorphicPillShadowBrush}"
+                                        Margin="0.5,1,-1,-1.5"
+                                        Background="{ThemeResource NeumorphicSoftShadowBrush}"
                                         CornerRadius="{TemplateBinding CornerRadius}"
-                                        Opacity="0.68"
+                                        Opacity="0.17"
                                         IsHitTestVisible="False" />
                                 <Border x:Name="Background"
                                         Padding="{TemplateBinding Padding}"
@@ -665,7 +732,7 @@
                                     <Border.RenderTransform>
                                         <TranslateTransform x:Name="FaceOffset" X="0" Y="0" />
                                     </Border.RenderTransform>
-                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                                         <ContentPresenter x:Name="ContentPresenter"
                                                           Grid.Column="0"
                                                           HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
@@ -676,21 +743,23 @@
                                                           FontWeight="{TemplateBinding FontWeight}" />
                                         <Border x:Name="DropDownWell"
                                                 Grid.Column="1"
-                                                Width="20"
-                                                Height="20"
-                                                Background="{ThemeResource NeumorphicWellBackgroundBrush}"
-                                                BorderBrush="{ThemeResource NeumorphicWellBorderBrush}"
-                                                BorderThickness="1"
-                                                CornerRadius="6"
+                                                Width="16"
+                                                Height="16"
+                                                Background="Transparent"
+                                                BorderThickness="0"
                                                 VerticalAlignment="Center"
                                                 IsHitTestVisible="False">
-                                            <FontIcon x:Name="DropDownGlyph"
-                                                      Glyph="&#xE70D;"
-                                                      FontFamily="Segoe Fluent Icons"
-                                                      FontSize="10"
-                                                      Foreground="{ThemeResource SecondaryBrush}"
-                                                      HorizontalAlignment="Center"
-                                                      VerticalAlignment="Center" />
+                                            <Path x:Name="DropDownGlyph"
+                                                  Data="M 1.5,3.2 L 5.5,7.2 L 9.5,3.2"
+                                                  Width="11"
+                                                  Height="10"
+                                                  Stroke="{ThemeResource SecondaryBrush}"
+                                                  StrokeThickness="1.7"
+                                                  StrokeStartLineCap="Round"
+                                                  StrokeEndLineCap="Round"
+                                                  StrokeLineJoin="Round"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center" />
                                         </Border>
                                     </Grid>
                                 </Border>
@@ -727,23 +796,23 @@
                                         <VisualState x:Name="Normal" />
                                         <VisualState x:Name="PointerOver">
                                             <VisualState.Setters>
-                                                <Setter Target="ShadowLayer.Opacity" Value="0.88" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.24" />
                                                 <Setter Target="Background.Background" Value="{ThemeResource NeumorphicStepButtonHoverBrush}" />
-                                                <Setter Target="DropDownGlyph.Foreground" Value="#FF0EA5E9" />
+                                                <Setter Target="DropDownGlyph.Stroke" Value="#FF0EA5E9" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Pressed">
                                             <VisualState.Setters>
-                                                <Setter Target="ShadowLayer.Opacity" Value="0.26" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.06" />
                                                 <Setter Target="FaceOffset.Y" Value="0.6" />
                                                 <Setter Target="Background.Background" Value="{ThemeResource NeumorphicStepButtonPressedBrush}" />
-                                                <Setter Target="DropDownGlyph.Foreground" Value="#FF0284C7" />
+                                                <Setter Target="DropDownGlyph.Stroke" Value="#FF0284C7" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Disabled">
                                             <VisualState.Setters>
                                                 <Setter Target="Background.Opacity" Value="0.45" />
-                                                <Setter Target="ShadowLayer.Opacity" Value="0.16" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.05" />
                                             </VisualState.Setters>
                                         </VisualState>
                                     </VisualStateGroup>
@@ -761,9 +830,9 @@
     <Grid Padding="16">
         <ScrollViewer x:Name="SettingsScrollViewer" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" VerticalScrollMode="Enabled" VerticalScrollBarVisibility="Hidden" HorizontalContentAlignment="Stretch">
             <StackPanel x:Name="SettingsContentPanel" Spacing="10">
-                <Grid ColumnDefinitions="26,*" ColumnSpacing="10" Padding="0,0,0,8">
-                    <Button Width="26" Height="26" MinWidth="26" MinHeight="26" Padding="0" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="8" Style="{StaticResource StepButtonStyle}" AutomationProperties.AutomationId="BackToRouteButton" Click="BackButton_Click" ToolTipService.ToolTip="返回音频路由">
-                        <FontIcon Glyph="&#xE76B;" FontFamily="Segoe Fluent Icons" FontSize="12" />
+                <Grid Height="28" ColumnDefinitions="Auto,*" ColumnSpacing="6" Margin="0,0,0,4">
+                    <Button HorizontalAlignment="Left" VerticalAlignment="Center" Style="{StaticResource HeaderBackButtonStyle}" AutomationProperties.AutomationId="BackToRouteButton" Click="BackButton_Click" ToolTipService.ToolTip="返回音频路由">
+                        <FontIcon x:Name="SettingsHeaderBackIcon" Glyph="&#xE72B;" FontFamily="Segoe Fluent Icons" FontSize="11.5" Foreground="{ThemeResource SecondaryBrush}" />
                     </Button>
                     <Border x:Name="DiagnosticsGestureArea" Grid.Column="1" HorizontalAlignment="Left" Background="Transparent" PointerPressed="DiagnosticsGestureArea_PointerPressed" PointerReleased="DiagnosticsGestureArea_PointerReleased">
                         <StackPanel Spacing="0" VerticalAlignment="Center">

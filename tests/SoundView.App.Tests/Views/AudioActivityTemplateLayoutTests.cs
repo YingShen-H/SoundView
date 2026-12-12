@@ -90,6 +90,13 @@ public sealed class AudioActivityTemplateLayoutTests
             .Single(element => (string?)element.Attribute(x + "Key") == "MiniToggleStyle");
         Assert.Contains(toggleStyle.Descendants(), e => (string?)e.Attribute(x + "Name") == "KnobShadow");
         Assert.Contains(toggleStyle.Descendants(), e => (string?)e.Attribute(x + "Name") == "KnobCoreDot");
+        Assert.Contains(toggleStyle.Descendants(), e => (string?)e.Attribute(x + "Name") == "OnLabel");
+        Assert.Contains(toggleStyle.Descendants(), e => (string?)e.Attribute(x + "Name") == "OffLabel");
+
+        var backIcon = xaml
+            .Descendants()
+            .Single(element => (string?)element.Attribute(x + "Name") == "SettingsHeaderBackIcon");
+        Assert.Equal("\uE72B", (string?)backIcon.Attribute("Glyph"));
 
         var stepButtonStyle = xaml
             .Descendants()

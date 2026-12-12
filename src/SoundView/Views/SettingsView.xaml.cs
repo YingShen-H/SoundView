@@ -608,6 +608,13 @@ public sealed partial class SettingsView : UserControl
             useLightForeground
                 ? Windows.UI.Color.FromArgb(0xFF, 0xF8, 0xFA, 0xFC)
                 : Windows.UI.Color.FromArgb(0xFF, 0x0F, 0x17, 0x2A));
+        if (SettingsHeaderBackIcon is not null)
+        {
+            SettingsHeaderBackIcon.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(
+                useLightForeground
+                    ? Windows.UI.Color.FromArgb(0xFF, 0xCB, 0xD5, 0xE1)
+                    : Windows.UI.Color.FromArgb(0xFF, 0x64, 0x74, 0x8B));
+        }
     }
 
     internal void SetBackdropPolicy(SystemBackdropPolicy policy)
