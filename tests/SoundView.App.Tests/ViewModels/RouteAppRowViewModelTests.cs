@@ -34,10 +34,10 @@ public sealed class RouteAppRowViewModelTests : IDisposable
         var viewModel = new RoutePanelViewModel(router, startRefreshTimer: false);
 
         var group = Assert.Single(viewModel.Groups);
-        Assert.Equal("endpoint:headphones", group.DeviceId);
+        Assert.Equal("endpoint:speakers", group.DeviceId);
         var row = Assert.Single(group.Apps);
         Assert.Equal("exe:live-test", row.StableId);
-        Assert.True(row.IsManualMode);
+        Assert.True(row.IsSystemMode);
         Assert.Equal(1, row.ManualDeviceIndex);
         Assert.Equal(75, row.VolumePercent);
         Assert.False(row.IsMuted);
@@ -72,7 +72,7 @@ public sealed class RouteAppRowViewModelTests : IDisposable
 
         await WaitForAsync(() => router.DeviceVolumeChanges.Count == 1);
 
-        Assert.Equal([("endpoint:headphones", 0.35f)], router.DeviceVolumeChanges);
+        Assert.Equal([("endpoint:speakers", 0.35f)], router.DeviceVolumeChanges);
         Assert.Equal("35", group.MasterVolumeText);
     }
 
@@ -240,7 +240,7 @@ public sealed class RouteAppRowViewModelTests : IDisposable
 
         await WaitForAsync(() => router.DeviceVolumeChanges.Count == 1);
 
-        Assert.Equal([("endpoint:headphones", 0.65f)], router.DeviceVolumeChanges);
+        Assert.Equal([("endpoint:speakers", 0.65f)], router.DeviceVolumeChanges);
     }
 
     [Fact]
@@ -293,7 +293,7 @@ public sealed class RouteAppRowViewModelTests : IDisposable
         Assert.True(group.IsMuted);
         Assert.Equal(2, group.Apps.Count);
         Assert.All(group.Apps, app => Assert.True(app.IsMuted));
-        Assert.Equal([("endpoint:headphones", true)], router.DeviceMuteChanges);
+        Assert.Equal([("endpoint:speakers", true)], router.DeviceMuteChanges);
         Assert.Equal(
             new[] { ("exe:live-master-mute-1", true), ("exe:live-master-mute-2", true) }
                 .OrderBy(change => change.Item1),
@@ -306,7 +306,9 @@ public sealed class RouteAppRowViewModelTests : IDisposable
         var router = CreateLiveRouter("exe:live-manual");
         var viewModel = new RoutePanelViewModel(router, startRefreshTimer: false);
         var row = Assert.Single(Assert.Single(viewModel.Groups).Apps);
+        router.OutputRoutes.Clear();
 
+        row.IsManualMode = true;
         row.ManualDeviceIndex = 0;
         viewModel.RefreshAfterUserChange();
 

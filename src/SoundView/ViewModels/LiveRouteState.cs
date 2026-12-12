@@ -172,7 +172,7 @@ internal static class LiveRouteState
                 {
                     settings = new AppRouteSettings(
                         session.App,
-                        AppRouteMode.Manual,
+                        AppRouteMode.FollowSystem,
                         currentDeviceId,
                         null,
                         currentDeviceId);
