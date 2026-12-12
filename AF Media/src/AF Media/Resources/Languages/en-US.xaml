@@ -111,7 +111,7 @@
   <sys:String x:Key="Settings.Common.Dark">Dark</sys:String>
 
   <!-- General page -->
-  <sys:String x:Key="Settings.General.Description">Manage startup, media visibility, and app-level actions.</sys:String>
+  <sys:String x:Key="Settings.General.Description">Manage UI language and default display behavior when no media session is active.</sys:String>
   <sys:String x:Key="Settings.General.NoMediaSectionTitle">No-media content</sys:String>
   <sys:String x:Key="Settings.General.NoMediaSectionDescription">These prompts and visibility options apply when the media session list is empty.</sys:String>
   <sys:String x:Key="Settings.General.NoMediaTextTitle">Custom no-media state</sys:String>
@@ -297,7 +297,7 @@
   <sys:String x:Key="Settings.Interaction.TopMostDescription">Keep the window visible and above other windows.</sys:String>
 
   <!-- Performance & advanced page -->
-  <sys:String x:Key="Settings.Performance.Description">Reduce resource usage or run media-session diagnostics.</sys:String>
+  <sys:String x:Key="Settings.Performance.Description">Manage rendering performance, system diagnostics, configuration import/export, and default restoration.</sys:String>
   <sys:String x:Key="Settings.Performance.LowPerfTitle">Low-spec mode</sys:String>
   <sys:String x:Key="Settings.Performance.LowPerfDescription">Use software rendering and disable transitions, marquee text, and metric fades.</sys:String>
   <sys:String x:Key="Settings.Performance.Diagnostics">Diagnostics</sys:String>

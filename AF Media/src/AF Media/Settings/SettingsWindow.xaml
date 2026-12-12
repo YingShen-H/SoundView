@@ -130,6 +130,13 @@
                            Style="{StaticResource SettingsNavigationLabelStyle}" />
               </StackPanel>
             </ListBoxItem>
+            <ListBoxItem Tag="Performance" ToolTip="{DynamicResource Settings.Nav.Performance}">
+              <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon Width="32" Symbol="Gauge24" />
+                <TextBlock Text="{DynamicResource Settings.Nav.Performance}"
+                           Style="{StaticResource SettingsNavigationLabelStyle}" />
+              </StackPanel>
+            </ListBoxItem>
           </ListBox>
         </Grid>
       </Border>
@@ -186,6 +193,22 @@
             <TextBlock Text="{DynamicResource Settings.General.Description}"
                        Margin="0,6,0,18"
                        Style="{StaticResource SettingsRowDescriptionStyle}" />
+            <TextBlock Text="{DynamicResource Settings.Language.SectionTitle}" Style="{StaticResource SettingsSectionTitleStyle}" />
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon Globe24}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.Language.SectionTitle}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock Text="{DynamicResource Settings.Language.Description}" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <WrapPanel MaxWidth="520">
+                  <RadioButton x:Name="LanguageFollowSystemRadioButton" Content="{DynamicResource Settings.Language.FollowSystem}" GroupName="LanguageMode" Style="{StaticResource SettingsSegmentStyle}" Checked="LanguageRadio_OnChanged" />
+                  <RadioButton x:Name="LanguageZhCnRadioButton" Content="{DynamicResource Settings.Language.ZhCn}" GroupName="LanguageMode" Style="{StaticResource SettingsSegmentStyle}" Checked="LanguageRadio_OnChanged" />
+                  <RadioButton x:Name="LanguageZhTwRadioButton" Content="{DynamicResource Settings.Language.ZhTw}" GroupName="LanguageMode" Style="{StaticResource SettingsSegmentStyle}" Checked="LanguageRadio_OnChanged" />
+                  <RadioButton x:Name="LanguageEnUsRadioButton" Content="{DynamicResource Settings.Language.EnUs}" GroupName="LanguageMode" Style="{StaticResource SettingsSegmentStyle}" Checked="LanguageRadio_OnChanged" />
+              </WrapPanel>
+            </ui:CardControl>
+
             <TextBlock Text="{DynamicResource Settings.General.NoMediaSectionTitle}" Style="{StaticResource SettingsSectionTitleStyle}" />
             <TextBlock Text="{DynamicResource Settings.General.NoMediaSectionDescription}"
                        Margin="0,0,0,10"
@@ -273,24 +296,12 @@
               </ui:CardControl.Header>
               <CheckBox x:Name="HideTrailingContainerWhenNoMediaCheckBox" Style="{StaticResource SettingsCardToggleStyle}" Checked="WindowCheckBox_OnChanged" Unchecked="WindowCheckBox_OnChanged" />
             </ui:CardControl>
-            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon Globe24}">
-              <ui:CardControl.Header>
-                <StackPanel>
-                  <TextBlock Text="{DynamicResource Settings.Language.SectionTitle}" Style="{StaticResource SettingsRowTitleStyle}" />
-                  <TextBlock Text="{DynamicResource Settings.Language.Description}" Style="{StaticResource SettingsRowDescriptionStyle}" />
-                </StackPanel>
-              </ui:CardControl.Header>
-              <WrapPanel MaxWidth="520">
-                  <RadioButton x:Name="LanguageFollowSystemRadioButton" Content="{DynamicResource Settings.Language.FollowSystem}" GroupName="LanguageMode" Style="{StaticResource SettingsSegmentStyle}" Checked="LanguageRadio_OnChanged" />
-                  <RadioButton x:Name="LanguageZhCnRadioButton" Content="{DynamicResource Settings.Language.ZhCn}" GroupName="LanguageMode" Style="{StaticResource SettingsSegmentStyle}" Checked="LanguageRadio_OnChanged" />
-                  <RadioButton x:Name="LanguageZhTwRadioButton" Content="{DynamicResource Settings.Language.ZhTw}" GroupName="LanguageMode" Style="{StaticResource SettingsSegmentStyle}" Checked="LanguageRadio_OnChanged" />
-                  <RadioButton x:Name="LanguageEnUsRadioButton" Content="{DynamicResource Settings.Language.EnUs}" GroupName="LanguageMode" Style="{StaticResource SettingsSegmentStyle}" Checked="LanguageRadio_OnChanged" />
-              </WrapPanel>
-            </ui:CardControl>
+          </StackPanel>
 
-            <TextBlock Text="{DynamicResource Settings.Nav.Performance}" Style="{StaticResource SettingsSectionTitleStyle}" />
+          <StackPanel x:Name="PerformancePage" Visibility="Collapsed">
+            <TextBlock Text="{DynamicResource Settings.Nav.Performance}" Style="{StaticResource SettingsPageTitleStyle}" />
             <TextBlock Text="{DynamicResource Settings.Performance.Description}"
-                       Margin="0,0,0,10"
+                       Margin="0,6,0,18"
                        Style="{StaticResource SettingsRowDescriptionStyle}" />
             <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon Gauge24}">
               <ui:CardControl.Header>
@@ -408,6 +419,15 @@
                 <RadioButton x:Name="HorizontalLayoutRadioButton" Content="{DynamicResource Settings.Common.Horizontal}" GroupName="LayoutMode" Style="{StaticResource SettingsSegmentStyle}" Checked="WindowRadio_OnChanged" />
                 <RadioButton x:Name="VerticalLayoutRadioButton" Content="{DynamicResource Settings.Common.Vertical}" GroupName="LayoutMode" Style="{StaticResource SettingsSegmentStyle}" Checked="WindowRadio_OnChanged" />
               </WrapPanel>
+            </ui:CardControl>
+            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon WindowMultiple20}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.Interaction.TopMostTitle}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock Text="{DynamicResource Settings.Interaction.TopMostDescription}" Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <CheckBox x:Name="AlwaysOnTopCheckBox" Style="{StaticResource SettingsCardToggleStyle}" Checked="WindowCheckBox_OnChanged" Unchecked="WindowCheckBox_OnChanged" />
             </ui:CardControl>
 
             <TextBlock Text="{DynamicResource Settings.Layout.AvoidTaskbarTitle}" Style="{StaticResource SettingsSectionTitleStyle}" />
@@ -749,20 +769,6 @@
                         Style="{StaticResource SettingsCardToggleStyle}"
                         Checked="MenuBackdropCheckBox_OnChanged"
                         Unchecked="MenuBackdropCheckBox_OnChanged" />
-            </ui:CardControl>
-
-            <TextBlock Text="{DynamicResource Settings.Nav.Interaction}" Style="{StaticResource SettingsSectionTitleStyle}" />
-            <TextBlock Text="{DynamicResource Settings.Interaction.Description}"
-                       Margin="0,0,0,10"
-                       Style="{StaticResource SettingsRowDescriptionStyle}" />
-            <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon WindowMultiple20}">
-              <ui:CardControl.Header>
-                <StackPanel>
-                  <TextBlock Text="{DynamicResource Settings.Interaction.TopMostTitle}" Style="{StaticResource SettingsRowTitleStyle}" />
-                  <TextBlock Text="{DynamicResource Settings.Interaction.TopMostDescription}" Style="{StaticResource SettingsRowDescriptionStyle}" />
-                </StackPanel>
-              </ui:CardControl.Header>
-              <CheckBox x:Name="AlwaysOnTopCheckBox" Style="{StaticResource SettingsCardToggleStyle}" Checked="WindowCheckBox_OnChanged" Unchecked="WindowCheckBox_OnChanged" />
             </ui:CardControl>
           </StackPanel>
         </Grid>

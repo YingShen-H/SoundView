@@ -39,7 +39,7 @@ public sealed class SettingsNavigationVisibilityTests
                 StringComparison.Ordinal) == true)
             .ToArray();
 
-        Assert.HasCount(4, labels);
+        Assert.HasCount(5, labels);
         Assert.IsTrue(labels.All(element =>
                 (string?)element.Attribute("Style") == "{StaticResource SettingsNavigationLabelStyle}"),
             "Every settings navigation label must use the collapse-aware style.");
@@ -71,6 +71,81 @@ public sealed class SettingsNavigationVisibilityTests
             .Elements(PresentationNamespace + "Setter")
             .Any(setter => (string?)setter.Attribute("Property") == "HorizontalContentAlignment" &&
                            (string?)setter.Attribute("Value") == "Center"));
+    }
+
+    [TestMethod]
+    public void SidebarCategoriesAndPagesGroupControlsByFunction()
+    {
+        var repositoryDirectory = FindRepositoryDirectory();
+        var settingsWindow = XDocument.Load(Path.Combine(
+            repositoryDirectory,
+            "src",
+            "AF Media",
+            "Settings",
+            "SettingsWindow.xaml"));
+
+        var navigationList = settingsWindow
+            .Descendants(PresentationNamespace + "ListBox")
+            .Single(element => (string?)element.Attribute(XamlNamespace + "Name") == "NavigationList");
+        var navTags = navigationList
+            .Elements(PresentationNamespace + "ListBoxItem")
+            .Select(item => (string?)item.Attribute("Tag"))
+            .ToArray();
+        CollectionAssert.AreEqual(
+            new[] { "General", "Layout", "LayoutEditor", "Appearance", "Performance" },
+            navTags);
+
+        AssertPageContainsControls(settingsWindow, "GeneralPage",
+            "LanguageFollowSystemRadioButton",
+            "NoMediaStateEnabledCheckBox",
+            "HideArtworkWhenNoMediaCheckBox",
+            "HideMiddleContainerWhenNoMediaCheckBox",
+            "HideTrailingContainerWhenNoMediaCheckBox");
+        AssertPageContainsControls(settingsWindow, "LayoutPage",
+            "TaskbarModeRadioButton",
+            "ScreenComboBox",
+            "AutomaticLayoutRadioButton",
+            "AlwaysOnTopCheckBox",
+            "AutomaticPlacementCheckBox",
+            "LockPositionCheckBox");
+        AssertPageContainsControls(settingsWindow, "AppearancePage",
+            "FontLatinComboBox",
+            "FontCjkComboBox",
+            "FontWeightSlider",
+            "AutomaticForegroundRadioButton",
+            "EnhancedReadabilityCheckBox",
+            "AutomaticMenuThemeRadioButton",
+            "MenuBackdropCheckBox");
+        AssertPageContainsControls(settingsWindow, "PerformancePage",
+            "LowGpuModeCheckBox",
+            "ConfigureFpsPermissionButton",
+            "ImportSettingsCheckBox",
+            "ImportLayoutEditorCheckBox",
+            "ImportConfigurationButton",
+            "ExportConfigurationButton",
+            "ResetDefaultsButton");
+    }
+
+    private static void AssertPageContainsControls(
+        XDocument document,
+        string pageName,
+        params string[] controlNames)
+    {
+        var page = document
+            .Descendants()
+            .Single(element => (string?)element.Attribute(XamlNamespace + "Name") == pageName);
+        var descendantNames = page
+            .Descendants()
+            .Select(element => (string?)element.Attribute(XamlNamespace + "Name"))
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .ToArray();
+        foreach (var controlName in controlNames)
+        {
+            CollectionAssert.Contains(
+                descendantNames,
+                controlName,
+                $"{pageName} should contain {controlName}.");
+        }
     }
 
     private static bool IsCollapsedNavigationTrigger(XElement trigger) =>

@@ -160,11 +160,12 @@ public partial class SettingsWindow
         new(SectionTag.Appearance, Loc.Get("Settings.Appearance.ReadabilityTitle"), Loc.Get("Search.Kw.Readability")),
         new(SectionTag.Appearance, Loc.Get("Settings.Appearance.MenuTheme"), Loc.Get("Search.Kw.MenuTheme")),
         new(SectionTag.Appearance, Loc.Get("Settings.Appearance.BackdropTitle"), Loc.Get("Search.Kw.Backdrop")),
-        new(SectionTag.Appearance, Loc.Get("Settings.Interaction.TopMostTitle"), Loc.Get("Search.Kw.TopMost")),
-        new(SectionTag.General, Loc.Get("Settings.Performance.LowPerfTitle"), Loc.Get("Search.Kw.LowPerf")),
-        new(SectionTag.General, Loc.Get("Settings.Performance.FpsPermissionTitle"), Loc.Get("Search.Kw.Metrics")),
-        new(SectionTag.General, Loc.Get("Settings.Performance.Reconnect"), Loc.Get("Search.Kw.Reconnect")),
-        new(SectionTag.General, Loc.Get("Settings.General.ConfigTransferTitle"), Loc.Get("Search.Kw.ConfigTransfer"))
+        new(SectionTag.Layout, Loc.Get("Settings.Interaction.TopMostTitle"), Loc.Get("Search.Kw.TopMost")),
+        new(SectionTag.Performance, Loc.Get("Settings.Performance.LowPerfTitle"), Loc.Get("Search.Kw.LowPerf")),
+        new(SectionTag.Performance, Loc.Get("Settings.Performance.FpsPermissionTitle"), Loc.Get("Search.Kw.Metrics")),
+        new(SectionTag.Performance, Loc.Get("Settings.Performance.Reconnect"), Loc.Get("Search.Kw.Reconnect")),
+        new(SectionTag.Performance, Loc.Get("Settings.General.ConfigTransferTitle"), Loc.Get("Search.Kw.ConfigTransfer")),
+        new(SectionTag.Performance, Loc.Get("Settings.General.ResetAll"), Loc.Get("Search.Kw.ConfigTransfer"))
     ];
 
     private void UpdateDependencies()
@@ -216,6 +217,7 @@ public partial class SettingsWindow
             ClearSkinPreview();
         }
         AppearancePage.Visibility = tag == "Appearance" ? Visibility.Visible : Visibility.Collapsed;
+        PerformancePage.Visibility = tag == "Performance" ? Visibility.Visible : Visibility.Collapsed;
         SettingsPageScrollViewer.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden;
         UpdateLayoutEditorPageHeight();
         SettingsPageScrollViewer.ScrollToTop();
@@ -272,6 +274,7 @@ public partial class SettingsWindow
         LayoutPage.Visibility = Visibility.Collapsed;
         LayoutEditorPage.Visibility = Visibility.Collapsed;
         AppearancePage.Visibility = Visibility.Collapsed;
+        PerformancePage.Visibility = Visibility.Collapsed;
         SettingsPageScrollViewer.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden;
         SettingsPageScrollViewer.ScrollToTop();
     }
@@ -294,7 +297,8 @@ public partial class SettingsWindow
             "General" => 0,
             "Layout" => 1,
             "LayoutEditor" => 2,
-            _ => 3
+            "Appearance" => 3,
+            _ => 4
         };
         SearchResultsList.SelectedIndex = -1;
         SearchBox.Clear();
@@ -311,6 +315,7 @@ public partial class SettingsWindow
         internal const string Layout = "Layout";
         internal const string LayoutEditor = "LayoutEditor";
         internal const string Appearance = "Appearance";
+        internal const string Performance = "Performance";
     }
 
     private void SettingsPageScrollViewer_OnSizeChanged(object sender, SizeChangedEventArgs e) =>

@@ -110,7 +110,7 @@
   <sys:String x:Key="Settings.Common.Dark">深色</sys:String>
 
   <!-- 常规页 -->
-  <sys:String x:Key="Settings.General.Description">管理启动、媒体可见性和应用级操作。</sys:String>
+  <sys:String x:Key="Settings.General.Description">管理界面语言与无媒体会话时的默认显示行为。</sys:String>
   <sys:String x:Key="Settings.General.NoMediaSectionTitle">无媒体时的显示内容</sys:String>
   <sys:String x:Key="Settings.General.NoMediaSectionDescription">媒体会话列表为空时使用这些提示和显示选项。</sys:String>
   <sys:String x:Key="Settings.General.NoMediaTextTitle">自定义无媒体状态</sys:String>
@@ -296,7 +296,7 @@
   <sys:String x:Key="Settings.Interaction.TopMostDescription">保持窗口可见并显示在其他窗口上方。</sys:String>
 
   <!-- 性能与高级页 -->
-  <sys:String x:Key="Settings.Performance.Description">降低资源占用或执行媒体会话诊断操作。</sys:String>
+  <sys:String x:Key="Settings.Performance.Description">管理渲染性能、系统诊断、配置导入导出与恢复默认设置。</sys:String>
   <sys:String x:Key="Settings.Performance.LowPerfTitle">低配置模式</sys:String>
   <sys:String x:Key="Settings.Performance.LowPerfDescription">使用软件渲染并关闭过渡、滚动文字和指标淡入淡出。</sys:String>
   <sys:String x:Key="Settings.Performance.Diagnostics">诊断</sys:String>

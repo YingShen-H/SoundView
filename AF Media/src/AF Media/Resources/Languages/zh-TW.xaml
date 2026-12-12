@@ -110,7 +110,7 @@
   <sys:String x:Key="Settings.Common.Dark">深色</sys:String>
 
   <!-- 一般頁 -->
-  <sys:String x:Key="Settings.General.Description">管理啟動、媒體可見性與應用程式層級作業。</sys:String>
+  <sys:String x:Key="Settings.General.Description">管理介面語言與無媒體工作階段時的預設顯示行為。</sys:String>
   <sys:String x:Key="Settings.General.NoMediaSectionTitle">無媒體時的顯示內容</sys:String>
   <sys:String x:Key="Settings.General.NoMediaSectionDescription">媒體工作階段清單為空時使用這些提示與顯示選項。</sys:String>
   <sys:String x:Key="Settings.General.NoMediaTextTitle">自訂無媒體狀態</sys:String>
@@ -296,7 +296,7 @@
   <sys:String x:Key="Settings.Interaction.TopMostDescription">保持視窗可見並顯示在其他視窗上方。</sys:String>
 
   <!-- 效能與進階頁 -->
-  <sys:String x:Key="Settings.Performance.Description">降低資源占用或執行媒體工作階段診斷作業。</sys:String>
+  <sys:String x:Key="Settings.Performance.Description">管理轉譯效能、系統診斷、設定匯入匯出與還原預設設定。</sys:String>
   <sys:String x:Key="Settings.Performance.LowPerfTitle">低配置模式</sys:String>
   <sys:String x:Key="Settings.Performance.LowPerfDescription">使用軟體轉譯並關閉轉場、捲動文字與指標淡入淡出。</sys:String>
   <sys:String x:Key="Settings.Performance.Diagnostics">診斷</sys:String>
