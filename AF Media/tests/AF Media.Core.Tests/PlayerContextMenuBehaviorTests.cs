@@ -1,3 +1,4 @@
+using System.IO;
 using AFMedia.Models;
 using AFMedia.Services;
 using SoundView.Core.Models;
@@ -77,5 +78,38 @@ public sealed class PlayerContextMenuBehaviorTests
         Assert.AreEqual(0, selectedSettings.Value.PreferredScreenIndex);
         Assert.AreEqual("serial:studio", selectedSettings.Value.PreferredMonitor?.Identity.HardwareId);
         Assert.AreEqual(monitor.Id, MonitorSelectionService.Resolve(selectedSettings.Value, [monitor])?.Id);
+    }
+
+    [TestMethod]
+    public void PlayerContextMenuUsesHeaderCardIconsAndPairedExitSeparator()
+    {
+        var repositoryDirectory = FindAFMediaDirectory();
+        var appXaml = File.ReadAllText(Path.Combine(repositoryDirectory, "src", "AF Media", "App.xaml"));
+        var mainWindowXaml = File.ReadAllText(Path.Combine(repositoryDirectory, "src", "AF Media", "MainWindow.xaml"));
+        var mainWindowCs = File.ReadAllText(Path.Combine(repositoryDirectory, "src", "AF Media", "MainWindow.xaml.cs"));
+
+        StringAssert.Contains(appXaml, "x:Key=\"PlayerMenuHeaderItemStyle\"");
+        StringAssert.Contains(appXaml, "ContextMenuShadowEffect");
+        StringAssert.Contains(appXaml, "x:Static MenuItem.SeparatorStyleKey");
+        StringAssert.Contains(mainWindowXaml, "Style=\"{StaticResource PlayerMenuHeaderItemStyle}\"");
+        StringAssert.Contains(mainWindowXaml, "<Separator x:Name=\"ExitSeparator\" />");
+        StringAssert.Contains(mainWindowXaml, "<MenuItem.Icon>");
+        StringAssert.Contains(mainWindowCs, "ExitSeparator.Visibility = isSoundViewManaged");
+    }
+
+    private static string FindAFMediaDirectory()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory);
+             directory is not null;
+             directory = directory.Parent)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "AF Media.slnx")))
+            {
+                return directory.FullName;
+            }
+        }
+
+        throw new DirectoryNotFoundException(
+            "Could not locate AF Media.slnx from the test output directory.");
     }
 }

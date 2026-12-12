@@ -109,6 +109,7 @@ public partial class MainWindow
             ? Loc.Get("Main.Control.Pause")
             : Loc.Get("Main.Control.Play");
         VerticalPlayPauseButton.ToolTip = PlayPauseButton.ToolTip;
+        ConnectionMenuItem.Tag = snapshot.IsConnected ? "Active" : "Idle";
         ConnectionMenuText.Text = snapshot.IsConnected
             ? Loc.Get("Main.SourceStatusFormat", snapshot.SourceName, snapshot.Title)
             : Loc.Get("Main.Placeholder.Title");

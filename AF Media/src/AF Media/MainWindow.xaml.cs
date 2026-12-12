@@ -111,6 +111,7 @@ public partial class MainWindow : Window
         InitializeComponent();
         var isSoundViewManaged = (Application.Current as App)?.IsSoundViewManaged == true;
         SoundViewMenuItem.Visibility = isSoundViewManaged ? Visibility.Visible : Visibility.Collapsed;
+        ExitSeparator.Visibility = isSoundViewManaged ? Visibility.Collapsed : Visibility.Visible;
         ExitMenuItem.Visibility = isSoundViewManaged ? Visibility.Collapsed : Visibility.Visible;
         _audioPopupCoordinator = new AudioPopupCoordinator(
             OutputDevicePopup,
@@ -1490,12 +1491,13 @@ public partial class MainWindow : Window
         }
 
         var monitors = _monitorCatalog.Current;
+        var isAutoSelected = _windowSettings.PreferredMonitor is null && _windowSettings.PreferredScreenIndex == 0;
         var currentMonitor = MonitorSelectionService.Resolve(_windowSettings, monitors);
         var automatic = new MenuItem
         {
             Header = Loc.Get("Settings.Layout.ScreenAuto"),
             IsCheckable = true,
-            IsChecked = _windowSettings.PreferredMonitor is null && _windowSettings.PreferredScreenIndex == 0,
+            IsChecked = isAutoSelected,
             Tag = new MonitorMenuChoice(null),
             StaysOpenOnClick = false
         };
@@ -1526,7 +1528,7 @@ public partial class MainWindow : Window
             {
                 Header = FormatMonitorLabel(monitor) + (isSelectable ? string.Empty : Loc.Get("Settings.Layout.ScreenCannotBind")),
                 IsCheckable = isSelectable,
-                IsChecked = isSelectable && currentMonitor is not null &&
+                IsChecked = !isAutoSelected && isSelectable && currentMonitor is not null &&
                     StringComparer.OrdinalIgnoreCase.Equals(currentMonitor.Id, monitor.Id),
                 IsEnabled = isSelectable,
                 Tag = isSelectable ? new MonitorMenuChoice(monitor) : null,

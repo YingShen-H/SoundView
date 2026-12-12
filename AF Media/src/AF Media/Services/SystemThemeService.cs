@@ -258,8 +258,37 @@ internal sealed class SystemThemeService : IDisposable
         SetBrush("MenuPressedBrush", pressed);
         var selectionBrush = SetBrush("MenuSelectionBrush", selection);
         SetBrush("MenuHighlightTextBrush", primary);
-        SetBrush("MenuDisabledBrush", WithAlpha(primary, 0x66));
+        SetBrush("MenuDisabledBrush", WithAlpha(primary, usesLightTheme ? (byte)0x7A : (byte)0x78));
+        var contextMenuBackground = menuBackground;
+        var contextMenuBorder = border;
+        var contextMenuHeader = usesLightTheme
+            ? Color.FromRgb(241, 241, 241)
+            : Color.FromArgb(0x14, 255, 255, 255);
+        var contextMenuHeaderBorder = WithAlpha(
+            usesLightTheme ? Colors.Black : Colors.White,
+            usesLightTheme ? (byte)0x14 : (byte)0x1A);
+        var contextMenuAccent = accessibleAccent;
+        var contextMenuSelection = WithAlpha(
+            accessibleAccent,
+            usesLightTheme ? (byte)0x22 : (byte)0x42);
+        var contextMenuShadow = new DropShadowEffect
+        {
+            Color = Colors.Black,
+            BlurRadius = usesLightTheme ? 16 : 20,
+            Direction = 270,
+            ShadowDepth = 4,
+            Opacity = usesLightTheme ? 0.16 : 0.42
+        };
+        contextMenuShadow.Freeze();
+
         SetBrush("MenuSeparatorBrush", separator);
+        SetBrush("ContextMenuBackgroundBrush", contextMenuBackground);
+        SetBrush("ContextMenuBorderBrush", contextMenuBorder);
+        SetBrush("ContextMenuHeaderBrush", contextMenuHeader);
+        SetBrush("ContextMenuHeaderBorderBrush", contextMenuHeaderBorder);
+        SetBrush("ContextMenuAccentBrush", contextMenuAccent);
+        SetBrush("ContextMenuSelectionBrush", contextMenuSelection);
+        _application.Resources["ContextMenuShadowEffect"] = contextMenuShadow;
         SetBrush("SliderFillBrush", accessibleAccent);
         SetBrush("SliderTrackBrush", sliderTrack);
         SetBrush(
@@ -305,6 +334,13 @@ internal sealed class SystemThemeService : IDisposable
         SetBrush("MenuHighlightTextBrush", SystemColors.HighlightTextBrush);
         SetBrush("MenuDisabledBrush", SystemColors.GrayTextBrush);
         SetBrush("MenuSeparatorBrush", SystemColors.WindowTextBrush);
+        SetBrush("ContextMenuBackgroundBrush", SystemColors.MenuBrush);
+        SetBrush("ContextMenuBorderBrush", SystemColors.WindowTextBrush);
+        SetBrush("ContextMenuHeaderBrush", SystemColors.ControlBrush);
+        SetBrush("ContextMenuHeaderBorderBrush", SystemColors.WindowTextBrush);
+        SetBrush("ContextMenuAccentBrush", SystemColors.HighlightBrush);
+        SetBrush("ContextMenuSelectionBrush", SystemColors.HighlightBrush);
+        _application.Resources["ContextMenuShadowEffect"] = null;
         SetBrush("SliderFillBrush", SystemColors.HighlightBrush);
         SetBrush("SliderTrackBrush", SystemColors.ControlDarkBrush);
         SetBrush("NoMediaUnavailableToggleBrush", SystemColors.ControlDarkBrush);

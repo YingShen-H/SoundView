@@ -15,10 +15,13 @@
         ContextMenuOpening="PlayerMenu_OnOpening">
   <Window.ContextMenu>
     <ContextMenu x:Name="PlayerMenu"
-                 Width="280"
+                 MinWidth="252"
+                 MaxWidth="304"
                  Opened="PlayerMenu_OnOpened"
                  Closed="PlayerMenu_OnClosed">
       <MenuItem x:Name="ConnectionMenuItem"
+                Style="{StaticResource PlayerMenuHeaderItemStyle}"
+                Tag="Idle"
                 IsEnabled="False">
         <MenuItem.Header>
           <TextBlock x:Name="ConnectionMenuText"
@@ -28,30 +31,93 @@
                      ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
         </MenuItem.Header>
       </MenuItem>
-      <Separator />
       <MenuItem x:Name="ShowSourceMenuItem"
                 Header="{DynamicResource Main.Menu.ShowSource}"
-                Click="ShowMediaSource_OnClick" />
+                Click="ShowMediaSource_OnClick">
+        <MenuItem.Icon>
+          <TextBlock Text="&#xE8A7;"
+                     FontFamily="{StaticResource AppIconFontFamily}"
+                     FontSize="13.5"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+        </MenuItem.Icon>
+      </MenuItem>
       <MenuItem x:Name="MediaSourcesMenuItem"
-                Header="{DynamicResource Main.Menu.Sources}" />
+                Header="{DynamicResource Main.Menu.Sources}">
+        <MenuItem.Icon>
+          <TextBlock Text="&#xE93C;"
+                     FontFamily="{StaticResource AppIconFontFamily}"
+                     FontSize="13.5"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+        </MenuItem.Icon>
+      </MenuItem>
       <Separator />
       <MenuItem x:Name="ToggleHostModeMenuItem"
                 Header="{DynamicResource Main.Menu.SwitchToFloatingMode}"
-                Click="ToggleHostMode_OnClick" />
+                Click="ToggleHostMode_OnClick">
+        <MenuItem.Icon>
+          <TextBlock Text="&#xE8AB;"
+                     FontFamily="{StaticResource AppIconFontFamily}"
+                     FontSize="13.5"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+        </MenuItem.Icon>
+      </MenuItem>
       <MenuItem x:Name="ScreenSelectionMenuItem"
-                Header="{DynamicResource Main.Menu.DisplayScreen}" />
+                Header="{DynamicResource Main.Menu.DisplayScreen}">
+        <MenuItem.Icon>
+          <TextBlock Text="&#xE7F4;"
+                     FontFamily="{StaticResource AppIconFontFamily}"
+                     FontSize="13.5"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+        </MenuItem.Icon>
+      </MenuItem>
       <Separator />
       <MenuItem Header="{DynamicResource Main.Menu.OpenSettings}"
-                Click="OpenSettings_OnClick" />
+                Click="OpenSettings_OnClick">
+        <MenuItem.Icon>
+          <TextBlock Text="&#xE713;"
+                     FontFamily="{StaticResource AppIconFontFamily}"
+                     FontSize="13.5"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+        </MenuItem.Icon>
+      </MenuItem>
       <MenuItem x:Name="SoundViewMenuItem"
                 Header="SoundView"
-                Click="OpenSoundView_OnClick" />
+                Click="OpenSoundView_OnClick">
+        <MenuItem.Icon>
+          <TextBlock Text="&#xE9E9;"
+                     FontFamily="{StaticResource AppIconFontFamily}"
+                     FontSize="13.5"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+        </MenuItem.Icon>
+      </MenuItem>
       <MenuItem Header="{DynamicResource Main.Menu.Reconnect}"
-                Click="Reconnect_OnClick" />
-      <Separator />
+                Click="Reconnect_OnClick">
+        <MenuItem.Icon>
+          <TextBlock Text="&#xE72C;"
+                     FontFamily="{StaticResource AppIconFontFamily}"
+                     FontSize="13.5"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+        </MenuItem.Icon>
+      </MenuItem>
+      <Separator x:Name="ExitSeparator" />
       <MenuItem x:Name="ExitMenuItem"
                 Header="{DynamicResource Main.Menu.Exit}"
-                Click="Exit_OnClick" />
+                Click="Exit_OnClick">
+        <MenuItem.Icon>
+          <TextBlock Text="&#xE7E8;"
+                     FontFamily="{StaticResource AppIconFontFamily}"
+                     FontSize="13.5"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center" />
+        </MenuItem.Icon>
+      </MenuItem>
     </ContextMenu>
   </Window.ContextMenu>
 
