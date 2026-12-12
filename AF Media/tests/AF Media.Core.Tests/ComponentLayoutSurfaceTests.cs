@@ -4,6 +4,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using AFMedia.Components.Wpf.BuiltIn.InputDevice;
 using AFMedia.Controls;
 using AFMedia.Layout.Defaults;
 using AFMedia.Layout.Models;
@@ -437,6 +438,67 @@ public sealed class ComponentLayoutSurfaceTests
                 "空容器也应按网格缩小，不能被运行时的占位最小宽度锁住。");
             Assert.AreEqual((double)(height * profile.Grid.CellSizeDip), frame.ActualHeight, 0.001);
         }
+    }
+
+    [STATestMethod]
+    public void InputDeviceWidgetClickAndWheelRaiseLayoutEvents()
+    {
+        _ = Application.Current ?? new Application();
+        var baseline = LayoutDefaultTemplates.LoadDocument().Get(LayoutProfileKey.Horizontal);
+        var container = baseline.Containers.First(item => item.ContainerKind == LayoutContainerKind.Static);
+        var inputWidget = container.PrimarySlot.Children.OfType<LayoutWidgetElement>().First() with
+        {
+            TypeId = AFMedia.Components.Abstractions.ComponentTypeIds.PlaybackCommand,
+            Settings = new CommandWidgetSettings(MediaCommandKind.SelectInputDevice, 24),
+            InstanceId = "test-input-device",
+            Enabled = true,
+            GridBounds = new LayoutGridRect(0, 0, 3, 3)
+        };
+        var profile = baseline with
+        {
+            Containers = baseline.Containers
+                .Select(item => item.InstanceId == container.InstanceId
+                    ? item with { PrimarySlot = new LayoutSlot("content", [inputWidget]) }
+                    : item)
+                .ToArray()
+        };
+        using var surface = new ComponentLayoutSurface();
+        var commands = new List<(MediaCommandKind Command, FrameworkElement? Target)>();
+        var wheels = new List<(MediaCommandKind Command, int Delta, FrameworkElement? Target)>();
+        surface.CommandRequested += (_, args) => commands.Add((args.Command, args.PlacementTarget));
+        surface.WheelRequested += (_, args) => wheels.Add((args.Command, args.Delta, args.PlacementTarget));
+
+        surface.Apply(profile, pointerNear: false);
+        surface.Measure(new Size(900, 300));
+        surface.Arrange(new Rect(0, 0, 900, 300));
+        surface.UpdateLayout();
+
+        var view = EnumerateVisualDescendants(surface).OfType<InputDeviceView>().Single();
+        var button = EnumerateVisualDescendants(view).OfType<Button>().Single(item => item.Name == "DeviceButton");
+        var host = VisualTreeHelper.GetParent(view);
+        while (host is not null && host is not ContentControl)
+        {
+            host = VisualTreeHelper.GetParent(host);
+        }
+        Assert.IsNotNull(host);
+        Assert.IsTrue(ComponentLayoutSurface.GetIsInteractiveElement(host));
+
+        button.Command.Execute(button);
+        Assert.HasCount(1, commands);
+        Assert.AreEqual(MediaCommandKind.SelectInputDevice, commands[0].Command);
+        Assert.AreSame(button, commands[0].Target);
+
+        var wheelArgs = new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, 120)
+        {
+            RoutedEvent = UIElement.PreviewMouseWheelEvent,
+            Source = button
+        };
+        button.RaiseEvent(wheelArgs);
+        Assert.IsTrue(wheelArgs.Handled);
+        Assert.HasCount(1, wheels);
+        Assert.AreEqual(MediaCommandKind.SelectInputDevice, wheels[0].Command);
+        Assert.AreEqual(120, wheels[0].Delta);
+        Assert.AreSame(button, wheels[0].Target);
     }
 
     private static Grid? FindThreeSlotHost(DependencyObject root)

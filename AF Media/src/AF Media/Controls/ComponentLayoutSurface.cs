@@ -185,7 +185,9 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
             OutputDeviceWheelRequested: (delta, anchor) => RaiseWheelRequested(MediaCommandKind.SelectOutputDevice, delta, anchor),
             VolumeWheelRequested: (delta, anchor) => RaiseWheelRequested(MediaCommandKind.AdjustVolume, delta, anchor),
             VolumeHoverRequested: (isHovered, anchor) => RaiseVolumeHoverChanged(isHovered, anchor),
-            MetricsRequested: RaiseMetricsRequested),
+            MetricsRequested: RaiseMetricsRequested,
+            InputDeviceRequested: anchor => RaiseCommandRequested(MediaCommandKind.SelectInputDevice, anchor),
+            InputDeviceWheelRequested: (delta, anchor) => RaiseWheelRequested(MediaCommandKind.SelectInputDevice, delta, anchor)),
             resolvedSettingsMapper,
             viewFactory);
         _componentSkinService = new ComponentSkinService(resolvedSettingsMapper);
