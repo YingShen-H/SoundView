@@ -318,29 +318,72 @@
     <Style x:Key="OutputDeviceListItemStyle" TargetType="ListBoxItem">
       <Setter Property="Foreground" Value="{DynamicResource MenuPrimaryTextBrush}" />
       <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Padding" Value="8,7" />
-      <Setter Property="Margin" Value="2,1" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Padding" Value="8,5" />
+      <Setter Property="Margin" Value="1,1" />
+      <Setter Property="FontFamily" Value="{DynamicResource AppTextFontFamily}" />
+      <Setter Property="FontSize" Value="13" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ListBoxItem">
-            <Border x:Name="ItemBorder"
-                    Background="{TemplateBinding Background}"
-                    CornerRadius="5"
-                    Padding="{TemplateBinding Padding}">
-              <ContentPresenter />
-            </Border>
+            <Grid SnapsToDevicePixels="True">
+              <Border x:Name="ItemBorder"
+                      MinHeight="32"
+                      Padding="{TemplateBinding Padding}"
+                      Background="{TemplateBinding Background}"
+                      BorderBrush="{TemplateBinding BorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="6">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="20" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock x:Name="CheckGlyph"
+                             Grid.Column="0"
+                             Text="&#xE73E;"
+                             FontFamily="{StaticResource AppIconFontFamily}"
+                             FontSize="12"
+                             Foreground="{DynamicResource ContextMenuAccentBrush}"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center"
+                             Visibility="Collapsed" />
+                  <ContentPresenter Grid.Column="2"
+                                    VerticalAlignment="Center" />
+                </Grid>
+              </Border>
+              <Border x:Name="SelectionIndicator"
+                      Width="3"
+                      Height="14"
+                      Margin="3,0,0,0"
+                      HorizontalAlignment="Left"
+                      VerticalAlignment="Center"
+                      Background="{DynamicResource ContextMenuAccentBrush}"
+                      CornerRadius="1.5"
+                      Visibility="Collapsed" />
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource MenuHoverBrush}" />
                 <Setter Property="Foreground" Value="{DynamicResource MenuHighlightTextBrush}" />
               </Trigger>
               <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="CheckGlyph" Property="Visibility" Value="Visible" />
+                <Setter TargetName="SelectionIndicator" Property="Visibility" Value="Visible" />
                 <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource ContextMenuSelectionBrush}" />
                 <Setter Property="Foreground" Value="{DynamicResource MenuHighlightTextBrush}" />
               </Trigger>
+              <MultiTrigger>
+                <MultiTrigger.Conditions>
+                  <Condition Property="IsSelected" Value="True" />
+                  <Condition Property="IsMouseOver" Value="True" />
+                </MultiTrigger.Conditions>
+                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource ContextMenuSelectionBrush}" />
+              </MultiTrigger>
               <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.5" />
+                <Setter Property="Foreground" Value="{DynamicResource MenuDisabledBrush}" />
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>

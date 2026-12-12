@@ -97,6 +97,32 @@ public sealed class PlayerContextMenuBehaviorTests
         StringAssert.Contains(mainWindowCs, "ExitSeparator.Visibility = isSoundViewManaged");
     }
 
+    [TestMethod]
+    public void AudioDevicePopupsUseUnifiedContextMenuVisualStyle()
+    {
+        var repositoryDirectory = FindAFMediaDirectory();
+        var appXaml = File.ReadAllText(Path.Combine(repositoryDirectory, "src", "AF Media", "App.xaml"));
+        var mainWindowXaml = File.ReadAllText(Path.Combine(repositoryDirectory, "src", "AF Media", "MainWindow.xaml"));
+
+        var listStyleStart = appXaml.IndexOf("x:Key=\"OutputDeviceListItemStyle\"", StringComparison.Ordinal);
+        Assert.IsGreaterThanOrEqualTo(0, listStyleStart);
+        var listStyleSlice = appXaml[listStyleStart..];
+        StringAssert.Contains(listStyleSlice, "x:Name=\"CheckGlyph\"");
+        StringAssert.Contains(listStyleSlice, "x:Name=\"SelectionIndicator\"");
+        StringAssert.Contains(listStyleSlice, "ContextMenuAccentBrush");
+        StringAssert.Contains(listStyleSlice, "ContextMenuSelectionBrush");
+
+        var inputPopupStart = mainWindowXaml.IndexOf("x:Name=\"InputDevicePopup\"", StringComparison.Ordinal);
+        Assert.IsGreaterThanOrEqualTo(0, inputPopupStart);
+        var inputPopupSlice = mainWindowXaml[inputPopupStart..];
+        StringAssert.Contains(inputPopupSlice, "ContextMenuBackgroundBrush");
+        StringAssert.Contains(inputPopupSlice, "ContextMenuBorderBrush");
+        StringAssert.Contains(inputPopupSlice, "ContextMenuHeaderBrush");
+        StringAssert.Contains(inputPopupSlice, "ContextMenuHeaderBorderBrush");
+        StringAssert.Contains(inputPopupSlice, "ContextMenuShadowEffect");
+        StringAssert.Contains(inputPopupSlice, "&#xE720;");
+    }
+
     private static string FindAFMediaDirectory()
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory);
