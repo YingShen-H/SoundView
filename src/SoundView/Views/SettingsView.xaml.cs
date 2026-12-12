@@ -309,6 +309,58 @@ public sealed partial class SettingsView : UserControl
 
     private void IncreaseDelayButton_Click(object sender, RoutedEventArgs e) => StepDelay(DelayStep);
 
+    private void DecreaseDelayButton_PointerEntered(object sender, PointerRoutedEventArgs e) =>
+        SetStepGlyphHoverState(isDecrease: true, isHovered: true);
+
+    private void DecreaseDelayButton_PointerExited(object sender, PointerRoutedEventArgs e) =>
+        SetStepGlyphHoverState(isDecrease: true, isHovered: false);
+
+    private void IncreaseDelayButton_PointerEntered(object sender, PointerRoutedEventArgs e) =>
+        SetStepGlyphHoverState(isDecrease: false, isHovered: true);
+
+    private void IncreaseDelayButton_PointerExited(object sender, PointerRoutedEventArgs e) =>
+        SetStepGlyphHoverState(isDecrease: false, isHovered: false);
+
+    private void SetStepGlyphHoverState(bool isDecrease, bool isHovered)
+    {
+        Microsoft.UI.Xaml.Media.Brush? targetBrush = null;
+        if (isHovered)
+        {
+            targetBrush = new Microsoft.UI.Xaml.Media.SolidColorBrush(
+                Windows.UI.Color.FromArgb(0xFF, 0x0E, 0xA5, 0xE9));
+        }
+        else if (Resources.TryGetValue("NeumorphicStepGlyphBrush", out var resource)
+                 && resource is Microsoft.UI.Xaml.Media.Brush defaultBrush)
+        {
+            targetBrush = defaultBrush;
+        }
+
+        if (targetBrush is null)
+        {
+            return;
+        }
+
+        if (isDecrease)
+        {
+            if (DecreaseGlyphBar is not null)
+            {
+                DecreaseGlyphBar.Fill = targetBrush;
+            }
+        }
+        else
+        {
+            if (IncreaseGlyphHorizontalBar is not null)
+            {
+                IncreaseGlyphHorizontalBar.Fill = targetBrush;
+            }
+
+            if (IncreaseGlyphVerticalBar is not null)
+            {
+                IncreaseGlyphVerticalBar.Fill = targetBrush;
+            }
+        }
+    }
+
     private void StepDelay(int delta)
     {
         if (DataContext is not SettingsViewModel viewModel)

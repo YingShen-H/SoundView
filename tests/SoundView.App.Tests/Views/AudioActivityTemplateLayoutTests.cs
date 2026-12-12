@@ -51,6 +51,18 @@ public sealed class AudioActivityTemplateLayoutTests
         Assert.Equal("DefaultDelayTextBox_LostFocus", (string?)textBox.Attribute("LostFocus"));
         Assert.Equal("DefaultDelayTextBox_KeyDown", (string?)textBox.Attribute("KeyDown"));
 
+        var decreaseButton = wellBorder
+            .Descendants()
+            .Single(element => (string?)element.Attribute(x + "Name") == "DecreaseDelayButton");
+        var increaseButton = wellBorder
+            .Descendants()
+            .Single(element => (string?)element.Attribute(x + "Name") == "IncreaseDelayButton");
+        Assert.Equal("{StaticResource NeumorphicStepperButtonStyle}", (string?)decreaseButton.Attribute("Style"));
+        Assert.Equal("{StaticResource NeumorphicStepperButtonStyle}", (string?)increaseButton.Attribute("Style"));
+        Assert.NotNull(decreaseButton.Descendants().SingleOrDefault(e => (string?)e.Attribute(x + "Name") == "DecreaseGlyphBar"));
+        Assert.NotNull(increaseButton.Descendants().SingleOrDefault(e => (string?)e.Attribute(x + "Name") == "IncreaseGlyphHorizontalBar"));
+        Assert.NotNull(increaseButton.Descendants().SingleOrDefault(e => (string?)e.Attribute(x + "Name") == "IncreaseGlyphVerticalBar"));
+
         Assert.Equal(350, SettingsViewModel.NormalizeDefaultDelayText("350", 200, CultureInfo.InvariantCulture));
         Assert.Equal(5000, SettingsViewModel.NormalizeDefaultDelayText("9999", 200, CultureInfo.InvariantCulture));
         Assert.Equal(200, SettingsViewModel.NormalizeDefaultDelayText("abc", 200, CultureInfo.InvariantCulture));

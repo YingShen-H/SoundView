@@ -51,8 +51,13 @@
                         <GradientStop Color="#45FFFFFF" Offset="0" />
                         <GradientStop Color="#12000000" Offset="1" />
                     </LinearGradientBrush>
-                    <SolidColorBrush x:Key="NeumorphicStepButtonShadowBrush" Color="#50000000" />
+                    <RadialGradientBrush x:Key="NeumorphicStepButtonShadowBrush" RadiusX="0.5" RadiusY="0.5">
+                        <GradientStop Color="#78000000" Offset="0" />
+                        <GradientStop Color="#48000000" Offset="0.55" />
+                        <GradientStop Color="#00000000" Offset="1" />
+                    </RadialGradientBrush>
                     <SolidColorBrush x:Key="NeumorphicStepGlyphBrush" Color="#FFE2E8F0" />
+                    <SolidColorBrush x:Key="NeumorphicStepGlyphEtchBrush" Color="#28FFFFFF" />
                     <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FF1B293D" />
                     <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#42FFFFFF" />
                     <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#1FFFFFFF" />
@@ -102,11 +107,18 @@
                         <GradientStop Color="#FFF7FAFD" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonBorderBrush" StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#F2FFFFFF" Offset="0" />
-                        <GradientStop Color="#4494A3B8" Offset="1" />
+                        <GradientStop Color="#FFFFFFFF" Offset="0" />
+                        <GradientStop Color="#D9FFFFFF" Offset="0.38" />
+                        <GradientStop Color="#4094A3B8" Offset="1" />
                     </LinearGradientBrush>
-                    <SolidColorBrush x:Key="NeumorphicStepButtonShadowBrush" Color="#3364748B" />
+                    <RadialGradientBrush x:Key="NeumorphicStepButtonShadowBrush" RadiusX="0.5" RadiusY="0.5">
+                        <GradientStop Color="#8858687E" Offset="0" />
+                        <GradientStop Color="#525C6D84" Offset="0.5" />
+                        <GradientStop Color="#2064788E" Offset="0.76" />
+                        <GradientStop Color="#0064788E" Offset="1" />
+                    </RadialGradientBrush>
                     <SolidColorBrush x:Key="NeumorphicStepGlyphBrush" Color="#FF475569" />
+                    <SolidColorBrush x:Key="NeumorphicStepGlyphEtchBrush" Color="#E6FFFFFF" />
                     <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FFEDF1F7" />
                     <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#FFF9FBFF" />
                     <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#99FFFFFF" />
@@ -158,8 +170,13 @@
                         <GradientStop Color="#45FFFFFF" Offset="0" />
                         <GradientStop Color="#12000000" Offset="1" />
                     </LinearGradientBrush>
-                    <SolidColorBrush x:Key="NeumorphicStepButtonShadowBrush" Color="#50000000" />
+                    <RadialGradientBrush x:Key="NeumorphicStepButtonShadowBrush" RadiusX="0.5" RadiusY="0.5">
+                        <GradientStop Color="#78000000" Offset="0" />
+                        <GradientStop Color="#48000000" Offset="0.55" />
+                        <GradientStop Color="#00000000" Offset="1" />
+                    </RadialGradientBrush>
                     <SolidColorBrush x:Key="NeumorphicStepGlyphBrush" Color="#FFE2E8F0" />
+                    <SolidColorBrush x:Key="NeumorphicStepGlyphEtchBrush" Color="#28FFFFFF" />
                     <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FF1B293D" />
                     <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#42FFFFFF" />
                     <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#1FFFFFFF" />
@@ -244,35 +261,48 @@
             </Style>
 
             <Style x:Key="StepButtonStyle" TargetType="Button">
+                <Setter Property="Width" Value="20" /><Setter Property="Height" Value="20" />
+                <Setter Property="MinWidth" Value="20" /><Setter Property="MinHeight" Value="20" />
+                <Setter Property="Padding" Value="0" /><Setter Property="CornerRadius" Value="10" />
+                <Setter Property="Background" Value="{ThemeResource RaisedBrush}" /><Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Foreground" Value="{ThemeResource SecondaryBrush}" /><Setter Property="FontSize" Value="14" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="VerticalContentAlignment" Value="Center" />
+            </Style>
+            <Style x:Key="NeumorphicStepperButtonStyle" TargetType="Button">
                 <Setter Property="Width" Value="22" /><Setter Property="Height" Value="22" />
                 <Setter Property="MinWidth" Value="22" /><Setter Property="MinHeight" Value="22" />
                 <Setter Property="Padding" Value="0" /><Setter Property="CornerRadius" Value="11" />
                 <Setter Property="Background" Value="{ThemeResource NeumorphicStepButtonFaceBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource NeumorphicStepButtonBorderBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
-                <Setter Property="Foreground" Value="{ThemeResource NeumorphicStepGlyphBrush}" /><Setter Property="FontSize" Value="13" />
-                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Foreground" Value="{ThemeResource NeumorphicStepGlyphBrush}" />
                 <Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="VerticalContentAlignment" Value="Center" />
                 <Setter Property="Template">
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
-                            <Grid Width="{TemplateBinding Width}" Height="{TemplateBinding Height}">
-                                <Border x:Name="ShadowLayer"
-                                        Margin="0.8,1.2,-0.8,-1.2"
-                                        Background="{ThemeResource NeumorphicStepButtonShadowBrush}"
-                                        CornerRadius="{TemplateBinding CornerRadius}"
-                                        IsHitTestVisible="False" />
-                                <Border x:Name="HighlightLayer"
-                                        Margin="-0.6,-0.6,0.6,0.6"
-                                        BorderBrush="#B3FFFFFF"
-                                        BorderThickness="0.8"
-                                        CornerRadius="{TemplateBinding CornerRadius}"
-                                        IsHitTestVisible="False" />
+                            <Grid Width="{TemplateBinding Width}" Height="{TemplateBinding Height}" Background="Transparent">
+                                <Canvas IsHitTestVisible="False">
+                                    <Ellipse x:Name="ShadowLayer"
+                                             Canvas.Left="-2.5"
+                                             Canvas.Top="-1.5"
+                                             Width="27"
+                                             Height="27"
+                                             Fill="{ThemeResource NeumorphicStepButtonShadowBrush}"
+                                             Opacity="0.58">
+                                        <Ellipse.RenderTransform>
+                                            <TranslateTransform x:Name="ShadowOffset" X="0.9" Y="1.2" />
+                                        </Ellipse.RenderTransform>
+                                    </Ellipse>
+                                </Canvas>
                                 <Border x:Name="FaceBorder"
                                         Background="{TemplateBinding Background}"
                                         BorderBrush="{TemplateBinding BorderBrush}"
                                         BorderThickness="{TemplateBinding BorderThickness}"
                                         CornerRadius="{TemplateBinding CornerRadius}">
+                                    <Border.RenderTransform>
+                                        <TranslateTransform x:Name="FaceOffset" X="0" Y="0" />
+                                    </Border.RenderTransform>
                                     <ContentPresenter x:Name="ContentPresenter"
                                                       Content="{TemplateBinding Content}"
                                                       ContentTemplate="{TemplateBinding ContentTemplate}"
@@ -282,19 +312,24 @@
                                 </Border>
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
+                                        <VisualStateGroup.Transitions>
+                                            <VisualTransition GeneratedDuration="0:0:0.12" />
+                                        </VisualStateGroup.Transitions>
                                         <VisualState x:Name="Normal" />
                                         <VisualState x:Name="PointerOver">
                                             <VisualState.Setters>
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.72" />
                                                 <Setter Target="FaceBorder.Background" Value="{ThemeResource NeumorphicStepButtonHoverBrush}" />
-                                                <Setter Target="FaceBorder.BorderBrush" Value="#8838BDF8" />
                                                 <Setter Target="ContentPresenter.Foreground" Value="#FF0EA5E9" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Pressed">
                                             <VisualState.Setters>
-                                                <Setter Target="ShadowLayer.Opacity" Value="0.2" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.24" />
+                                                <Setter Target="ShadowOffset.X" Value="0.3" />
+                                                <Setter Target="ShadowOffset.Y" Value="0.5" />
+                                                <Setter Target="FaceOffset.Y" Value="0.6" />
                                                 <Setter Target="FaceBorder.Background" Value="{ThemeResource NeumorphicStepButtonPressedBrush}" />
-                                                <Setter Target="FaceBorder.BorderBrush" Value="#9928A9F5" />
                                                 <Setter Target="ContentPresenter.Foreground" Value="#FF0284C7" />
                                             </VisualState.Setters>
                                         </VisualState>
@@ -423,18 +458,21 @@
                                         <Button x:Name="DecreaseDelayButton"
                                                 Grid.Column="0"
                                                 Click="DecreaseDelayButton_Click"
-                                                Style="{StaticResource StepButtonStyle}"
+                                                PointerEntered="DecreaseDelayButton_PointerEntered"
+                                                PointerExited="DecreaseDelayButton_PointerExited"
+                                                Style="{StaticResource NeumorphicStepperButtonStyle}"
                                                 AutomationProperties.Name="减少默认切换延迟"
                                                 ToolTipService.ToolTip="减少 50ms">
-                                            <Path Data="M 0,4 L 8,4"
-                                                  Width="8"
-                                                  Height="8"
-                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource Mode=TemplatedParent}}"
-                                                  StrokeThickness="1.6"
-                                                  StrokeStartLineCap="Round"
-                                                  StrokeEndLineCap="Round"
-                                                  HorizontalAlignment="Center"
-                                                  VerticalAlignment="Center" />
+                                            <Grid Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <Rectangle Width="8" Height="1.8" RadiusX="0.9" RadiusY="0.9"
+                                                           Margin="0,1.2,0,0"
+                                                           Fill="{ThemeResource NeumorphicStepGlyphEtchBrush}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                <Rectangle x:Name="DecreaseGlyphBar"
+                                                           Width="8" Height="1.8" RadiusX="0.9" RadiusY="0.9"
+                                                           Fill="{ThemeResource NeumorphicStepGlyphBrush}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Grid>
                                         </Button>
                                         <TextBox x:Name="DefaultDelayTextBox"
                                                  Grid.Column="1"
@@ -451,18 +489,29 @@
                                         <Button x:Name="IncreaseDelayButton"
                                                 Grid.Column="2"
                                                 Click="IncreaseDelayButton_Click"
-                                                Style="{StaticResource StepButtonStyle}"
+                                                PointerEntered="IncreaseDelayButton_PointerEntered"
+                                                PointerExited="IncreaseDelayButton_PointerExited"
+                                                Style="{StaticResource NeumorphicStepperButtonStyle}"
                                                 AutomationProperties.Name="增加默认切换延迟"
                                                 ToolTipService.ToolTip="增加 50ms">
-                                            <Path Data="M 0,4 L 8,4 M 4,0 L 4,8"
-                                                  Width="8"
-                                                  Height="8"
-                                                  Stroke="{Binding Foreground, RelativeSource={RelativeSource Mode=TemplatedParent}}"
-                                                  StrokeThickness="1.6"
-                                                  StrokeStartLineCap="Round"
-                                                  StrokeEndLineCap="Round"
-                                                  HorizontalAlignment="Center"
-                                                  VerticalAlignment="Center" />
+                                            <Grid Width="10" Height="10" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                <Rectangle Width="8" Height="1.8" RadiusX="0.9" RadiusY="0.9"
+                                                           Margin="0,1.2,0,0"
+                                                           Fill="{ThemeResource NeumorphicStepGlyphEtchBrush}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                <Rectangle Width="1.8" Height="8" RadiusX="0.9" RadiusY="0.9"
+                                                           Margin="1.2,0,0,0"
+                                                           Fill="{ThemeResource NeumorphicStepGlyphEtchBrush}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                <Rectangle x:Name="IncreaseGlyphHorizontalBar"
+                                                           Width="8" Height="1.8" RadiusX="0.9" RadiusY="0.9"
+                                                           Fill="{ThemeResource NeumorphicStepGlyphBrush}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                                <Rectangle x:Name="IncreaseGlyphVerticalBar"
+                                                           Width="1.8" Height="8" RadiusX="0.9" RadiusY="0.9"
+                                                           Fill="{ThemeResource NeumorphicStepGlyphBrush}"
+                                                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                            </Grid>
                                         </Button>
                                     </Grid>
                                 </Border>
