@@ -57,6 +57,11 @@ public sealed partial class MainWindow
             WindowBackdropService.IsNativeBackdropApplied,
             _backdropPolicyMonitor.Current);
 
+    private bool HasSnapshotCovering(RectInt32 target) =>
+        DesktopSnapshotImage.Source is not null
+        && _snapshotCaptureBounds is { } captureBounds
+        && SnapshotViewportGeometry.Contains(captureBounds, target);
+
     private void ApplyWindowBackdrop()
     {
         if (_isWindowClosed) return;
@@ -134,7 +139,10 @@ public sealed partial class MainWindow
             if (_resizePendingDuringVisibilityMotion && _visibilityMotion == PanelVisibilityMotion.None)
             {
                 _resizePendingDuringVisibilityMotion = false;
-                QueueDpiLayoutRefresh();
+                if (_panelAnimator?.IsRunning != true)
+                {
+                    QueueDpiLayoutRefresh();
+                }
             }
         }
         if (_blurUpdatePendingAfterCapture)
@@ -327,6 +335,7 @@ public sealed partial class MainWindow
         _snapshotWindowHidden = false;
         AppWindow.MoveAndResize(_snapshotWindowRect);
         ShowParkedWindow();
+        UpdateSnapshotViewport(_snapshotWindowRect);
         _ignoreDeactivationUntil = DateTimeOffset.UtcNow.AddMilliseconds(250);
     }
 
@@ -622,6 +631,14 @@ internal sealed class SnapshotCaptureSchedule
 
 internal static class SnapshotViewportGeometry
 {
+    internal static bool Contains(RectInt32 capture, RectInt32 viewport) =>
+        viewport.Width > 0
+        && viewport.Height > 0
+        && viewport.X >= capture.X
+        && viewport.Y >= capture.Y
+        && viewport.X + viewport.Width <= capture.X + capture.Width
+        && viewport.Y + viewport.Height <= capture.Y + capture.Height;
+
     internal static RectInt32 GetCaptureRegion(RectInt32 target, RectInt32? workArea)
     {
         if (workArea is not { Height: > 0 } bounds) return target;

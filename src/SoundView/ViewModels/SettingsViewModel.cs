@@ -224,7 +224,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         RefreshMonitorMappings(new MonitorEnumerator().GetMonitors());
     }
 
-    private void RefreshMonitorMappings(IReadOnlyList<MonitorInfo> monitors)
+    internal void RefreshMonitorMappings(IReadOnlyList<MonitorInfo> monitors)
     {
         var devices = _audioRouter.GetOutputDevicesAsync(CancellationToken.None).GetAwaiter().GetResult();
         LiveRouteState.UpdateEnvironment(devices, monitors);
@@ -288,16 +288,38 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
                 string.Equals(mapping.MonitorName, mapping.MonitorId, StringComparison.OrdinalIgnoreCase)
                     || mapping.MonitorName.StartsWith(@"\\.\DISPLAY", StringComparison.OrdinalIgnoreCase)
                         ? null
-                        : mapping.MonitorName))
+                        : mapping.MonitorName,
+                mapping.MonitorId))
             .ToArray();
 
-        MonitorMappings.Clear();
-        foreach (var row in rows)
+        var changed = MonitorMappings.Count != rows.Length;
+        var commonCount = Math.Min(MonitorMappings.Count, rows.Length);
+        for (var i = 0; i < commonCount; i++)
         {
-            MonitorMappings.Add(row);
+            if (!MonitorMappings[i].HasSameStateAs(rows[i]))
+            {
+                MonitorMappings[i] = rows[i];
+                changed = true;
+            }
         }
 
-        OnPropertyChanged(nameof(MonitorMappings));
+        for (var i = MonitorMappings.Count - 1; i >= rows.Length; i--)
+        {
+            MonitorMappings.RemoveAt(i);
+            changed = true;
+        }
+
+        for (var i = commonCount; i < rows.Length; i++)
+        {
+            MonitorMappings.Add(rows[i]);
+            changed = true;
+        }
+
+        if (changed)
+        {
+            OnPropertyChanged(nameof(MonitorMappings));
+        }
+
         OnPropertyChanged(nameof(MonitorBindingNoticeVisibility));
     }
 
@@ -422,6 +444,7 @@ public sealed record BackdropMaterialOption(
 public sealed class MonitorMappingRowViewModel : INotifyPropertyChanged
 {
     private readonly Action<string?> _selectedDeviceChanged;
+    private readonly MonitorHardwareIdentity? _hardwareIdentity;
     private string _selectedDeviceId;
     private AudioDeviceInfo? _selectedDevice;
 
@@ -434,9 +457,12 @@ public sealed class MonitorMappingRowViewModel : INotifyPropertyChanged
         string? savedOutputDeviceName = null,
         bool? isPrimary = null,
         MonitorHardwareIdentity? hardwareIdentity = null,
-        string? hardwareDisplayName = null)
+        string? hardwareDisplayName = null,
+        string? monitorId = null)
     {
+        MonitorId = monitorId ?? monitorName;
         MonitorName = monitorName;
+        _hardwareIdentity = hardwareIdentity;
         DisplayLabel = $"{monitorName} ({((isPrimary ?? displayIndex == 0) ? "主屏" : "副屏")}):";
         HardwareDisplayName = hardwareDisplayName ?? string.Empty;
         IsBindingEnabled = SoundView.Core.Routing.MonitorBindingResolver.CanBind(hardwareIdentity);
@@ -463,6 +489,8 @@ public sealed class MonitorMappingRowViewModel : INotifyPropertyChanged
         _selectedDevice = FindDevice(selectedDeviceId);
         _selectedDeviceChanged = selectedDeviceChanged;
     }
+
+    public string MonitorId { get; }
 
     public string MonitorName { get; }
 
@@ -526,6 +554,17 @@ public sealed class MonitorMappingRowViewModel : INotifyPropertyChanged
             OnPropertyChanged();
         }
     }
+
+    internal bool HasSameStateAs(MonitorMappingRowViewModel other) =>
+        string.Equals(MonitorId, other.MonitorId, StringComparison.OrdinalIgnoreCase)
+        && string.Equals(DisplayLabel, other.DisplayLabel, StringComparison.Ordinal)
+        && string.Equals(HardwareDisplayName, other.HardwareDisplayName, StringComparison.Ordinal)
+        && IsBindingEnabled == other.IsBindingEnabled
+        && string.Equals(IdentityDescription, other.IdentityDescription, StringComparison.Ordinal)
+        && string.Equals(_selectedDeviceId, other._selectedDeviceId, StringComparison.OrdinalIgnoreCase)
+        && Equals(_hardwareIdentity, other._hardwareIdentity)
+        && OutputDeviceOptions.Count == other.OutputDeviceOptions.Count
+        && OutputDeviceOptions.SequenceEqual(other.OutputDeviceOptions);
 
     private AudioDeviceInfo? FindDevice(string deviceId)
     {

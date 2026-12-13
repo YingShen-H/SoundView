@@ -788,6 +788,26 @@ public sealed class RouteAppRowViewModelTests : IDisposable
         Assert.Equal(["显示器1", "显示器2"], settings.MonitorMappings.Select(row => row.MonitorName));
     }
 
+    [Fact]
+    public void RefreshMonitorMappingsPreservesExistingRowInstancesWhenStateIsUnchanged()
+    {
+        var router = CreateLiveRouter("exe:monitor-preserve");
+        var first = CreateMonitor("monitor:one", "Display 1", 0, 0, 1920, 1080, true);
+        var second = CreateMonitor("monitor:two", "Display 2", 1920, 0, 3840, 1080, false);
+        LiveRouteState.UpdateEnvironment(router.Devices, [first, second]);
+
+        var settings = new SettingsViewModel(router, [first, second]);
+        var initialRows = settings.MonitorMappings.ToArray();
+        var collectionChanges = 0;
+        settings.MonitorMappings.CollectionChanged += (_, _) => collectionChanges++;
+
+        settings.RefreshMonitorMappings([first, second]);
+
+        Assert.Equal(0, collectionChanges);
+        Assert.Same(initialRows[0], settings.MonitorMappings[0]);
+        Assert.Same(initialRows[1], settings.MonitorMappings[1]);
+    }
+
     public void Dispose()
     {
         File.Delete(_configurationPath);

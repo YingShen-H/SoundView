@@ -151,13 +151,7 @@ public sealed partial class MainWindow : Window
         RouteView.DefaultOutputDropDownClosed += OnDefaultOutputDropDownClosed;
         SettingsView.BackRequested += (_, _) => ShowRoute();
         SettingsView.MediaSettingsRequested += (_, _) => _mediaWidgetHost.OpenSettings();
-        SettingsView.ContentSizeChanged += (_, _) =>
-        {
-            if (_isSettingsPage)
-            {
-                ResizeWindow(GetSettingsPanelHeight(), animate: false);
-            }
-        };
+        SettingsView.ContentSizeChanged += (_, _) => ResizeToSettingsContent();
         TryConfigureTray(_windowHandle);
         // WinUI 3 滚轮间歇性失效的兜底：在 Win32 层接管 XAML 岛输入子窗口的滚轮消息。
         // 岛窗口可能在构造时尚未创建，SwitchPanel 等后续路径会补挂。
@@ -886,14 +880,33 @@ public sealed partial class MainWindow : Window
     {
         if (_isWindowClosed) return;
         var operation = BeginPanelPreparation();
-        var targetHeight = showSettings ? GetSettingsPanelHeight() : GetRoutePanelHeight();
-        var targetSize = new SizeInt32(GetPanelWidth(), targetHeight);
-        var targetRect = CalculateWindowRect(targetSize);
         try
         {
+            if (showSettings)
+            {
+                SettingsView.PrepareForDisplay(GetPanelLogicalWidth());
+            }
+            else if (RouteView.Visibility != Visibility.Visible)
+            {
+                RouteView.Opacity = 0;
+                RouteView.Visibility = Visibility.Visible;
+                RouteView.UpdateLayout();
+            }
+
+            var targetHeight = showSettings ? GetSettingsPanelHeight() : GetRoutePanelHeight();
+            var targetSize = new SizeInt32(GetPanelWidth(), targetHeight);
+            var targetRect = CalculateWindowRect(targetSize);
+
             if (ShouldUseSnapshotBackdrop() && !_isHiddenToTray)
             {
-                await CaptureDesktopSnapshotAsync(targetRect);
+                if (!HasSnapshotCovering(targetRect))
+                {
+                    await CaptureDesktopSnapshotAsync(targetRect);
+                }
+                else
+                {
+                    RequestHeaderBackdropContrastUpdate(targetRect);
+                }
             }
             if (!IsCurrentPanelOperation(operation)) return;
 
@@ -924,10 +937,6 @@ public sealed partial class MainWindow : Window
 
             SetRoutePanelVisible(!showSettings && !_isHiddenToTray);
             Services.PanelWheelInterceptor.Attach(_windowHandle, HandlePanelWheel);
-            if (showSettings)
-            {
-                SettingsView.RefreshMonitorMappings();
-            }
 
             _fadeFromRoute = RouteView.Opacity;
             _fadeFromSettings = SettingsView.Opacity;
@@ -935,6 +944,7 @@ public sealed partial class MainWindow : Window
             _fadeToSettings = showSettings ? 1d : 0d;
 
             RestoreWindowAfterSnapshotCapture(allowDuringPreparation: true);
+            _resizePendingDuringVisibilityMotion = false;
             ResizeWindow(
                 targetHeight,
                 animate,
@@ -998,6 +1008,44 @@ public sealed partial class MainWindow : Window
         }
 
         var targetHeight = GetRoutePanelHeight();
+        if (_panelAnimator is { IsRunning: true })
+        {
+            var targetRect = CalculateWindowRect(new SizeInt32(GetPanelWidth(), targetHeight));
+            if (IsSameRect(_panelAnimator.Target, targetRect))
+            {
+                return;
+            }
+
+            animate = true;
+        }
+
+        ResizeWindow(targetHeight, animate);
+    }
+
+    private void ResizeToSettingsContent(bool animate = false)
+    {
+        if (!_isSettingsPage || SettingsView.Visibility != Visibility.Visible)
+        {
+            return;
+        }
+
+        var targetHeight = GetSettingsPanelHeight();
+        if (_panelAnimator is { IsRunning: true } && SettingsView.PreviewPanelWidth is null)
+        {
+            var targetRect = CalculateWindowRect(new SizeInt32(GetPanelWidth(), targetHeight));
+            if (IsSameRect(_panelAnimator.Target, targetRect))
+            {
+                return;
+            }
+
+            ResizeWindow(
+                targetHeight,
+                animate: true,
+                Services.PanelTransition.SettingsExpansionDuration,
+                Services.PanelTransition.EaseElasticGrow);
+            return;
+        }
+
         ResizeWindow(targetHeight, animate);
     }
 
@@ -1182,6 +1230,11 @@ public sealed partial class MainWindow : Window
         else
         {
             AppWindow.MoveAndResize(rect);
+        }
+
+        if (_snapshotCaptureBounds is not null && !_snapshotWindowHidden && !_isParkedOffscreen)
+        {
+            UpdateSnapshotViewport(rect);
         }
 
         RouteView.Opacity = Interpolate(_fadeFromRoute, _fadeToRoute, progress);

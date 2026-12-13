@@ -16,6 +16,7 @@ public sealed partial class SettingsView : UserControl
 {
     private const int DelayStep = 50;
     private bool _isInitialized;
+    private bool _isSyncingControls;
     private bool _isEditingDefaultDelay;
     private uint? _panelWidthPointerId;
     private double _panelWidthPointerOffset;
@@ -35,6 +36,7 @@ public sealed partial class SettingsView : UserControl
         InitializeComponent();
         PanelWidthSlider.Maximum = RouteConfiguration.MaximumPanelWidth;
         PanelWidthSlider.Minimum = RouteConfiguration.MinimumPanelWidth;
+        InitializeControlState(markInitialized: false);
         AddHandler(
             UIElement.PointerPressedEvent,
             new PointerEventHandler(OnRootPointerPressed),
@@ -64,15 +66,47 @@ public sealed partial class SettingsView : UserControl
         return (int)Math.Ceiling(SettingsContentPanel.DesiredSize.Height + 48);
     }
 
-    public void RefreshMonitorMappings()
+    public void PrepareForDisplay(int windowWidth)
+    {
+        _isSyncingControls = true;
+        try
+        {
+            RefreshMonitorMappings(notifySizeChanged: false);
+            if (Visibility != Visibility.Visible)
+            {
+                Opacity = 0;
+                Visibility = Visibility.Visible;
+            }
+
+            var contentWidth = Math.Max(0, windowWidth - 32);
+            SettingsContentPanel.Measure(new Windows.Foundation.Size(contentWidth, double.PositiveInfinity));
+            UpdateLayout();
+            InitializeControlState(markInitialized: true);
+        }
+        finally
+        {
+            _isSyncingControls = false;
+        }
+    }
+
+    public void RefreshMonitorMappings(bool notifySizeChanged = true)
     {
         if (DataContext is SettingsViewModel viewModel)
         {
-            CommitDefaultDelay(viewModel);
-            viewModel.RefreshMonitorMappings();
-            SyncToggleVisualStates(viewModel);
-            UpdateBackdropCard(viewModel.IsWindowBackdropEnabled);
-            UpdateBlurValue(viewModel.PanelBlurRadius);
+            var previousSync = _isSyncingControls;
+            _isSyncingControls = true;
+            try
+            {
+                CommitDefaultDelay(viewModel);
+                viewModel.RefreshMonitorMappings();
+                SyncToggleVisualStates(viewModel);
+                UpdateBackdropCard(viewModel.IsWindowBackdropEnabled, notifySizeChanged);
+                UpdateBlurValue(viewModel.PanelBlurRadius);
+            }
+            finally
+            {
+                _isSyncingControls = previousSync;
+            }
         }
     }
 
@@ -104,22 +138,38 @@ public sealed partial class SettingsView : UserControl
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-        if (!_isInitialized && DataContext is SettingsViewModel widthSettings)
-        {
-            PanelWidthSlider.Value = widthSettings.PanelWidth;
-            PanelWidthValue.Text = widthSettings.PanelWidth.ToString(CultureInfo.CurrentCulture);
-        }
+        InitializeControlState(markInitialized: true);
+    }
 
-        _isInitialized = true;
-        if (DataContext is SettingsViewModel viewModel)
+    private void InitializeControlState(bool markInitialized)
+    {
+        var previousSync = _isSyncingControls;
+        _isSyncingControls = true;
+        try
         {
-            RestoreDefaultDelayDisplay(viewModel.DefaultDelayMilliseconds);
-            SyncToggleVisualStates(viewModel);
-            UpdateBackdropCard(viewModel.IsWindowBackdropEnabled);
-            UpdateBlurValue(viewModel.PanelBlurRadius);
-        }
+            if (!_isInitialized && DataContext is SettingsViewModel widthSettings)
+            {
+                PanelWidthSlider.Value = widthSettings.PanelWidth;
+                PanelWidthValue.Text = widthSettings.PanelWidth.ToString(CultureInfo.CurrentCulture);
+            }
 
-        ContentSizeChanged?.Invoke(this, EventArgs.Empty);
+            if (markInitialized)
+            {
+                _isInitialized = true;
+            }
+
+            if (DataContext is SettingsViewModel viewModel)
+            {
+                RestoreDefaultDelayDisplay(viewModel.DefaultDelayMilliseconds);
+                SyncToggleVisualStates(viewModel);
+                UpdateBackdropCard(viewModel.IsWindowBackdropEnabled, notifySizeChanged: false);
+                UpdateBlurValue(viewModel.PanelBlurRadius);
+            }
+        }
+        finally
+        {
+            _isSyncingControls = previousSync;
+        }
     }
 
     private void MonitorComboBox_DropDownOpened(object sender, object e)
@@ -259,7 +309,7 @@ public sealed partial class SettingsView : UserControl
 
     private void PanelWidthSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)
     {
-        if (!_isInitialized)
+        if (!_isInitialized || _isSyncingControls)
         {
             return;
         }
@@ -527,6 +577,7 @@ public sealed partial class SettingsView : UserControl
     private void SettingsToggle_StateChanged(object sender, RoutedEventArgs e)
     {
         if (!_isInitialized
+            || _isSyncingControls
             || sender is not ToggleButton toggle
             || DataContext is not SettingsViewModel viewModel)
         {
@@ -609,7 +660,7 @@ public sealed partial class SettingsView : UserControl
             useTransitions: false);
     }
 
-    private void UpdateBackdropCard(bool isEnabled)
+    private void UpdateBackdropCard(bool isEnabled, bool notifySizeChanged = true)
     {
         VisualStateManager.GoToState(
             BackdropToggle,
@@ -621,10 +672,15 @@ public sealed partial class SettingsView : UserControl
         }
 
         var visibility = isEnabled ? Visibility.Visible : Visibility.Collapsed;
+        var changed = BackdropMaterialCombo.Visibility != visibility
+            || BlurSliderCard.Visibility != visibility;
         BackdropMaterialCombo.Visibility = visibility;
         BlurSliderCard.Visibility = visibility;
-        UpdateBackdropPolicyNotice(isEnabled);
-        ContentSizeChanged?.Invoke(this, EventArgs.Empty);
+        changed |= UpdateBackdropPolicyNotice(isEnabled);
+        if (notifySizeChanged && changed)
+        {
+            ContentSizeChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     public void ApplyHeaderBackdropContrast(
@@ -818,14 +874,16 @@ public sealed partial class SettingsView : UserControl
     {
         if (_backdropPolicy == policy) return;
         _backdropPolicy = policy;
-        UpdateBackdropPolicyNotice(BackdropToggle.IsChecked == true);
-        ContentSizeChanged?.Invoke(this, EventArgs.Empty);
+        if (UpdateBackdropPolicyNotice(BackdropToggle.IsChecked == true))
+        {
+            ContentSizeChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
-    private void UpdateBackdropPolicyNotice(bool isEnabled)
+    private bool UpdateBackdropPolicyNotice(bool isEnabled)
     {
         var reason = _backdropPolicy?.Reason;
-        BackdropPolicyNotice.Text = reason switch
+        var text = reason switch
         {
             "transparency-disabled" => "Windows 透明效果已关闭，当前使用兼容快照模糊。请在 Windows 设置 → 个性化 → 颜色中开启透明效果，恢复实时玻璃。",
             "energy-saver" => "Windows 节能模式限制了原生玻璃，当前使用兼容快照模糊。关闭节能模式后会自动恢复实时玻璃。",
@@ -834,8 +892,13 @@ public sealed partial class SettingsView : UserControl
             "advanced-effects-disabled" => "Windows 已限制高级视觉效果，当前使用兼容快照模糊。系统允许后会自动恢复实时玻璃。",
             _ => string.Empty,
         };
-        BackdropPolicyNotice.Visibility = isEnabled && BackdropPolicyNotice.Text.Length > 0
+        var visibility = isEnabled && text.Length > 0
             ? Visibility.Visible : Visibility.Collapsed;
+        var changed = !string.Equals(BackdropPolicyNotice.Text, text, StringComparison.Ordinal)
+            || BackdropPolicyNotice.Visibility != visibility;
+        BackdropPolicyNotice.Text = text;
+        BackdropPolicyNotice.Visibility = visibility;
+        return changed;
     }
 
     private void BlurSlider_ValueChanged(object sender, RangeBaseValueChangedEventArgs e)

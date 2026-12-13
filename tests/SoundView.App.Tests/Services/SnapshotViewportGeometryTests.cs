@@ -66,6 +66,19 @@ public sealed class SnapshotViewportGeometryTests
         Assert.Equal(933.333333, image.Height, 4);
     }
 
+    [Fact]
+    public void FullMonitorStripCaptureCoversRouteToSettingsExpansionWithoutRecapture()
+    {
+        var outerBounds = new RectInt32(0, 0, 2560, 1600);
+        var routeRect = new RectInt32(1563, 1052, 720, 464);
+        var settingsRect = new RectInt32(1563, 367, 720, 1149);
+        var capture = SnapshotViewportGeometry.GetCaptureRegion(routeRect, outerBounds);
+
+        Assert.True(SnapshotViewportGeometry.Contains(capture, routeRect));
+        Assert.True(SnapshotViewportGeometry.Contains(capture, settingsRect));
+        Assert.False(SnapshotViewportGeometry.Contains(capture, new RectInt32(1463, 367, 820, 1149)));
+    }
+
     private static void AssertRect(RectInt32 actual, int x, int y, int width, int height)
     {
         Assert.Equal(x, actual.X);
