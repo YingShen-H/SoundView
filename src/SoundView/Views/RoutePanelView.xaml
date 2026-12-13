@@ -21,6 +21,8 @@
                     <SolidColorBrush x:Key="RouteCardBorderBrush" Color="#10FFFFFF" />
                     <SolidColorBrush x:Key="RouteRowBrush" Color="#0AFFFFFF" />
                     <SolidColorBrush x:Key="RouteControlBrush" Color="#18FFFFFF" />
+                    <SolidColorBrush x:Key="RouteControlHoverBrush" Color="#24FFFFFF" />
+                    <SolidColorBrush x:Key="RouteControlPressedBrush" Color="#12FFFFFF" />
                     <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#14FFFFFF" />
                     <SolidColorBrush x:Key="RoutePillWellBrush" Color="#34000000" />
                     <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#12FFFFFF" />
@@ -46,17 +48,35 @@
                     <SolidColorBrush x:Key="RoutePrimaryBrush" Color="#FF0F172A" />
                     <SolidColorBrush x:Key="RouteSecondaryBrush" Color="#FF334155" />
                     <SolidColorBrush x:Key="RouteTertiaryBrush" Color="#FF64748B" />
-                    <SolidColorBrush x:Key="RouteCardBrush" Color="#64EFF4FA" />
-                    <SolidColorBrush x:Key="RouteCardBorderBrush" Color="#1064748B" />
-                    <SolidColorBrush x:Key="RouteRowBrush" Color="#24DAE3EE" />
-                    <SolidColorBrush x:Key="RouteControlBrush" Color="#6CF4F8FD" />
-                    <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#1464748B" />
-                    <SolidColorBrush x:Key="RoutePillWellBrush" Color="#3AC5D3E2" />
-                    <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#1464748B" />
+                    <SolidColorBrush x:Key="RouteCardBrush" Color="#8ED0DCEB" />
+                    <SolidColorBrush x:Key="RouteCardBorderBrush" Color="#2864748B" />
+                    <SolidColorBrush x:Key="RouteRowBrush" Color="#4EAEC0D6" />
+                    <LinearGradientBrush x:Key="RouteControlBrush" StartPoint="0.15,0" EndPoint="0.85,1">
+                        <GradientStop Color="#ECFAFDFF" Offset="0" />
+                        <GradientStop Color="#DEF6FAFF" Offset="0.5" />
+                        <GradientStop Color="#CCECF4FC" Offset="1" />
+                    </LinearGradientBrush>
+                    <LinearGradientBrush x:Key="RouteControlHoverBrush" StartPoint="0.15,0" EndPoint="0.85,1">
+                        <GradientStop Color="#F6FFFFFF" Offset="0" />
+                        <GradientStop Color="#ECFAFDFF" Offset="0.5" />
+                        <GradientStop Color="#DCF0F7FE" Offset="1" />
+                    </LinearGradientBrush>
+                    <LinearGradientBrush x:Key="RouteControlPressedBrush" StartPoint="0.15,0" EndPoint="0.85,1">
+                        <GradientStop Color="#66BECDE0" Offset="0" />
+                        <GradientStop Color="#72CAD8E8" Offset="0.55" />
+                        <GradientStop Color="#7ED6E2F0" Offset="1" />
+                    </LinearGradientBrush>
+                    <LinearGradientBrush x:Key="RouteControlBorderBrush" StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#2064748B" Offset="0" />
+                        <GradientStop Color="#3264748B" Offset="0.5" />
+                        <GradientStop Color="#4C475569" Offset="1" />
+                    </LinearGradientBrush>
+                    <SolidColorBrush x:Key="RoutePillWellBrush" Color="#6C9FB2C9" />
+                    <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#30526277" />
                     <SolidColorBrush x:Key="RoutePillTextBrush" Color="#FF64748B" />
                     <SolidColorBrush x:Key="RoutePillHoverTextBrush" Color="#FF0F172A" />
                     <SolidColorBrush x:Key="RoutePillSelectedTextBrush" Color="#FF0369A1" />
-                    <SolidColorBrush x:Key="RouteSoftShadowBrush" Color="#FF58687E" />
+                    <SolidColorBrush x:Key="RouteSoftShadowBrush" Color="#F2475569" />
                     <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#B0DCE5F0" />
                     <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#1E64748B" />
                     <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#30F6FAFE" />
@@ -66,7 +86,7 @@
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="#FF0284C7" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedUnfocused" Color="#FF0284C7" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPointerOver" Color="#FF0369A1" />
-                    <LinearGradientBrush x:Key="RoutePillSelectedBrush" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#96E0F2FE" Offset="0" /><GradientStop Color="#84BAE6FD" Offset="1" /></LinearGradientBrush>
+                    <LinearGradientBrush x:Key="RoutePillSelectedBrush" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#E4E0F2FE" Offset="0" /><GradientStop Color="#D4BAE6FD" Offset="1" /></LinearGradientBrush>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Default">
                     <CornerRadius x:Key="OverlayCornerRadius">13</CornerRadius>
@@ -79,6 +99,8 @@
                     <SolidColorBrush x:Key="RouteCardBorderBrush" Color="#10FFFFFF" />
                     <SolidColorBrush x:Key="RouteRowBrush" Color="#0AFFFFFF" />
                     <SolidColorBrush x:Key="RouteControlBrush" Color="#18FFFFFF" />
+                    <SolidColorBrush x:Key="RouteControlHoverBrush" Color="#24FFFFFF" />
+                    <SolidColorBrush x:Key="RouteControlPressedBrush" Color="#12FFFFFF" />
                     <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#14FFFFFF" />
                     <SolidColorBrush x:Key="RoutePillWellBrush" Color="#34000000" />
                     <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#12FFFFFF" />
@@ -130,20 +152,27 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="ComboBox">
                             <Grid x:Name="LayoutRoot" Height="{TemplateBinding Height}" MinHeight="{TemplateBinding MinHeight}">
-                                <Border Margin="0,0.5,-1.5,-1.5"
+                                <Border Margin="1.2,1.2,-2.8,-3"
                                         Background="Transparent"
                                         BorderBrush="{ThemeResource RouteSoftShadowBrush}"
-                                        BorderThickness="0,0,1.2,1.5"
-                                        CornerRadius="8"
-                                        Opacity="0.055"
+                                        BorderThickness="0,0,1.4,1.6"
+                                        CornerRadius="9"
+                                        Opacity="0.075"
+                                        IsHitTestVisible="False" />
+                                <Border Margin="0.7,0.7,-1.9,-2.1"
+                                        Background="Transparent"
+                                        BorderBrush="{ThemeResource RouteSoftShadowBrush}"
+                                        BorderThickness="0,0,1.3,1.5"
+                                        CornerRadius="8.5"
+                                        Opacity="0.135"
                                         IsHitTestVisible="False" />
                                 <Border x:Name="ShadowLayer"
-                                        Margin="0,0.5,-1,-1"
+                                        Margin="0.2,0.4,-1,-1.2"
                                         Background="Transparent"
                                         BorderBrush="{ThemeResource RouteSoftShadowBrush}"
-                                        BorderThickness="0,0,1,1.2"
+                                        BorderThickness="0,0,1.1,1.3"
                                         CornerRadius="{TemplateBinding CornerRadius}"
-                                        Opacity="0.105"
+                                        Opacity="0.22"
                                         IsHitTestVisible="False" />
                                 <Border x:Name="Background"
                                         Padding="{TemplateBinding Padding}"
@@ -186,14 +215,16 @@
                                         <VisualState x:Name="Normal" />
                                         <VisualState x:Name="PointerOver">
                                             <VisualState.Setters>
-                                                <Setter Target="ShadowLayer.Opacity" Value="0.15" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.30" />
+                                                <Setter Target="Background.Background" Value="{ThemeResource RouteControlHoverBrush}" />
                                                 <Setter Target="DropDownGlyph.Stroke" Value="#FF0EA5E9" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Pressed">
                                             <VisualState.Setters>
-                                                <Setter Target="ShadowLayer.Opacity" Value="0.04" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.08" />
                                                 <Setter Target="FaceOffset.Y" Value="0.6" />
+                                                <Setter Target="Background.Background" Value="{ThemeResource RouteControlPressedBrush}" />
                                                 <Setter Target="DropDownGlyph.Stroke" Value="#FF0284C7" />
                                             </VisualState.Setters>
                                         </VisualState>
@@ -214,6 +245,74 @@
                 <Setter Property="Width" Value="26" /><Setter Property="Height" Value="26" /><Setter Property="MinWidth" Value="26" /><Setter Property="MinHeight" Value="26" /><Setter Property="Padding" Value="0" />
                 <Setter Property="Background" Value="{ThemeResource RouteControlBrush}" /><Setter Property="BorderBrush" Value="{ThemeResource RouteControlBorderBrush}" /><Setter Property="BorderThickness" Value="1" />
                 <Setter Property="Foreground" Value="{ThemeResource RouteTertiaryBrush}" /><Setter Property="CornerRadius" Value="7" /><Setter Property="HorizontalContentAlignment" Value="Center" /><Setter Property="VerticalContentAlignment" Value="Center" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="Button">
+                            <Grid Width="{TemplateBinding Width}" Height="{TemplateBinding Height}" Background="Transparent">
+                                <Border Margin="1,1,-2.2,-2.4"
+                                        Background="Transparent"
+                                        BorderBrush="{ThemeResource RouteSoftShadowBrush}"
+                                        BorderThickness="0,0,1.3,1.5"
+                                        CornerRadius="8"
+                                        Opacity="0.11"
+                                        IsHitTestVisible="False" />
+                                <Border x:Name="ShadowLayer"
+                                        Margin="0.2,0.4,-1,-1.2"
+                                        Background="Transparent"
+                                        BorderBrush="{ThemeResource RouteSoftShadowBrush}"
+                                        BorderThickness="0,0,1.1,1.3"
+                                        CornerRadius="{TemplateBinding CornerRadius}"
+                                        Opacity="0.22"
+                                        IsHitTestVisible="False" />
+                                <Border x:Name="FaceBorder"
+                                        Padding="{TemplateBinding Padding}"
+                                        Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="{TemplateBinding BorderThickness}"
+                                        CornerRadius="{TemplateBinding CornerRadius}">
+                                    <Border.RenderTransform>
+                                        <TranslateTransform x:Name="FaceOffset" X="0" Y="0" />
+                                    </Border.RenderTransform>
+                                    <ContentPresenter x:Name="ContentPresenter"
+                                                      Content="{TemplateBinding Content}"
+                                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                      Foreground="{TemplateBinding Foreground}"
+                                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                </Border>
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualStateGroup.Transitions>
+                                            <VisualTransition GeneratedDuration="0:0:0.12" />
+                                        </VisualStateGroup.Transitions>
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.30" />
+                                                <Setter Target="FaceBorder.Background" Value="{ThemeResource RouteControlHoverBrush}" />
+                                                <Setter Target="ContentPresenter.Foreground" Value="#FF0EA5E9" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.08" />
+                                                <Setter Target="FaceOffset.Y" Value="0.5" />
+                                                <Setter Target="FaceBorder.Background" Value="{ThemeResource RouteControlPressedBrush}" />
+                                                <Setter Target="ContentPresenter.Foreground" Value="#FF0284C7" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="FaceBorder.Opacity" Value="0.45" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.05" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
             </Style>
             <Style x:Key="RouteVolumeGlyphStyle" TargetType="TextBlock">
                 <Setter Property="FontFamily" Value="Segoe Fluent Icons" />

@@ -31,21 +31,21 @@ internal static class NeumorphicComboBoxFlyout
         surfaceBrush.GradientStops.Add(new GradientStop
         {
             Color = lightTheme
-                ? Color.FromArgb(0xDC, 0xE6, 0xEE, 0xF7)
+                ? Color.FromArgb(0xE2, 0xDC, 0xE6, 0xF2)
                 : Color.FromArgb(0xDC, 0x1A, 0x26, 0x38),
             Offset = 0,
         });
         surfaceBrush.GradientStops.Add(new GradientStop
         {
             Color = lightTheme
-                ? Color.FromArgb(0xD2, 0xDC, 0xE6, 0xF2)
+                ? Color.FromArgb(0xDA, 0xD2, 0xDE, 0xEC)
                 : Color.FromArgb(0xD2, 0x15, 0x20, 0x30),
             Offset = 0.5,
         });
         surfaceBrush.GradientStops.Add(new GradientStop
         {
             Color = lightTheme
-                ? Color.FromArgb(0xC8, 0xD2, 0xDE, 0xEC)
+                ? Color.FromArgb(0xD2, 0xC8, 0xD6, 0xE6)
                 : Color.FromArgb(0xC8, 0x11, 0x1A, 0x28),
             Offset = 1,
         });
@@ -69,10 +69,10 @@ internal static class NeumorphicComboBoxFlyout
             Offset = 1,
         });
         var surfaceBorderBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0x1C, 0x64, 0x74, 0x8B)
+            ? Color.FromArgb(0x2E, 0x64, 0x74, 0x8B)
             : Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF));
         var selectedBorderBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0x1C, 0x64, 0x74, 0x8B)
+            ? Color.FromArgb(0x32, 0x64, 0x74, 0x8B)
             : Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF));
         var normalForeground = new SolidColorBrush(lightTheme
             ? Color.FromArgb(0xFF, 0x33, 0x41, 0x55)
@@ -86,19 +86,19 @@ internal static class NeumorphicComboBoxFlyout
         selectedBrush.GradientStops.Add(new GradientStop
         {
             Color = lightTheme
-                ? Color.FromArgb(0x52, 0xF6, 0xFA, 0xFE)
+                ? Color.FromArgb(0xDC, 0xFA, 0xFD, 0xFF)
                 : Color.FromArgb(0x2C, 0xFF, 0xFF, 0xFF),
             Offset = 0,
         });
         selectedBrush.GradientStops.Add(new GradientStop
         {
             Color = lightTheme
-                ? Color.FromArgb(0x38, 0xE6, 0xEE, 0xF7)
+                ? Color.FromArgb(0xC4, 0xEE, 0xF5, 0xFC)
                 : Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF),
             Offset = 1,
         });
         var hoverBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0x30, 0xF6, 0xFA, 0xFE)
+            ? Color.FromArgb(0x8C, 0xF8, 0xFB, 0xFF)
             : Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF));
 
         var comboWidth = Math.Max(1d, combo.ActualWidth);

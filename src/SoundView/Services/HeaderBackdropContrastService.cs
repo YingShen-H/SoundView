@@ -14,6 +14,10 @@ internal static class HeaderBackdropContrastService
 {
     internal const double DarkBackgroundLuminanceThreshold = 0.44;
     internal const double LightBackgroundLuminanceThreshold = 0.50;
+    internal const double PureWhiteOptimizationMinLuminance = 0.48;
+    internal const double PureWhiteOptimizationMaxLuminance = 0.76;
+    internal const double PureWhiteEnterLuminanceThreshold = 0.68;
+    internal const double PureWhiteExitLuminanceThreshold = 0.60;
 
     internal static double CalculatePerceivedLuminance(byte r, byte g, byte b) =>
         (0.2126 * (r / 255.0)) + (0.7152 * (g / 255.0)) + (0.0722 * (b / 255.0));
@@ -26,6 +30,33 @@ internal static class HeaderBackdropContrastService
         return luminance < threshold;
     }
 
+    internal static bool ShouldUsePureWhiteOptimization(
+        double surfaceLuminance,
+        bool currentUsePureWhiteOptimization)
+    {
+        var threshold = currentUsePureWhiteOptimization
+            ? PureWhiteExitLuminanceThreshold
+            : PureWhiteEnterLuminanceThreshold;
+        return surfaceLuminance >= threshold;
+    }
+
+    internal static double CalculatePureWhiteContrastFactor(double surfaceLuminance)
+    {
+        if (surfaceLuminance <= PureWhiteOptimizationMinLuminance)
+        {
+            return 0.0;
+        }
+
+        if (surfaceLuminance >= PureWhiteOptimizationMaxLuminance)
+        {
+            return 1.0;
+        }
+
+        var normalized = (surfaceLuminance - PureWhiteOptimizationMinLuminance)
+            / (PureWhiteOptimizationMaxLuminance - PureWhiteOptimizationMinLuminance);
+        return Math.Round(normalized * 4.0) / 4.0;
+    }
+
     internal static RectInt32 GetSampleStripBounds(RectInt32 windowBounds, uint dpi)
     {
         var horizontalInset = PanelDpiGeometry.ToPixels(16, dpi);
@@ -35,6 +66,25 @@ internal static class HeaderBackdropContrastService
         var x = windowBounds.X + Math.Min(horizontalInset, Math.Max(0, windowBounds.Width - 1));
         var y = windowBounds.Y + Math.Min(topInset, Math.Max(0, windowBounds.Height - stripHeight));
         return new RectInt32(x, y, stripWidth, stripHeight);
+    }
+
+    internal static RectInt32 GetBodyMarginSampleBounds(
+        RectInt32 windowBounds,
+        uint dpi,
+        bool isRightMargin)
+    {
+        var sampleWidth = Math.Max(2, PanelDpiGeometry.ToPixels(4, dpi));
+        var sampleHeight = Math.Max(4, PanelDpiGeometry.ToPixels(24, dpi));
+        var edgeOffset = PanelDpiGeometry.ToPixels(5, dpi);
+        var x = isRightMargin
+            ? windowBounds.X + Math.Max(0, windowBounds.Width - edgeOffset - sampleWidth)
+            : windowBounds.X + Math.Min(edgeOffset, Math.Max(0, windowBounds.Width - sampleWidth));
+        var y = windowBounds.Y + Math.Max(0, (windowBounds.Height - sampleHeight) / 2);
+        return new RectInt32(
+            x,
+            y,
+            Math.Min(sampleWidth, Math.Max(1, windowBounds.Width)),
+            Math.Min(sampleHeight, Math.Max(1, windowBounds.Height)));
     }
 
     internal static (int StartX, int EndX) GetZoneHorizontalRange(
@@ -73,8 +123,24 @@ internal static class HeaderBackdropContrastService
         out double leftLuminance,
         out double rightLuminance)
     {
+        return TrySampleZones(
+            windowBounds,
+            dpi,
+            out leftLuminance,
+            out rightLuminance,
+            out _);
+    }
+
+    internal static bool TrySampleZones(
+        RectInt32 windowBounds,
+        uint dpi,
+        out double leftLuminance,
+        out double rightLuminance,
+        out double surfaceLuminance)
+    {
         leftLuminance = 1.0;
         rightLuminance = 1.0;
+        surfaceLuminance = 1.0;
 
         if (windowBounds.Width <= 0 || windowBounds.Height <= 0)
         {
@@ -127,6 +193,81 @@ internal static class HeaderBackdropContrastService
                     data.Height,
                     rightRange.StartX,
                     rightRange.EndX);
+                var topAverageLuminance = ComputeZoneAverageLuminance(
+                    buffer,
+                    data.Stride,
+                    data.Height,
+                    0,
+                    bitmap.Width);
+                surfaceLuminance = TrySampleBodyMarginLuminance(windowBounds, dpi, out var bodyLuminance)
+                    ? Math.Max(topAverageLuminance, bodyLuminance)
+                    : topAverageLuminance;
+                return true;
+            }
+            finally
+            {
+                bitmap.UnlockBits(data);
+            }
+        }
+        catch (Exception exception) when (exception is ExternalException or ArgumentException)
+        {
+            return false;
+        }
+    }
+
+    private static bool TrySampleBodyMarginLuminance(
+        RectInt32 windowBounds,
+        uint dpi,
+        out double luminance)
+    {
+        luminance = 0.0;
+        var leftBounds = GetBodyMarginSampleBounds(windowBounds, dpi, isRightMargin: false);
+        var rightBounds = GetBodyMarginSampleBounds(windowBounds, dpi, isRightMargin: true);
+        var hasLeft = TrySamplePatchLuminance(leftBounds, out var leftMarginLuminance);
+        var hasRight = TrySamplePatchLuminance(rightBounds, out var rightMarginLuminance);
+        if (!hasLeft && !hasRight)
+        {
+            return false;
+        }
+
+        luminance = hasLeft && hasRight
+            ? Math.Max(leftMarginLuminance, rightMarginLuminance)
+            : hasLeft
+                ? leftMarginLuminance
+                : rightMarginLuminance;
+        return true;
+    }
+
+    private static bool TrySamplePatchLuminance(RectInt32 bounds, out double luminance)
+    {
+        luminance = 0.0;
+        if (bounds.Width <= 0 || bounds.Height <= 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var bitmap = new Bitmap(bounds.Width, bounds.Height, PixelFormat.Format32bppArgb);
+            using (var graphics = Graphics.FromImage(bitmap))
+            {
+                graphics.CopyFromScreen(
+                    bounds.X,
+                    bounds.Y,
+                    0,
+                    0,
+                    new Size(bounds.Width, bounds.Height),
+                    CopyPixelOperation.SourceCopy);
+            }
+
+            var rect = new Rectangle(0, 0, bitmap.Width, bitmap.Height);
+            var data = bitmap.LockBits(rect, ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
+            try
+            {
+                var byteCount = Math.Abs(data.Stride) * data.Height;
+                var buffer = new byte[byteCount];
+                Marshal.Copy(data.Scan0, buffer, 0, byteCount);
+                luminance = ComputeZoneAverageLuminance(buffer, data.Stride, data.Height, 0, bitmap.Width);
                 return true;
             }
             finally

@@ -84,4 +84,25 @@ public sealed class HeaderBackdropContrastServiceTests
         Assert.Equal(488, strip.Width);
         Assert.Equal(5, strip.Height);
     }
+
+    [Fact]
+    public void PureWhiteContrastFactor_ScalesFromDarkGlassToPureWhiteBackground()
+    {
+        var darkLuminance = HeaderBackdropContrastService.CalculatePerceivedLuminance(42, 52, 57);
+        var pureWhiteLuminance = HeaderBackdropContrastService.CalculatePerceivedLuminance(252, 253, 255);
+
+        Assert.Equal(0.0, HeaderBackdropContrastService.CalculatePureWhiteContrastFactor(darkLuminance));
+        Assert.Equal(1.0, HeaderBackdropContrastService.CalculatePureWhiteContrastFactor(pureWhiteLuminance));
+        Assert.False(HeaderBackdropContrastService.ShouldUsePureWhiteOptimization(darkLuminance, false));
+        Assert.True(HeaderBackdropContrastService.ShouldUsePureWhiteOptimization(pureWhiteLuminance, false));
+
+        var windowBounds = new RectInt32(100, 200, 520, 640);
+        var leftMargin = HeaderBackdropContrastService.GetBodyMarginSampleBounds(windowBounds, 96, isRightMargin: false);
+        var rightMargin = HeaderBackdropContrastService.GetBodyMarginSampleBounds(windowBounds, 96, isRightMargin: true);
+
+        Assert.Equal(105, leftMargin.X);
+        Assert.Equal(611, rightMargin.X);
+        Assert.Equal(4, leftMargin.Width);
+        Assert.Equal(24, leftMargin.Height);
+    }
 }

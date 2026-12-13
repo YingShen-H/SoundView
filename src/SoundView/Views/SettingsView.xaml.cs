@@ -24,6 +24,7 @@ public sealed partial class SettingsView : UserControl
     private bool _panelWidthUpdateQueued;
     private readonly DiagnosticsGestureRecognizer _diagnosticsGesture = new();
     private SystemBackdropPolicy? _backdropPolicy;
+    private double _appliedPureWhiteContrastFactor = -1.0;
 
     public event EventHandler? BackRequested;
     public event EventHandler? MediaSettingsRequested;
@@ -464,11 +465,35 @@ public sealed partial class SettingsView : UserControl
             return;
         }
 
-        if (Resources.TryGetValue("NeumorphicWellBorderBrush", out var resource)
-            && resource is Microsoft.UI.Xaml.Media.Brush brush)
+        if (TryGetLightOrRootBrush("NeumorphicWellBorderBrush", out var brush))
         {
             DefaultDelayWellBorder.BorderBrush = brush;
         }
+    }
+
+    private bool TryGetLightOrRootBrush(
+        string key,
+        out Microsoft.UI.Xaml.Media.Brush brush)
+    {
+        var themeKey = ActualTheme == ElementTheme.Dark ? "Dark" : "Light";
+        if (Resources.ThemeDictionaries.TryGetValue(themeKey, out var dictObj)
+            && dictObj is ResourceDictionary themeDict
+            && themeDict.TryGetValue(key, out var themedResource)
+            && themedResource is Microsoft.UI.Xaml.Media.Brush themedBrush)
+        {
+            brush = themedBrush;
+            return true;
+        }
+
+        if (Resources.TryGetValue(key, out var resource)
+            && resource is Microsoft.UI.Xaml.Media.Brush rootBrush)
+        {
+            brush = rootBrush;
+            return true;
+        }
+
+        brush = null!;
+        return false;
     }
 
     private static bool IsDescendantOf(DependencyObject? element, DependencyObject target)
@@ -602,7 +627,9 @@ public sealed partial class SettingsView : UserControl
         ContentSizeChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    public void ApplyHeaderBackdropContrast(bool useLightForeground)
+    public void ApplyHeaderBackdropContrast(
+        bool useLightForeground,
+        double pureWhiteContrastFactor = 1.0)
     {
         SettingsHeaderTitleText.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(
             useLightForeground
@@ -615,7 +642,177 @@ public sealed partial class SettingsView : UserControl
                     ? Windows.UI.Color.FromArgb(0xFF, 0xCB, 0xD5, 0xE1)
                     : Windows.UI.Color.FromArgb(0xFF, 0x64, 0x74, 0x8B));
         }
+
+        ApplyPureWhiteBackdropContrast(pureWhiteContrastFactor);
     }
+
+    private void ApplyPureWhiteBackdropContrast(double factor)
+    {
+        var clamped = Math.Clamp(factor, 0.0, 1.0);
+        if (Math.Abs(_appliedPureWhiteContrastFactor - clamped) < 0.01)
+        {
+            return;
+        }
+
+        if (!Resources.ThemeDictionaries.TryGetValue("Light", out var dictObj)
+            || dictObj is not ResourceDictionary lightDict)
+        {
+            return;
+        }
+
+        _appliedPureWhiteContrastFactor = clamped;
+
+        SetSolidColor(
+            lightDict,
+            "CardBrush",
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x68, 0xDC, 0xE5, 0xF0),
+                Windows.UI.Color.FromArgb(0x8E, 0xD0, 0xDC, 0xEB),
+                clamped));
+        SetSolidColor(
+            lightDict,
+            "CardBorderBrush",
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x14, 0x64, 0x74, 0x8B),
+                Windows.UI.Color.FromArgb(0x28, 0x64, 0x74, 0x8B),
+                clamped));
+        SetSolidColor(
+            lightDict,
+            "NeumorphicRecessedRowBrush",
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x28, 0xC2, 0xCF, 0xE0),
+                Windows.UI.Color.FromArgb(0x4E, 0xAE, 0xC0, 0xD6),
+                clamped));
+        SetSolidColor(
+            lightDict,
+            "NeumorphicRecessedRowBorderBrush",
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x14, 0x64, 0x74, 0x8B),
+                Windows.UI.Color.FromArgb(0x24, 0x64, 0x74, 0x8B),
+                clamped));
+        SetSolidColor(
+            lightDict,
+            "NeumorphicSoftShadowBrush",
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x88, 0x52, 0x62, 0x77),
+                Windows.UI.Color.FromArgb(0xF2, 0x47, 0x55, 0x69),
+                clamped));
+
+        SetGradientStops(
+            lightDict,
+            "NeumorphicWellBackgroundBrush",
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x44, 0xB4, 0xC3, 0xD6),
+                Windows.UI.Color.FromArgb(0x74, 0x9C, 0xB0, 0xC8),
+                clamped),
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x36, 0xC2, 0xD0, 0xE2),
+                Windows.UI.Color.FromArgb(0x62, 0xAC, 0xBE, 0xD4),
+                clamped),
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x28, 0xD0, 0xDC, 0xEC),
+                Windows.UI.Color.FromArgb(0x50, 0xBC, 0xCD, 0xE0),
+                clamped));
+        SetGradientStops(
+            lightDict,
+            "NeumorphicWellBorderBrush",
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x20, 0x64, 0x74, 0x8B),
+                Windows.UI.Color.FromArgb(0x3C, 0x52, 0x62, 0x77),
+                clamped),
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x14, 0x64, 0x74, 0x8B),
+                Windows.UI.Color.FromArgb(0x28, 0x64, 0x74, 0x8B),
+                clamped),
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x0C, 0x64, 0x74, 0x8B),
+                Windows.UI.Color.FromArgb(0x1A, 0x64, 0x74, 0x8B),
+                clamped));
+        SetGradientStops(
+            lightDict,
+            "NeumorphicStepButtonFaceBrush",
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x7C, 0xFA, 0xFC, 0xFF),
+                Windows.UI.Color.FromArgb(0xEC, 0xFA, 0xFD, 0xFF),
+                clamped),
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x6A, 0xF2, 0xF7, 0xFD),
+                Windows.UI.Color.FromArgb(0xDE, 0xF6, 0xFA, 0xFF),
+                clamped),
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x58, 0xE6, 0xEF, 0xF9),
+                Windows.UI.Color.FromArgb(0xCC, 0xEC, 0xF4, 0xFC),
+                clamped));
+        SetGradientStops(
+            lightDict,
+            "NeumorphicStepButtonHoverBrush",
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x90, 0xFC, 0xFE, 0xFF),
+                Windows.UI.Color.FromArgb(0xF6, 0xFF, 0xFF, 0xFF),
+                clamped),
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x7E, 0xF5, 0xF9, 0xFE),
+                Windows.UI.Color.FromArgb(0xEC, 0xFA, 0xFD, 0xFF),
+                clamped),
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x6C, 0xEB, 0xF3, 0xFB),
+                Windows.UI.Color.FromArgb(0xDC, 0xF0, 0xF7, 0xFE),
+                clamped));
+        SetGradientStops(
+            lightDict,
+            "NeumorphicStepButtonBorderBrush",
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x12, 0x64, 0x74, 0x8B),
+                Windows.UI.Color.FromArgb(0x20, 0x64, 0x74, 0x8B),
+                clamped),
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x1C, 0x64, 0x74, 0x8B),
+                Windows.UI.Color.FromArgb(0x32, 0x64, 0x74, 0x8B),
+                clamped),
+            LerpColor(
+                Windows.UI.Color.FromArgb(0x2A, 0x52, 0x62, 0x77),
+                Windows.UI.Color.FromArgb(0x4C, 0x47, 0x55, 0x69),
+                clamped));
+    }
+
+    private static void SetSolidColor(
+        ResourceDictionary dictionary,
+        string key,
+        Windows.UI.Color color)
+    {
+        if (dictionary.TryGetValue(key, out var resource)
+            && resource is Microsoft.UI.Xaml.Media.SolidColorBrush brush)
+        {
+            brush.Color = color;
+        }
+    }
+
+    private static void SetGradientStops(
+        ResourceDictionary dictionary,
+        string key,
+        Windows.UI.Color first,
+        Windows.UI.Color second,
+        Windows.UI.Color third)
+    {
+        if (dictionary.TryGetValue(key, out var resource)
+            && resource is Microsoft.UI.Xaml.Media.LinearGradientBrush brush
+            && brush.GradientStops.Count >= 3)
+        {
+            brush.GradientStops[0].Color = first;
+            brush.GradientStops[1].Color = second;
+            brush.GradientStops[2].Color = third;
+        }
+    }
+
+    private static Windows.UI.Color LerpColor(
+        Windows.UI.Color from,
+        Windows.UI.Color to,
+        double t) =>
+        Windows.UI.Color.FromArgb(
+            (byte)Math.Round(from.A + ((to.A - from.A) * t)),
+            (byte)Math.Round(from.R + ((to.R - from.R) * t)),
+            (byte)Math.Round(from.G + ((to.G - from.G) * t)),
+            (byte)Math.Round(from.B + ((to.B - from.B) * t)));
 
     internal void SetBackdropPolicy(SystemBackdropPolicy policy)
     {

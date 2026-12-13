@@ -36,6 +36,7 @@ public sealed partial class MainWindow
     private int _headerContrastSampleInProgress;
     private bool _useLightHeaderLeftForeground;
     private bool _useLightHeaderRightForeground;
+    private double _pureWhiteContrastFactor = 1.0;
 
     private void OnBackdropPolicyChanged(object? sender, EventArgs args)
     {
@@ -487,7 +488,7 @@ public sealed partial class MainWindow
         if (!LiveRouteState.IsWindowBackdropEnabled)
         {
             var darkTheme = RootSurface.ActualTheme == ElementTheme.Dark;
-            ApplyHeaderBackdropContrastState(darkTheme, darkTheme);
+            ApplyHeaderBackdropContrastState(darkTheme, darkTheme, darkTheme ? 0.0 : 1.0);
             return;
         }
 
@@ -495,7 +496,8 @@ public sealed partial class MainWindow
                 targetBounds,
                 _panelDpi,
                 out var leftLuminance,
-                out var rightLuminance))
+                out var rightLuminance,
+                out var surfaceLuminance))
         {
             var nextLeft = HeaderBackdropContrastService.ShouldUseLightForeground(
                 leftLuminance,
@@ -503,7 +505,9 @@ public sealed partial class MainWindow
             var nextRight = HeaderBackdropContrastService.ShouldUseLightForeground(
                 rightLuminance,
                 _useLightHeaderRightForeground);
-            ApplyHeaderBackdropContrastState(nextLeft, nextRight);
+            var nextPureWhiteFactor = HeaderBackdropContrastService.CalculatePureWhiteContrastFactor(
+                surfaceLuminance);
+            ApplyHeaderBackdropContrastState(nextLeft, nextRight, nextPureWhiteFactor);
         }
     }
 
@@ -517,7 +521,7 @@ public sealed partial class MainWindow
         if (!LiveRouteState.IsWindowBackdropEnabled)
         {
             var darkTheme = RootSurface.ActualTheme == ElementTheme.Dark;
-            ApplyHeaderBackdropContrastState(darkTheme, darkTheme);
+            ApplyHeaderBackdropContrastState(darkTheme, darkTheme, darkTheme ? 0.0 : 1.0);
             return;
         }
 
@@ -539,7 +543,8 @@ public sealed partial class MainWindow
                         bounds,
                         dpi,
                         out var leftLuminance,
-                        out var rightLuminance))
+                        out var rightLuminance,
+                        out var surfaceLuminance))
                 {
                     return;
                 }
@@ -550,12 +555,14 @@ public sealed partial class MainWindow
                 var nextRight = HeaderBackdropContrastService.ShouldUseLightForeground(
                     rightLuminance,
                     currentRight);
+                var nextPureWhiteFactor = HeaderBackdropContrastService.CalculatePureWhiteContrastFactor(
+                    surfaceLuminance);
 
                 _dispatcherQueue?.TryEnqueue(() =>
                 {
                     if (!_isWindowClosed && !_isHiddenToTray)
                     {
-                        ApplyHeaderBackdropContrastState(nextLeft, nextRight);
+                        ApplyHeaderBackdropContrastState(nextLeft, nextRight, nextPureWhiteFactor);
                     }
                 });
             }
@@ -566,12 +573,16 @@ public sealed partial class MainWindow
         });
     }
 
-    private void ApplyHeaderBackdropContrastState(bool useLightLeft, bool useLightRight)
+    private void ApplyHeaderBackdropContrastState(
+        bool useLightLeft,
+        bool useLightRight,
+        double pureWhiteContrastFactor)
     {
         _useLightHeaderLeftForeground = useLightLeft;
         _useLightHeaderRightForeground = useLightRight;
-        RouteView.ApplyHeaderBackdropContrast(useLightLeft, useLightRight);
-        SettingsView.ApplyHeaderBackdropContrast(useLightLeft);
+        _pureWhiteContrastFactor = pureWhiteContrastFactor;
+        RouteView.ApplyHeaderBackdropContrast(useLightLeft, useLightRight, pureWhiteContrastFactor);
+        SettingsView.ApplyHeaderBackdropContrast(useLightLeft, pureWhiteContrastFactor);
     }
 }
 

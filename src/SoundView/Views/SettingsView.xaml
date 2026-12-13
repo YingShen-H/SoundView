@@ -96,24 +96,24 @@
                     <CornerRadius x:Key="OverlayCornerRadius">13</CornerRadius>
                     <Thickness x:Key="ComboBoxDropdownBorderPadding">4</Thickness>
                     <Thickness x:Key="ComboBoxDropdownContentMargin">0,2</Thickness>
-                    <SolidColorBrush x:Key="CardBrush" Color="#64EFF4FA" />
-                    <SolidColorBrush x:Key="CardBorderBrush" Color="#1064748B" />
+                    <SolidColorBrush x:Key="CardBrush" Color="#8ED0DCEB" />
+                    <SolidColorBrush x:Key="CardBorderBrush" Color="#2864748B" />
                     <SolidColorBrush x:Key="PrimaryBrush" Color="#FF0F172A" />
                     <SolidColorBrush x:Key="SecondaryBrush" Color="#FF334155" />
-                    <SolidColorBrush x:Key="WellBrush" Color="#38C8D4E3" />
-                    <SolidColorBrush x:Key="RaisedBrush" Color="#54F5F8FC" />
-                    <SolidColorBrush x:Key="ControlStrokeBrush" Color="#1264748B" />
+                    <SolidColorBrush x:Key="WellBrush" Color="#58B0C0D4" />
+                    <SolidColorBrush x:Key="RaisedBrush" Color="#D8F8FBFF" />
+                    <SolidColorBrush x:Key="ControlStrokeBrush" Color="#2864748B" />
                     <SolidColorBrush x:Key="ThumbBrush" Color="#CCFAFCFF" />
-                    <SolidColorBrush x:Key="DividerBrush" Color="#1064748B" />
+                    <SolidColorBrush x:Key="DividerBrush" Color="#2064748B" />
                     <LinearGradientBrush x:Key="NeumorphicWellBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#3EC4D1E0" Offset="0" />
-                        <GradientStop Color="#30CFDCE9" Offset="0.48" />
-                        <GradientStop Color="#24DCE6F2" Offset="1" />
+                        <GradientStop Color="#749CB0C8" Offset="0" />
+                        <GradientStop Color="#62ACBED4" Offset="0.48" />
+                        <GradientStop Color="#50BCCDE0" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicWellBorderBrush" StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#1C64748B" Offset="0" />
-                        <GradientStop Color="#1264748B" Offset="0.52" />
-                        <GradientStop Color="#0A64748B" Offset="1" />
+                        <GradientStop Color="#3C526277" Offset="0" />
+                        <GradientStop Color="#2864748B" Offset="0.52" />
+                        <GradientStop Color="#1A64748B" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicActiveWellBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
                         <GradientStop Color="#880284C7" Offset="0" />
@@ -125,45 +125,45 @@
                         <GradientStop Color="#260284C7" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonFaceBrush" StartPoint="0.15,0" EndPoint="0.85,1">
-                        <GradientStop Color="#6EF6FAFE" Offset="0" />
-                        <GradientStop Color="#5CEEF4FB" Offset="0.5" />
-                        <GradientStop Color="#4AE2EBF5" Offset="1" />
+                        <GradientStop Color="#ECFAFDFF" Offset="0" />
+                        <GradientStop Color="#DEF6FAFF" Offset="0.5" />
+                        <GradientStop Color="#CCECF4FC" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonHoverBrush" StartPoint="0.15,0" EndPoint="0.85,1">
-                        <GradientStop Color="#82FAFCFF" Offset="0" />
-                        <GradientStop Color="#70F2F7FC" Offset="0.5" />
-                        <GradientStop Color="#5EE6EEF8" Offset="1" />
+                        <GradientStop Color="#F6FFFFFF" Offset="0" />
+                        <GradientStop Color="#ECFAFDFF" Offset="0.5" />
+                        <GradientStop Color="#DCF0F7FE" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonPressedBrush" StartPoint="0.15,0" EndPoint="0.85,1">
-                        <GradientStop Color="#42DCE5F0" Offset="0" />
-                        <GradientStop Color="#4EE5EDF7" Offset="0.55" />
-                        <GradientStop Color="#58EFF5FC" Offset="1" />
+                        <GradientStop Color="#66BECDE0" Offset="0" />
+                        <GradientStop Color="#72CAD8E8" Offset="0.55" />
+                        <GradientStop Color="#7ED6E2F0" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonBorderBrush" StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#0E64748B" Offset="0" />
-                        <GradientStop Color="#1464748B" Offset="0.5" />
-                        <GradientStop Color="#1E64748B" Offset="1" />
+                        <GradientStop Color="#2064748B" Offset="0" />
+                        <GradientStop Color="#3264748B" Offset="0.5" />
+                        <GradientStop Color="#4C475569" Offset="1" />
                     </LinearGradientBrush>
                     <RadialGradientBrush x:Key="NeumorphicStepButtonShadowBrush" RadiusX="0.5" RadiusY="0.5">
-                        <GradientStop Color="#24526277" Offset="0" />
-                        <GradientStop Color="#1258687E" Offset="0.5" />
-                        <GradientStop Color="#0664788E" Offset="0.76" />
+                        <GradientStop Color="#4C475569" Offset="0" />
+                        <GradientStop Color="#28526277" Offset="0.5" />
+                        <GradientStop Color="#1064788E" Offset="0.76" />
                         <GradientStop Color="#0064788E" Offset="1" />
                     </RadialGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicPillShadowBrush" StartPoint="0,0" EndPoint="0,1">
                         <GradientStop Color="#00526277" Offset="0" />
-                        <GradientStop Color="#1458687E" Offset="0.55" />
-                        <GradientStop Color="#0664788E" Offset="1" />
+                        <GradientStop Color="#2458687E" Offset="0.55" />
+                        <GradientStop Color="#0C64788E" Offset="1" />
                     </LinearGradientBrush>
-                    <SolidColorBrush x:Key="NeumorphicSoftShadowBrush" Color="#FF58687E" />
-                    <SolidColorBrush x:Key="NeumorphicToggleLabelOnBrush" Color="#FF526071" />
-                    <SolidColorBrush x:Key="NeumorphicToggleLabelOffBrush" Color="#FF8492A6" />
-                    <SolidColorBrush x:Key="NeumorphicToggleGrooveBrush" Color="#5264748B" />
-                    <SolidColorBrush x:Key="NeumorphicRecessedRowBrush" Color="#24DAE3EE" />
-                    <SolidColorBrush x:Key="NeumorphicRecessedRowBorderBrush" Color="#1064748B" />
-                    <SolidColorBrush x:Key="NeumorphicTagWellBrush" Color="#1F0EA5E9" />
-                    <SolidColorBrush x:Key="NeumorphicTagWellHoverBrush" Color="#300EA5E9" />
-                    <SolidColorBrush x:Key="NeumorphicTagWellBorderBrush" Color="#330284C7" />
+                    <SolidColorBrush x:Key="NeumorphicSoftShadowBrush" Color="#F2475569" />
+                    <SolidColorBrush x:Key="NeumorphicToggleLabelOnBrush" Color="#FF3E4C5E" />
+                    <SolidColorBrush x:Key="NeumorphicToggleLabelOffBrush" Color="#FF64748B" />
+                    <SolidColorBrush x:Key="NeumorphicToggleGrooveBrush" Color="#72475569" />
+                    <SolidColorBrush x:Key="NeumorphicRecessedRowBrush" Color="#4EAEC0D6" />
+                    <SolidColorBrush x:Key="NeumorphicRecessedRowBorderBrush" Color="#2464748B" />
+                    <SolidColorBrush x:Key="NeumorphicTagWellBrush" Color="#280EA5E9" />
+                    <SolidColorBrush x:Key="NeumorphicTagWellHoverBrush" Color="#3A0EA5E9" />
+                    <SolidColorBrush x:Key="NeumorphicTagWellBorderBrush" Color="#420284C7" />
                     <SolidColorBrush x:Key="NeumorphicStepGlyphBrush" Color="#FF475569" />
                     <SolidColorBrush x:Key="NeumorphicStepGlyphEtchBrush" Color="#2494A3B8" />
                     <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#B0DCE5F0" />
@@ -310,6 +310,12 @@
                                         BorderBrush="{TemplateBinding BorderBrush}"
                                         BorderThickness="{TemplateBinding BorderThickness}"
                                         CornerRadius="7" />
+                                <Border Background="Transparent"
+                                        BorderBrush="{ThemeResource NeumorphicWellBorderBrush}"
+                                        BorderThickness="1,1,0,0"
+                                        CornerRadius="7"
+                                        Opacity="0.62"
+                                        IsHitTestVisible="False" />
                                 <TextBlock x:Name="OnLabel"
                                            Text="on"
                                            Margin="7,0,0,1"
@@ -341,13 +347,20 @@
                                     <Grid.RenderTransform>
                                         <TranslateTransform x:Name="KnobOffset" X="0" Y="0" />
                                     </Grid.RenderTransform>
-                                    <Border x:Name="KnobShadow"
-                                            Margin="0,0.5,-1,-1"
+                                    <Border Margin="0.6,0.6,-1.8,-2"
                                             Background="Transparent"
                                             BorderBrush="{ThemeResource NeumorphicSoftShadowBrush}"
-                                            BorderThickness="0,0,1,1.2"
+                                            BorderThickness="0,0,1.2,1.4"
+                                            CornerRadius="6.5"
+                                            Opacity="0.11"
+                                            IsHitTestVisible="False" />
+                                    <Border x:Name="KnobShadow"
+                                            Margin="0.2,0.4,-1,-1.2"
+                                            Background="Transparent"
+                                            BorderBrush="{ThemeResource NeumorphicSoftShadowBrush}"
+                                            BorderThickness="0,0,1.1,1.3"
                                             CornerRadius="6"
-                                            Opacity="0.10"
+                                            Opacity="0.22"
                                             IsHitTestVisible="False" />
                                     <Border x:Name="Knob"
                                             Width="18"
@@ -386,14 +399,14 @@
                                         <VisualState x:Name="PointerOver">
                                             <VisualState.Setters>
                                                 <Setter Target="Knob.Background" Value="{ThemeResource NeumorphicStepButtonHoverBrush}" />
-                                                <Setter Target="KnobShadow.Opacity" Value="0.16" />
+                                                <Setter Target="KnobShadow.Opacity" Value="0.30" />
                                                 <Setter Target="KnobCoreDot.Fill" Value="#FF0EA5E9" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Pressed">
                                             <VisualState.Setters>
                                                 <Setter Target="Knob.Background" Value="{ThemeResource NeumorphicStepButtonPressedBrush}" />
-                                                <Setter Target="KnobShadow.Opacity" Value="0.04" />
+                                                <Setter Target="KnobShadow.Opacity" Value="0.08" />
                                                 <Setter Target="KnobOffset.Y" Value="0.5" />
                                             </VisualState.Setters>
                                         </VisualState>
@@ -465,20 +478,27 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="Button">
                             <Grid Width="{TemplateBinding Width}" Height="{TemplateBinding Height}" Background="Transparent">
-                                <Border Margin="0,0.5,-1.5,-1.5"
+                                <Border Margin="1.2,1.2,-2.8,-3"
                                         Background="Transparent"
                                         BorderBrush="{ThemeResource NeumorphicSoftShadowBrush}"
-                                        BorderThickness="0,0,1.2,1.4"
-                                        CornerRadius="7.5"
-                                        Opacity="0.055"
+                                        BorderThickness="0,0,1.4,1.6"
+                                        CornerRadius="8.5"
+                                        Opacity="0.075"
+                                        IsHitTestVisible="False" />
+                                <Border Margin="0.7,0.7,-1.9,-2.1"
+                                        Background="Transparent"
+                                        BorderBrush="{ThemeResource NeumorphicSoftShadowBrush}"
+                                        BorderThickness="0,0,1.3,1.5"
+                                        CornerRadius="8"
+                                        Opacity="0.135"
                                         IsHitTestVisible="False" />
                                 <Border x:Name="ShadowLayer"
-                                        Margin="0,0.5,-1,-1"
+                                        Margin="0.2,0.4,-1,-1.2"
                                         Background="Transparent"
                                         BorderBrush="{ThemeResource NeumorphicSoftShadowBrush}"
-                                        BorderThickness="0,0,1,1.2"
+                                        BorderThickness="0,0,1.1,1.3"
                                         CornerRadius="{TemplateBinding CornerRadius}"
-                                        Opacity="0.105"
+                                        Opacity="0.22"
                                         IsHitTestVisible="False" />
                                 <Border x:Name="FaceBorder"
                                         Padding="{TemplateBinding Padding}"
@@ -506,14 +526,14 @@
                                         <VisualState x:Name="Normal" />
                                         <VisualState x:Name="PointerOver">
                                             <VisualState.Setters>
-                                                <Setter Target="ShadowLayer.Opacity" Value="0.15" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.30" />
                                                 <Setter Target="FaceBorder.Background" Value="{ThemeResource NeumorphicStepButtonHoverBrush}" />
                                                 <Setter Target="ContentPresenter.Foreground" Value="#FF0EA5E9" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Pressed">
                                             <VisualState.Setters>
-                                                <Setter Target="ShadowLayer.Opacity" Value="0.04" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.08" />
                                                 <Setter Target="FaceOffset.Y" Value="0.6" />
                                                 <Setter Target="FaceBorder.Background" Value="{ThemeResource NeumorphicStepButtonPressedBrush}" />
                                                 <Setter Target="ContentPresenter.Foreground" Value="#FF0284C7" />
@@ -713,20 +733,27 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="ComboBox">
                             <Grid x:Name="LayoutRoot" Height="{TemplateBinding Height}" MinHeight="{TemplateBinding MinHeight}">
-                                <Border Margin="0,0.5,-1.5,-1.5"
+                                <Border Margin="1.2,1.2,-2.8,-3"
                                         Background="Transparent"
                                         BorderBrush="{ThemeResource NeumorphicSoftShadowBrush}"
-                                        BorderThickness="0,0,1.2,1.5"
-                                        CornerRadius="8"
-                                        Opacity="0.055"
+                                        BorderThickness="0,0,1.4,1.6"
+                                        CornerRadius="9"
+                                        Opacity="0.075"
+                                        IsHitTestVisible="False" />
+                                <Border Margin="0.7,0.7,-1.9,-2.1"
+                                        Background="Transparent"
+                                        BorderBrush="{ThemeResource NeumorphicSoftShadowBrush}"
+                                        BorderThickness="0,0,1.3,1.5"
+                                        CornerRadius="8.5"
+                                        Opacity="0.135"
                                         IsHitTestVisible="False" />
                                 <Border x:Name="ShadowLayer"
-                                        Margin="0,0.5,-1,-1"
+                                        Margin="0.2,0.4,-1,-1.2"
                                         Background="Transparent"
                                         BorderBrush="{ThemeResource NeumorphicSoftShadowBrush}"
-                                        BorderThickness="0,0,1,1.2"
+                                        BorderThickness="0,0,1.1,1.3"
                                         CornerRadius="{TemplateBinding CornerRadius}"
-                                        Opacity="0.105"
+                                        Opacity="0.22"
                                         IsHitTestVisible="False" />
                                 <Border x:Name="Background"
                                         Padding="{TemplateBinding Padding}"
@@ -801,14 +828,14 @@
                                         <VisualState x:Name="Normal" />
                                         <VisualState x:Name="PointerOver">
                                             <VisualState.Setters>
-                                                <Setter Target="ShadowLayer.Opacity" Value="0.15" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.30" />
                                                 <Setter Target="Background.Background" Value="{ThemeResource NeumorphicStepButtonHoverBrush}" />
                                                 <Setter Target="DropDownGlyph.Stroke" Value="#FF0EA5E9" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Pressed">
                                             <VisualState.Setters>
-                                                <Setter Target="ShadowLayer.Opacity" Value="0.04" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.08" />
                                                 <Setter Target="FaceOffset.Y" Value="0.6" />
                                                 <Setter Target="Background.Background" Value="{ThemeResource NeumorphicStepButtonPressedBrush}" />
                                                 <Setter Target="DropDownGlyph.Stroke" Value="#FF0284C7" />

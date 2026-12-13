@@ -28,6 +28,7 @@ public sealed partial class RoutePanelView : UserControl
     private bool _redirectingDefaultDropDown;
     private double _lastReportedContentHeight;
     private readonly BrightnessInputSession _brightnessInputSession = new();
+    private double _appliedPureWhiteContrastFactor = -1.0;
 
     public RoutePanelView()
     {
@@ -165,7 +166,8 @@ public sealed partial class RoutePanelView : UserControl
 
     public void ApplyHeaderBackdropContrast(
         bool useLightLeftForeground,
-        bool useLightRightForeground)
+        bool useLightRightForeground,
+        double pureWhiteContrastFactor = 1.0)
     {
         RouteHeaderTitleText.Foreground = new SolidColorBrush(useLightLeftForeground
             ? Color.FromArgb(0xFF, 0xF8, 0xFA, 0xFC)
@@ -176,7 +178,176 @@ public sealed partial class RoutePanelView : UserControl
         RouteHeaderSettingsIcon.Foreground = new SolidColorBrush(useLightRightForeground
             ? Color.FromArgb(0xFF, 0xF8, 0xFA, 0xFC)
             : Color.FromArgb(0xFF, 0x0F, 0x17, 0x2A));
+        ApplyPureWhiteBackdropContrast(pureWhiteContrastFactor);
     }
+
+    private void ApplyPureWhiteBackdropContrast(double factor)
+    {
+        var clamped = Math.Clamp(factor, 0.0, 1.0);
+        if (Math.Abs(_appliedPureWhiteContrastFactor - clamped) < 0.01)
+        {
+            return;
+        }
+
+        if (!Resources.ThemeDictionaries.TryGetValue("Light", out var dictObj)
+            || dictObj is not ResourceDictionary lightDict)
+        {
+            return;
+        }
+
+        _appliedPureWhiteContrastFactor = clamped;
+
+        SetSolidColor(
+            lightDict,
+            "RouteCardBrush",
+            LerpColor(
+                Color.FromArgb(0x68, 0xDC, 0xE5, 0xF0),
+                Color.FromArgb(0x8E, 0xD0, 0xDC, 0xEB),
+                clamped));
+        SetSolidColor(
+            lightDict,
+            "RouteCardBorderBrush",
+            LerpColor(
+                Color.FromArgb(0x14, 0x64, 0x74, 0x8B),
+                Color.FromArgb(0x28, 0x64, 0x74, 0x8B),
+                clamped));
+        SetSolidColor(
+            lightDict,
+            "RouteRowBrush",
+            LerpColor(
+                Color.FromArgb(0x28, 0xC2, 0xCF, 0xE0),
+                Color.FromArgb(0x4E, 0xAE, 0xC0, 0xD6),
+                clamped));
+        SetSolidColor(
+            lightDict,
+            "RoutePillWellBrush",
+            LerpColor(
+                Color.FromArgb(0x42, 0xB4, 0xC3, 0xD7),
+                Color.FromArgb(0x6C, 0x9F, 0xB2, 0xC9),
+                clamped));
+        SetSolidColor(
+            lightDict,
+            "RoutePillBorderBrush",
+            LerpColor(
+                Color.FromArgb(0x18, 0x64, 0x74, 0x8B),
+                Color.FromArgb(0x30, 0x52, 0x62, 0x77),
+                clamped));
+        SetSolidColor(
+            lightDict,
+            "RouteSoftShadowBrush",
+            LerpColor(
+                Color.FromArgb(0x88, 0x52, 0x62, 0x77),
+                Color.FromArgb(0xF2, 0x47, 0x55, 0x69),
+                clamped));
+
+        SetGradientStops(
+            lightDict,
+            "RouteControlBrush",
+            LerpColor(
+                Color.FromArgb(0x7C, 0xFA, 0xFC, 0xFF),
+                Color.FromArgb(0xEC, 0xFA, 0xFD, 0xFF),
+                clamped),
+            LerpColor(
+                Color.FromArgb(0x6A, 0xF2, 0xF7, 0xFD),
+                Color.FromArgb(0xDE, 0xF6, 0xFA, 0xFF),
+                clamped),
+            LerpColor(
+                Color.FromArgb(0x58, 0xE6, 0xEF, 0xF9),
+                Color.FromArgb(0xCC, 0xEC, 0xF4, 0xFC),
+                clamped));
+        SetGradientStops(
+            lightDict,
+            "RouteControlHoverBrush",
+            LerpColor(
+                Color.FromArgb(0x90, 0xFC, 0xFE, 0xFF),
+                Color.FromArgb(0xF6, 0xFF, 0xFF, 0xFF),
+                clamped),
+            LerpColor(
+                Color.FromArgb(0x7E, 0xF5, 0xF9, 0xFE),
+                Color.FromArgb(0xEC, 0xFA, 0xFD, 0xFF),
+                clamped),
+            LerpColor(
+                Color.FromArgb(0x6C, 0xEB, 0xF3, 0xFB),
+                Color.FromArgb(0xDC, 0xF0, 0xF7, 0xFE),
+                clamped));
+        SetGradientStops(
+            lightDict,
+            "RouteControlBorderBrush",
+            LerpColor(
+                Color.FromArgb(0x12, 0x64, 0x74, 0x8B),
+                Color.FromArgb(0x20, 0x64, 0x74, 0x8B),
+                clamped),
+            LerpColor(
+                Color.FromArgb(0x1C, 0x64, 0x74, 0x8B),
+                Color.FromArgb(0x32, 0x64, 0x74, 0x8B),
+                clamped),
+            LerpColor(
+                Color.FromArgb(0x2A, 0x52, 0x62, 0x77),
+                Color.FromArgb(0x4C, 0x47, 0x55, 0x69),
+                clamped));
+        SetTwoStopGradient(
+            lightDict,
+            "RoutePillSelectedBrush",
+            LerpColor(
+                Color.FromArgb(0xA0, 0xE0, 0xF2, 0xFE),
+                Color.FromArgb(0xE4, 0xE0, 0xF2, 0xFE),
+                clamped),
+            LerpColor(
+                Color.FromArgb(0x8E, 0xBA, 0xE6, 0xFD),
+                Color.FromArgb(0xD4, 0xBA, 0xE6, 0xFD),
+                clamped));
+    }
+
+    private static void SetSolidColor(
+        ResourceDictionary dictionary,
+        string key,
+        Color color)
+    {
+        if (dictionary.TryGetValue(key, out var resource)
+            && resource is SolidColorBrush brush)
+        {
+            brush.Color = color;
+        }
+    }
+
+    private static void SetGradientStops(
+        ResourceDictionary dictionary,
+        string key,
+        Color first,
+        Color second,
+        Color third)
+    {
+        if (dictionary.TryGetValue(key, out var resource)
+            && resource is LinearGradientBrush brush
+            && brush.GradientStops.Count >= 3)
+        {
+            brush.GradientStops[0].Color = first;
+            brush.GradientStops[1].Color = second;
+            brush.GradientStops[2].Color = third;
+        }
+    }
+
+    private static void SetTwoStopGradient(
+        ResourceDictionary dictionary,
+        string key,
+        Color first,
+        Color second)
+    {
+        if (dictionary.TryGetValue(key, out var resource)
+            && resource is LinearGradientBrush brush
+            && brush.GradientStops.Count >= 2)
+        {
+            brush.GradientStops[0].Color = first;
+            brush.GradientStops[1].Color = second;
+        }
+    }
+
+    private static Color LerpColor(Color from, Color to, double t) =>
+        Color.FromArgb(
+            (byte)Math.Round(from.A + ((to.A - from.A) * t)),
+            (byte)Math.Round(from.R + ((to.R - from.R) * t)),
+            (byte)Math.Round(from.G + ((to.G - from.G) * t)),
+            (byte)Math.Round(from.B + ((to.B - from.B) * t)));
 
     private void TitleSettingsButton_Click(object sender, Microsoft.UI.Xaml.RoutedEventArgs e)
     {
@@ -237,21 +408,21 @@ public sealed partial class RoutePanelView : UserControl
         popupBrush.GradientStops.Add(new GradientStop
         {
             Color = lightTheme
-                ? Color.FromArgb(0xDC, 0xE6, 0xEE, 0xF7)
+                ? Color.FromArgb(0xE2, 0xDC, 0xE6, 0xF2)
                 : Color.FromArgb(0xDC, 0x1A, 0x26, 0x38),
             Offset = 0,
         });
         popupBrush.GradientStops.Add(new GradientStop
         {
             Color = lightTheme
-                ? Color.FromArgb(0xD2, 0xDC, 0xE6, 0xF2)
+                ? Color.FromArgb(0xDA, 0xD2, 0xDE, 0xEC)
                 : Color.FromArgb(0xD2, 0x15, 0x20, 0x30),
             Offset = 0.5,
         });
         popupBrush.GradientStops.Add(new GradientStop
         {
             Color = lightTheme
-                ? Color.FromArgb(0xC8, 0xD2, 0xDE, 0xEC)
+                ? Color.FromArgb(0xD2, 0xC8, 0xD6, 0xE6)
                 : Color.FromArgb(0xC8, 0x11, 0x1A, 0x28),
             Offset = 1,
         });
@@ -275,10 +446,10 @@ public sealed partial class RoutePanelView : UserControl
             Offset = 1,
         });
         var popupBorderBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0x1C, 0x64, 0x74, 0x8B)
+            ? Color.FromArgb(0x2E, 0x64, 0x74, 0x8B)
             : Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF));
         var selectedBorderBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0x1C, 0x64, 0x74, 0x8B)
+            ? Color.FromArgb(0x32, 0x64, 0x74, 0x8B)
             : Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF));
         var normalForeground = new SolidColorBrush(lightTheme
             ? Color.FromArgb(0xFF, 0x33, 0x41, 0x55)
@@ -292,19 +463,19 @@ public sealed partial class RoutePanelView : UserControl
         selectedBrush.GradientStops.Add(new GradientStop
         {
             Color = lightTheme
-                ? Color.FromArgb(0x52, 0xF6, 0xFA, 0xFE)
+                ? Color.FromArgb(0xDC, 0xFA, 0xFD, 0xFF)
                 : Color.FromArgb(0x2C, 0xFF, 0xFF, 0xFF),
             Offset = 0,
         });
         selectedBrush.GradientStops.Add(new GradientStop
         {
             Color = lightTheme
-                ? Color.FromArgb(0x38, 0xE6, 0xEE, 0xF7)
+                ? Color.FromArgb(0xC4, 0xEE, 0xF5, 0xFC)
                 : Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF),
             Offset = 1,
         });
         var hoverBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0x30, 0xF6, 0xFA, 0xFE)
+            ? Color.FromArgb(0x8C, 0xF8, 0xFB, 0xFF)
             : Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF));
         var transparentBrush = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0));
 
