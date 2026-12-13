@@ -96,7 +96,7 @@
                     <CornerRadius x:Key="OverlayCornerRadius">13</CornerRadius>
                     <Thickness x:Key="ComboBoxDropdownBorderPadding">4</Thickness>
                     <Thickness x:Key="ComboBoxDropdownContentMargin">0,2</Thickness>
-                    <SolidColorBrush x:Key="CardBrush" Color="#4AF6F9FC" />
+                    <SolidColorBrush x:Key="CardBrush" Color="#52EEF3F9" />
                     <SolidColorBrush x:Key="CardBorderBrush" Color="#0864748B" />
                     <SolidColorBrush x:Key="PrimaryBrush" Color="#FF0F172A" />
                     <SolidColorBrush x:Key="SecondaryBrush" Color="#FF334155" />
@@ -125,14 +125,14 @@
                         <GradientStop Color="#260284C7" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonFaceBrush" StartPoint="0.15,0" EndPoint="0.85,1">
-                        <GradientStop Color="#12FAFCFF" Offset="0" />
-                        <GradientStop Color="#0CF6F9FD" Offset="0.5" />
-                        <GradientStop Color="#08F0F5FA" Offset="1" />
+                        <GradientStop Color="#16EBF1F8" Offset="0" />
+                        <GradientStop Color="#10E3EBF4" Offset="0.5" />
+                        <GradientStop Color="#0ADCE5F0" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonHoverBrush" StartPoint="0.15,0" EndPoint="0.85,1">
-                        <GradientStop Color="#24FAFCFF" Offset="0" />
-                        <GradientStop Color="#1AF6F9FD" Offset="0.5" />
-                        <GradientStop Color="#12F0F5FA" Offset="1" />
+                        <GradientStop Color="#24F0F5FB" Offset="0" />
+                        <GradientStop Color="#1AE8EEF7" Offset="0.5" />
+                        <GradientStop Color="#12E0E8F2" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonPressedBrush" StartPoint="0.15,0" EndPoint="0.85,1">
                         <GradientStop Color="#0AE2E8F0" Offset="0" />
@@ -738,6 +738,19 @@
                                         <TranslateTransform x:Name="FaceOffset" X="0" Y="0" />
                                     </Border.RenderTransform>
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                        <Border x:Name="FrostVeil"
+                                                Grid.ColumnSpan="2"
+                                                Margin="-12,0,-10,0"
+                                                CornerRadius="6.5"
+                                                IsHitTestVisible="False">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                    <GradientStop Color="#0CF8FAFC" Offset="0" />
+                                                    <GradientStop Color="#04E2E8F0" Offset="0.55" />
+                                                    <GradientStop Color="#08CBD5E1" Offset="1" />
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
                                         <ContentPresenter x:Name="ContentPresenter"
                                                           Grid.Column="0"
                                                           HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"

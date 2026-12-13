@@ -228,22 +228,69 @@ public sealed partial class RoutePanelView : UserControl
         RouteAppRowViewModel row)
     {
         var lightTheme = ActualTheme == ElementTheme.Light;
-        var popupBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0x98, 0xF5, 0xF8, 0xFC)
-            : Color.FromArgb(0x98, 0x18, 0x25, 0x38));
+        var hitTransparentBrush = new SolidColorBrush(Color.FromArgb(0x01, 0xFF, 0xFF, 0xFF));
+        Brush popupBrush = new AcrylicBrush
+        {
+            TintColor = lightTheme
+                ? Color.FromArgb(0xFF, 0xD2, 0xDB, 0xE6)
+                : Color.FromArgb(0xFF, 0x16, 0x20, 0x30),
+            TintOpacity = lightTheme ? 0.50 : 0.56,
+            TintLuminosityOpacity = lightTheme ? 0.56 : 0.62,
+            FallbackColor = lightTheme
+                ? Color.FromArgb(0xC8, 0xD5, 0xDE, 0xE8)
+                : Color.FromArgb(0xC8, 0x16, 0x20, 0x30),
+        };
+        var mistOverlayBrush = new LinearGradientBrush
+        {
+            StartPoint = new Windows.Foundation.Point(0, 0),
+            EndPoint = new Windows.Foundation.Point(1, 1),
+        };
+        mistOverlayBrush.GradientStops.Add(new GradientStop
+        {
+            Color = lightTheme
+                ? Color.FromArgb(0x24, 0xF8, 0xFA, 0xFC)
+                : Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF),
+            Offset = 0,
+        });
+        mistOverlayBrush.GradientStops.Add(new GradientStop
+        {
+            Color = lightTheme
+                ? Color.FromArgb(0x12, 0xE2, 0xEA, 0xF3)
+                : Color.FromArgb(0x06, 0xFF, 0xFF, 0xFF),
+            Offset = 1,
+        });
         var popupBorderBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0x16, 0x64, 0x74, 0x8B)
-            : Color.FromArgb(0x16, 0xFF, 0xFF, 0xFF));
+            ? Color.FromArgb(0x14, 0x64, 0x74, 0x8B)
+            : Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
+        var selectedBorderBrush = new SolidColorBrush(lightTheme
+            ? Color.FromArgb(0x12, 0x64, 0x74, 0x8B)
+            : Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF));
         var normalForeground = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0xFF, 0x47, 0x55, 0x69)
+            ? Color.FromArgb(0xFF, 0x33, 0x41, 0x55)
             : Color.FromArgb(0xFF, 0xE2, 0xE8, 0xF0));
         var selectedForeground = new SolidColorBrush(Color.FromArgb(0xFF, 0x02, 0x84, 0xC7));
-        var selectedBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0x52, 0xFA, 0xFC, 0xFF)
-            : Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF));
+        var selectedBrush = new LinearGradientBrush
+        {
+            StartPoint = new Windows.Foundation.Point(0, 0),
+            EndPoint = new Windows.Foundation.Point(1, 1),
+        };
+        selectedBrush.GradientStops.Add(new GradientStop
+        {
+            Color = lightTheme
+                ? Color.FromArgb(0x2C, 0xF4, 0xF8, 0xFC)
+                : Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF),
+            Offset = 0,
+        });
+        selectedBrush.GradientStops.Add(new GradientStop
+        {
+            Color = lightTheme
+                ? Color.FromArgb(0x1C, 0xE6, 0xEE, 0xF7)
+                : Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF),
+            Offset = 1,
+        });
         var hoverBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0x34, 0xFA, 0xFC, 0xFF)
-            : Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
+            ? Color.FromArgb(0x1A, 0xF4, 0xF8, 0xFC)
+            : Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF));
         var transparentBrush = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0));
 
         var flyoutPresenterStyle = new Style(typeof(FlyoutPresenter));
@@ -253,15 +300,21 @@ public sealed partial class RoutePanelView : UserControl
         flyoutPresenterStyle.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(0)));
         flyoutPresenterStyle.Setters.Add(new Setter(Control.CornerRadiusProperty, new CornerRadius(13)));
 
+        var flyoutWidth = Math.Min(350d, Math.Max(290d, ActualWidth - 140d));
+        var itemWidth = Math.Max(1d, flyoutWidth - 12d);
         var list = new StackPanel
         {
-            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Width = itemWidth,
+            MaxWidth = itemWidth,
+            HorizontalAlignment = HorizontalAlignment.Left,
             Padding = new Thickness(0),
             Orientation = Orientation.Vertical,
         };
         var listScrollViewer = new ScrollViewer
         {
-            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Width = itemWidth,
+            MaxWidth = itemWidth,
+            HorizontalAlignment = HorizontalAlignment.Left,
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             MaxHeight = 260,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
@@ -270,7 +323,15 @@ public sealed partial class RoutePanelView : UserControl
             VerticalScrollMode = ScrollMode.Enabled,
             Content = list,
         };
-        var flyoutWidth = Math.Min(350d, Math.Max(290d, ActualWidth - 140d));
+        var innerMistHost = new Grid();
+        innerMistHost.Children.Add(new Border
+        {
+            Margin = new Thickness(-5),
+            Background = mistOverlayBrush,
+            CornerRadius = new CornerRadius(13),
+            IsHitTestVisible = false,
+        });
+        innerMistHost.Children.Add(listScrollViewer);
         var popupSurface = new Border
         {
             Width = flyoutWidth,
@@ -280,7 +341,7 @@ public sealed partial class RoutePanelView : UserControl
             BorderBrush = popupBorderBrush,
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(13),
-            Child = listScrollViewer,
+            Child = innerMistHost,
             Shadow = new ThemeShadow(),
             Translation = new Vector3(0, 0, 24),
         };
@@ -324,39 +385,36 @@ public sealed partial class RoutePanelView : UserControl
 
             var rowSurface = new Border
             {
-                Height = 38,
-                Padding = new Thickness(12, 0, 11, 0),
-                Background = selected ? selectedBrush : transparentBrush,
-                BorderBrush = selected ? popupBorderBrush : transparentBrush,
+                Width = itemWidth,
+                MaxWidth = itemWidth,
+                Height = 36,
+                Margin = new Thickness(0, 1, 0, 1),
+                Padding = new Thickness(11, 0, 10, 0),
+                Background = selected ? selectedBrush : hitTransparentBrush,
+                BorderBrush = selected ? selectedBorderBrush : transparentBrush,
                 BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(9),
+                CornerRadius = new CornerRadius(8),
+                HorizontalAlignment = HorizontalAlignment.Left,
+                IsTapEnabled = true,
+                IsTabStop = true,
+                UseSystemFocusVisuals = true,
                 Child = rowGrid,
             };
-            var item = new ListViewItem
-            {
-                Padding = new Thickness(0),
-                Margin = new Thickness(0, 1, 0, 1),
-                MinHeight = 38,
-                Background = transparentBrush,
-                BorderThickness = new Thickness(0),
-                HorizontalContentAlignment = HorizontalAlignment.Stretch,
-                Content = rowSurface,
-            };
-            item.PointerEntered += (_, _) =>
+            rowSurface.PointerEntered += (_, _) =>
             {
                 if (!selected)
                 {
                     rowSurface.Background = hoverBrush;
                 }
             };
-            item.PointerExited += (_, _) =>
+            rowSurface.PointerExited += (_, _) =>
             {
                 if (!selected)
                 {
-                    rowSurface.Background = transparentBrush;
+                    rowSurface.Background = hitTransparentBrush;
                 }
             };
-            item.Tapped += (_, _) =>
+            rowSurface.Tapped += (_, _) =>
             {
                 row.ManualDeviceIndex = deviceIndex;
                 if (DataContext is RoutePanelViewModel panel)
@@ -366,7 +424,7 @@ public sealed partial class RoutePanelView : UserControl
 
                 flyout.Hide();
             };
-            list.Children.Add(item);
+            list.Children.Add(rowSurface);
         }
         // 同一时间只保留一个浮窗：打开新浮窗前先收起旧的并记录引用，
         // 供关闭路由页面时主动收起。
