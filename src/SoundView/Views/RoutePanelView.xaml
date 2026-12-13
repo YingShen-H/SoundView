@@ -206,7 +206,34 @@
                                               VerticalAlignment="Center" />
                                     </Grid>
                                 </Border>
-                                <Popup x:Name="Popup" />
+                                <Popup x:Name="Popup">
+                                    <Border x:Name="PopupBorder"
+                                            Opacity="0"
+                                            IsHitTestVisible="False"
+                                            Background="{ThemeResource ComboBoxDropDownBackground}"
+                                            BorderBrush="{ThemeResource ComboBoxDropDownBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="{ThemeResource OverlayCornerRadius}"
+                                            Padding="{ThemeResource ComboBoxDropdownBorderPadding}">
+                                        <ScrollViewer x:Name="ScrollViewer"
+                                                      Foreground="{ThemeResource RoutePrimaryBrush}"
+                                                      VerticalSnapPointsType="OptionalSingle"
+                                                      VerticalSnapPointsAlignment="Near"
+                                                      HorizontalScrollMode="{TemplateBinding ScrollViewer.HorizontalScrollMode}"
+                                                      HorizontalScrollBarVisibility="{TemplateBinding ScrollViewer.HorizontalScrollBarVisibility}"
+                                                      VerticalScrollMode="{TemplateBinding ScrollViewer.VerticalScrollMode}"
+                                                      VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}"
+                                                      IsHorizontalRailEnabled="{TemplateBinding ScrollViewer.IsHorizontalRailEnabled}"
+                                                      IsVerticalRailEnabled="{TemplateBinding ScrollViewer.IsVerticalRailEnabled}"
+                                                      IsDeferredScrollingEnabled="{TemplateBinding ScrollViewer.IsDeferredScrollingEnabled}"
+                                                      BringIntoViewOnFocusChange="{TemplateBinding ScrollViewer.BringIntoViewOnFocusChange}"
+                                                      ZoomMode="Disabled"
+                                                      AutomationProperties.AccessibilityView="Raw">
+                                            <ItemsPresenter x:Name="ItemsPresenter"
+                                                            Margin="{ThemeResource ComboBoxDropdownContentMargin}" />
+                                        </ScrollViewer>
+                                    </Border>
+                                </Popup>
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
                                         <VisualStateGroup.Transitions>

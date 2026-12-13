@@ -797,6 +797,8 @@
                                 </Border>
                                 <Popup x:Name="Popup">
                                     <Border x:Name="PopupBorder"
+                                            Opacity="0"
+                                            IsHitTestVisible="False"
                                             Background="{ThemeResource ComboBoxDropDownBackground}"
                                             BorderBrush="{ThemeResource ComboBoxDropDownBorderBrush}"
                                             BorderThickness="1"
@@ -816,7 +818,8 @@
                                                       BringIntoViewOnFocusChange="{TemplateBinding ScrollViewer.BringIntoViewOnFocusChange}"
                                                       ZoomMode="Disabled"
                                                       AutomationProperties.AccessibilityView="Raw">
-                                            <ItemsPresenter Margin="{ThemeResource ComboBoxDropdownContentMargin}" />
+                                            <ItemsPresenter x:Name="ItemsPresenter"
+                                                            Margin="{ThemeResource ComboBoxDropdownContentMargin}" />
                                         </ScrollViewer>
                                     </Border>
                                 </Popup>

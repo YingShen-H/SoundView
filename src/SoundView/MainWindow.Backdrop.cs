@@ -87,6 +87,7 @@ public sealed partial class MainWindow
             {
                 RequestBlurUpdate();
             }
+            RequestHeaderBackdropContrastUpdate();
             return;
         }
 
@@ -241,6 +242,7 @@ public sealed partial class MainWindow
             DesktopSnapshotImage.Source = image;
             DesktopSnapshotImage.Opacity = 1;
             UpdateSnapshotSurface();
+            RequestHeaderBackdropContrastUpdate(target);
             _blurUpdatePendingAfterCapture |= radius != LiveRouteState.PanelBlurRadius;
             DiagnosticsLogService.Write("backdrop-snapshot-ready",
                 details: $"Bounds={FormatRect(captureBounds)};Viewport={FormatRect(target)};Strength={radius};{_backdropPolicyMonitor.Current}");
@@ -478,6 +480,10 @@ public sealed partial class MainWindow
 
     private void StopHeaderContrastTimer() => _headerContrastTimer?.Stop();
 
+    private bool IsBackdropSurfaceTranslucent() =>
+        LiveRouteState.IsWindowBackdropEnabled
+        && (WindowBackdropService.IsNativeBackdropApplied || DesktopSnapshotImage.Source is not null);
+
     private void SampleAndApplyHeaderBackdropContrastImmediate(RectInt32 targetBounds)
     {
         if (_isWindowClosed)
@@ -485,7 +491,7 @@ public sealed partial class MainWindow
             return;
         }
 
-        if (!LiveRouteState.IsWindowBackdropEnabled)
+        if (!IsBackdropSurfaceTranslucent())
         {
             var darkTheme = RootSurface.ActualTheme == ElementTheme.Dark;
             ApplyHeaderBackdropContrastState(darkTheme, darkTheme, darkTheme ? 0.0 : 1.0);
@@ -518,7 +524,7 @@ public sealed partial class MainWindow
             return;
         }
 
-        if (!LiveRouteState.IsWindowBackdropEnabled)
+        if (!IsBackdropSurfaceTranslucent())
         {
             var darkTheme = RootSurface.ActualTheme == ElementTheme.Dark;
             ApplyHeaderBackdropContrastState(darkTheme, darkTheme, darkTheme ? 0.0 : 1.0);

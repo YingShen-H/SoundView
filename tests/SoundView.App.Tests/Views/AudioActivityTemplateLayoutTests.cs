@@ -84,6 +84,23 @@ public sealed class AudioActivityTemplateLayoutTests
             .Single(element => (string?)element.Attribute(x + "Key") == "MonitorComboStyle");
         Assert.Contains(comboStyle.Descendants(), e => (string?)e.Attribute(x + "Name") == "DropDownWell");
         Assert.Contains(comboStyle.Descendants(), e => (string?)e.Attribute(x + "Name") == "ShadowLayer");
+        var settingsPopup = comboStyle.Descendants().Single(e => (string?)e.Attribute(x + "Name") == "Popup");
+        var settingsPopupBorder = settingsPopup.Elements().Single();
+        Assert.Equal("Border", settingsPopupBorder.Name.LocalName);
+        Assert.Equal("PopupBorder", (string?)settingsPopupBorder.Attribute(x + "Name"));
+
+        var routeXamlPath = Path.Combine(
+            AppContext.BaseDirectory,
+            "Fixtures",
+            "RoutePanelView.xaml");
+        var routeXaml = XDocument.Load(routeXamlPath);
+        var routeComboStyle = routeXaml
+            .Descendants()
+            .Single(element => (string?)element.Attribute(x + "Key") == "DefaultOutputComboStyle");
+        var routePopup = routeComboStyle.Descendants().Single(e => (string?)e.Attribute(x + "Name") == "Popup");
+        var routePopupBorder = routePopup.Elements().Single();
+        Assert.Equal("Border", routePopupBorder.Name.LocalName);
+        Assert.Equal("PopupBorder", (string?)routePopupBorder.Attribute(x + "Name"));
 
         var toggleStyle = xaml
             .Descendants()
