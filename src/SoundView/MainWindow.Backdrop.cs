@@ -30,6 +30,7 @@ public sealed partial class MainWindow
     private CancellationTokenSource? _blurUpdateCancellation;
     private int _blurUpdateVersion;
     private bool _blurUpdatePendingAfterCapture;
+    private bool _snapshotCaptureFailed;
     private int _lastAppliedBlurRadius = -1;
     private WriteableBitmap? _backdropBitmap;
     private readonly HashSet<string> _pendingSnapshotFiles = [];
@@ -80,6 +81,7 @@ public sealed partial class MainWindow
         SettingsView.SetBackdropPolicy(policy);
         if (ShouldUseSnapshotBackdrop())
         {
+            _snapshotCaptureFailed = false;
             WindowBackdropService.EnsureTransparentIsland(this, isEnabled: true);
             UpdateSnapshotSurface();
             if (_snapshotCaptureSchedule.Request(
@@ -185,6 +187,7 @@ public sealed partial class MainWindow
         CancelPendingBlurUpdate();
         _snapshotTransition?.Stop();
         _snapshotTransition = null;
+        _snapshotCaptureFailed = false;
         _lastAppliedBlurRadius = -1;
         _backdropBitmap = null;
         DesktopSnapshotImage.Source = null;
@@ -201,6 +204,21 @@ public sealed partial class MainWindow
         RootSurface.SizeChanged -= OnSnapshotViewportSizeChanged;
         _snapshotCaptureBounds = null;
         DesktopSnapshotHost.Clip = null;
+        DeletePendingSnapshotFiles();
+        DesktopSnapshotService.ReleaseSnapshot();
+        if (!_panelOperationPending) RestoreWindowAfterSnapshotCapture();
+    }
+
+    private void SuspendDesktopSnapshotForTray()
+    {
+        StopLiveBackdropTimer();
+        _snapshotCaptureSchedule.Clear();
+        CancelPendingSnapshotCapture();
+        CancelPendingBlurUpdate();
+        _snapshotTransition?.Stop();
+        _snapshotTransition = null;
+        PendingDesktopSnapshotImage.Source = null;
+        PendingDesktopSnapshotImage.Opacity = 0;
         DeletePendingSnapshotFiles();
         DesktopSnapshotService.ReleaseSnapshot();
         if (!_panelOperationPending) RestoreWindowAfterSnapshotCapture();
@@ -266,14 +284,16 @@ public sealed partial class MainWindow
             DesktopSnapshotImage.Source = _backdropBitmap;
         }
 
+        _snapshotCaptureFailed = false;
         DesktopSnapshotImage.Opacity = 1;
         UpdateSnapshotSurface();
     }
 
-    private async Task CaptureDesktopSnapshotAsync(RectInt32 target)
+    private async Task CaptureDesktopSnapshotAsync(RectInt32 target, RectInt32? initialViewport = null)
     {
         if (!ShouldUseSnapshotBackdrop()) return;
         _snapshotCaptureSchedule.CaptureStarted();
+        _snapshotCaptureFailed = false;
         UpdateSnapshotSurface();
         CancelPendingSnapshotCapture();
         CancelPendingBlurUpdate();
@@ -318,6 +338,8 @@ public sealed partial class MainWindow
 
             if (frame is null)
             {
+                _snapshotCaptureFailed = DesktopSnapshotImage.Source is null;
+                UpdateSnapshotSurface();
                 DiagnosticsLogService.Write("backdrop-snapshot-capture-failed",
                     details: $"Bounds={FormatRect(captureBounds)};Viewport={FormatRect(target)};{_backdropPolicyMonitor.Current}");
                 return;
@@ -327,7 +349,7 @@ public sealed partial class MainWindow
                 || _isHiddenToTray || _isWindowClosed) return;
 
             _lastAppliedBlurRadius = radius;
-            ApplyBackdropFrame(frame, captureBounds, target);
+            ApplyBackdropFrame(frame, captureBounds, initialViewport ?? target);
             RequestHeaderBackdropContrastUpdate(target);
             EnsureLiveBackdropTimerState();
             _blurUpdatePendingAfterCapture |= radius != LiveRouteState.PanelBlurRadius;
@@ -348,12 +370,14 @@ public sealed partial class MainWindow
         var hasImage = DesktopSnapshotImage.Source is not null;
         DesktopSnapshotTint.Background = CreateBackdropTintBrush(
             RootSurface.ActualTheme, LiveRouteState.BackdropMaterialMode);
-        DesktopSnapshotTint.Visibility = hasImage ? Visibility.Visible : Visibility.Collapsed;
+        DesktopSnapshotTint.Visibility = hasImage || (ShouldUseSnapshotBackdrop() && !_snapshotCaptureFailed)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
         DesktopSnapshotImage.Visibility = hasImage ? Visibility.Visible : Visibility.Collapsed;
         PendingDesktopSnapshotImage.Visibility = hasImage ? Visibility.Visible : Visibility.Collapsed;
         // Clear collapses the tint on hide/native recovery. Every capture rebuilds the
         // complete surface, including reopen; a failed capture retains an opaque floor.
-        RootSurface.Background = hasImage
+        RootSurface.Background = hasImage || (ShouldUseSnapshotBackdrop() && !_snapshotCaptureFailed)
             ? WindowBackdropService.CreateBackdropSurfaceBrush(RootSurface.ActualTheme)
             : new SolidColorBrush(RootSurface.ActualTheme == ElementTheme.Light
                 ? Windows.UI.Color.FromArgb(0xFF, 0xF9, 0xF9, 0xF9)

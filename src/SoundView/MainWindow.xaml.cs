@@ -264,10 +264,34 @@ public sealed partial class MainWindow : Window
         StopHeaderContrastTimer();
         try
         {
+            SetRoutePanelVisible(true);
+            RouteView.Visibility = Visibility.Visible;
+            RouteView.Opacity = 1d;
+            RootSurface.UpdateLayout();
+            var targetRect = CalculateRouteWindowRect();
+            var animate = IsWindowMotionEnabled() && _panelAnimator is not null;
+            var startRect = animate
+                ? OffsetVertically(targetRect, Services.PanelDpiGeometry.ToPixels(PopupVisibilityOffset, _panelDpi))
+                : targetRect;
+
+            EnsureWindowPrimedOffscreen(targetRect.Width, targetRect.Height);
+
             if (ShouldUseSnapshotBackdrop())
             {
-                await CaptureDesktopSnapshotAsync(CalculateRouteWindowRect());
+                await CaptureDesktopSnapshotAsync(targetRect, startRect);
             }
+            if (!IsCurrentPanelOperation(operation)) return;
+
+            RootSurface.UpdateLayout();
+            targetRect = CalculateRouteWindowRect();
+            startRect = animate
+                ? OffsetVertically(targetRect, Services.PanelDpiGeometry.ToPixels(PopupVisibilityOffset, _panelDpi))
+                : targetRect;
+            EnsureWindowPrimedOffscreen(targetRect.Width, targetRect.Height);
+            UpdateSnapshotViewport(startRect);
+            SampleAndApplyHeaderBackdropContrastImmediate(targetRect);
+            RootSurface.UpdateLayout();
+            await YieldForCompositionCommitAsync();
             if (!IsCurrentPanelOperation(operation)) return;
 
             var now = DateTimeOffset.UtcNow;
@@ -275,13 +299,14 @@ public sealed partial class MainWindow : Window
             _foregroundWaitDeadline = now + ForegroundActivationTimeout;
             _deactivationObservedAt = default;
             _ignoreDeactivationUntil = now.AddMilliseconds(250);
-            SetRoutePanelVisible(true);
-            SampleAndApplyHeaderBackdropContrastImmediate(CalculateRouteWindowRect());
-            BeginShowAnimation();
+            BeginShowAnimation(targetRect, startRect, animate);
             EnsureHeaderContrastTimerStarted();
             EnsureLiveBackdropTimerState();
             _snapshotWindowHidden = false;
-            UpdateSnapshotViewportForCurrentWindow();
+            if (!animate)
+            {
+                UpdateSnapshotViewportForCurrentWindow();
+            }
             QueueDpiLayoutRefresh();
             Activate();
             NativeMethods.SetForegroundWindow(_windowHandle);
@@ -415,23 +440,20 @@ public sealed partial class MainWindow : Window
     /// Starts the panel just below its final position and slides it upward. The window
     /// remains alive throughout, so the acrylic backdrop is not restarted.
     /// </summary>
-    private void BeginShowAnimation()
+    private void BeginShowAnimation(RectInt32 target, RectInt32 start, bool animate)
     {
-        var target = CalculateRouteWindowRect();
-        var start = OffsetVertically(target, Services.PanelDpiGeometry.ToPixels(PopupVisibilityOffset, _panelDpi));
-        var animate = IsWindowMotionEnabled() && _panelAnimator is not null;
-
         StopPanelAnimation(snapToTarget: false);
         _resizePendingDuringVisibilityMotion = false;
         _visibilityMotion = PanelVisibilityMotion.None;
         SetWindowTopmost(true);
-        _fadeFromRoute = animate ? 0d : 1d;
+        _fadeFromRoute = 1d;
         _fadeFromSettings = 0d;
         _fadeToRoute = 1d;
         _fadeToSettings = 0d;
 
         if (!animate)
         {
+            UpdateSnapshotViewport(target);
             AppWindow.MoveAndResize(target);
             ShowParkedWindow();
             CompletePanelTransition();
@@ -439,6 +461,7 @@ public sealed partial class MainWindow : Window
         }
 
         _visibilityMotion = PanelVisibilityMotion.Opening;
+        UpdateSnapshotViewport(start);
         AppWindow.MoveAndResize(start);
         ShowParkedWindow();
         RouteView.Visibility = Visibility.Visible;
@@ -622,7 +645,7 @@ public sealed partial class MainWindow : Window
 
     private void FinishHideToTray()
     {
-        ClearDesktopSnapshotBackdrop();
+        SuspendDesktopSnapshotForTray();
         _resizePendingDuringVisibilityMotion = false;
         _visibilityMotion = PanelVisibilityMotion.None;
         CompletePanelTransition();
@@ -631,6 +654,52 @@ public sealed partial class MainWindow : Window
         // is hidden so the next reveal never presents the settings page's last frame.
         SnapToRoutePanel();
         QueueHiddenMemoryTrim();
+    }
+
+    private void EnsureWindowPrimedOffscreen(int width, int height)
+    {
+        if (_windowHandle == nint.Zero || width <= 0 || height <= 0)
+        {
+            return;
+        }
+
+        if (!NativeMethods.TryGetVirtualDesktopBounds(out var virtualDesktop))
+        {
+            return;
+        }
+
+        var parked = CalculateParkedPosition(virtualDesktop);
+        if (NativeMethods.IsWindowVisible(_windowHandle) && !NativeMethods.IsOffAllDisplays(_windowHandle))
+        {
+            return;
+        }
+
+        var parkedOk = NativeMethods.SetWindowPos(
+            _windowHandle,
+            nint.Zero,
+            parked.X,
+            parked.Y,
+            width,
+            height,
+            SwpNoZOrder | SwpNoActivate | SwpNoCopyBits);
+        if (!parkedOk || !NativeMethods.IsOffAllDisplays(_windowHandle))
+        {
+            return;
+        }
+
+        _isParkedOffscreen = true;
+        if (!NativeMethods.IsWindowVisible(_windowHandle))
+        {
+            AppWindow.Show();
+            _ = NativeMethods.SetWindowPos(
+                _windowHandle,
+                nint.Zero,
+                parked.X,
+                parked.Y,
+                width,
+                height,
+                SwpNoZOrder | SwpNoActivate | SwpNoCopyBits);
+        }
     }
 
     /// <summary>
@@ -1046,8 +1115,13 @@ public sealed partial class MainWindow : Window
         // 设置页显示期间路由页的内容变化（比如后台刷新行高）不能反过来改写窗口高度。
         // While the settings page owns the panel, content changes on the route page (a
         // background refresh growing a row, say) must not drive the window height.
-        if (_panelOperationPending || _isSettingsPage || RouteView.Visibility != Visibility.Visible)
+        if (_isSettingsPage || RouteView.Visibility != Visibility.Visible)
         {
+            return;
+        }
+        if (_panelOperationPending)
+        {
+            _resizePendingDuringVisibilityMotion = true;
             return;
         }
 
@@ -1166,6 +1240,10 @@ public sealed partial class MainWindow : Window
         {
             StopPanelAnimation(snapToTarget: false);
             UnpinChildBridgeSize();
+            if (_snapshotCaptureBounds is not null && !_snapshotWindowHidden && !_isParkedOffscreen)
+            {
+                UpdateSnapshotViewport(targetRect);
+            }
             AppWindow.MoveAndResize(targetRect);
             CompletePanelTransition();
             return;
@@ -1591,7 +1669,10 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        if (_visibilityMotion != PanelVisibilityMotion.None || _snapshotWindowHidden)
+        if (_panelOperationPending
+            || _visibilityMotion != PanelVisibilityMotion.None
+            || _snapshotWindowHidden
+            || _isParkedOffscreen)
         {
             _resizePendingDuringVisibilityMotion = true;
             return;

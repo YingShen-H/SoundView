@@ -6,7 +6,7 @@
     Title="SoundView">
     <Border
         x:Name="RootSurface"
-        Background="{ThemeResource AcrylicInAppFillColorDefaultBrush}"
+        Background="Transparent"
         BorderThickness="0"
         CornerRadius="0">
         <Grid>
