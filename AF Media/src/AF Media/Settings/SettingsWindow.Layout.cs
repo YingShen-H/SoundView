@@ -48,6 +48,7 @@ public partial class SettingsWindow
     // leave/near toggle floats ~30px above the container, so the zone keeps the
     // buttons fully visible without touching the preview frame border.
     private const double PreviewOverlayZoneHeight = 32;
+    private const double PreviewEdgeAddButtonsReservedWidth = 96;
     private const string NewWidgetDragFormat = LayoutEditorDragFormats.NewWidget;
     private const string NewContainerDragFormat = LayoutEditorDragFormats.NewContainer;
     private const string ExistingWidgetDragFormat = LayoutEditorDragFormats.ExistingWidget;
@@ -96,6 +97,8 @@ public partial class SettingsWindow
     private System.Windows.Controls.Button? _previewLeaveButton;
     private System.Windows.Controls.Button? _previewNearButton;
     private System.Windows.Controls.Button? _previewTriggeredButton;
+    private System.Windows.Controls.Button? _previewAddLeadingContainerButton;
+    private System.Windows.Controls.Button? _previewAddTrailingContainerButton;
     private Grid? _layoutPreviewComposition;
     private Canvas? _layoutPreviewCompositionHost;
     private LayoutEditorCanvas? _layoutPreviewCanvasHost;
@@ -269,7 +272,7 @@ public partial class SettingsWindow
         var maxPreviewHeight = pageHeight > 0
             ? Math.Clamp(pageHeight * 0.45, 220, 560)
             : 340;
-        var effectiveWidth = Math.Max(160, stageWidth - 16);
+        var effectiveWidth = Math.Max(160, stageWidth - 16 - PreviewEdgeAddButtonsReservedWidth);
         var desired = Math.Clamp(
             (effectiveWidth / _previewCompositionAspect) + PreviewOverlayZoneHeight + 16,
             136,
@@ -1555,8 +1558,27 @@ public partial class SettingsWindow
             VerticalAlignment = VerticalAlignment.Stretch,
             Child = composition
         };
-        Grid.SetRow(viewbox, 1);
-        previewRoot.Children.Add(viewbox);
+        _previewAddLeadingContainerButton = CreatePreviewEdgeAddContainerButton(
+            Loc.Get("Settings.Layout.EditorAddLeadingContainer"),
+            new Thickness(4, 0, 8, 0));
+        _previewAddTrailingContainerButton = CreatePreviewEdgeAddContainerButton(
+            Loc.Get("Settings.Layout.EditorAddTrailingContainer"),
+            new Thickness(8, 0, 4, 0));
+        _previewAddLeadingContainerButton.Click += (_, _) => AddEdgeStaticContainer(leading: true);
+        _previewAddTrailingContainerButton.Click += (_, _) => AddEdgeStaticContainer(leading: false);
+
+        var previewStageGrid = new Grid();
+        previewStageGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        previewStageGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        previewStageGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(_previewAddLeadingContainerButton, 0);
+        Grid.SetColumn(viewbox, 1);
+        Grid.SetColumn(_previewAddTrailingContainerButton, 2);
+        previewStageGrid.Children.Add(_previewAddLeadingContainerButton);
+        previewStageGrid.Children.Add(viewbox);
+        previewStageGrid.Children.Add(_previewAddTrailingContainerButton);
+        Grid.SetRow(previewStageGrid, 1);
+        previewRoot.Children.Add(previewStageGrid);
 
         var previewHost = new Border
         {
@@ -1746,6 +1768,76 @@ public partial class SettingsWindow
             BorderBrush = TryFindResource("MenuBorderBrush") as System.Windows.Media.Brush,
             Foreground = TryFindResource("MenuPrimaryTextBrush") as System.Windows.Media.Brush
         };
+    }
+
+    private System.Windows.Controls.Button CreatePreviewEdgeAddContainerButton(string toolTip, Thickness margin)
+    {
+        var button = new System.Windows.Controls.Button
+        {
+            Margin = margin,
+            VerticalAlignment = VerticalAlignment.Center,
+            ToolTip = toolTip,
+            Style = TryFindResource("LayoutEditorPreviewEdgeAddButtonStyle") as Style
+        };
+        var plusIcon = new System.Windows.Shapes.Path
+        {
+            Width = 14,
+            Height = 14,
+            Stretch = Stretch.Uniform,
+            StrokeThickness = 1.8,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+            Data = Geometry.Parse("M 7,1 L 7,13 M 1,7 L 13,7")
+        };
+        plusIcon.SetBinding(
+            System.Windows.Shapes.Shape.StrokeProperty,
+            new System.Windows.Data.Binding(nameof(System.Windows.Controls.Control.Foreground))
+            {
+                Source = button
+            });
+        button.Content = plusIcon;
+        return button;
+    }
+
+    private void AddEdgeStaticContainer(bool leading)
+    {
+        string? addedContainerId = null;
+        var applied = TryApplyLayoutGeometryEdit(profile =>
+        {
+            var result = LayoutPlacementService.TryAddEdgeContainer(
+                profile,
+                LayoutContainerKind.Static,
+                leading,
+                _componentSettingsMapper);
+            if (!result.Success || result.Updated is null)
+            {
+                return null;
+            }
+
+            var existingIds = profile.Containers
+                .Select(item => item.InstanceId)
+                .ToHashSet(StringComparer.Ordinal);
+            if (result.Updated.Containers.FirstOrDefault(item => !existingIds.Contains(item.InstanceId)) is { } added)
+            {
+                addedContainerId = added.InstanceId;
+                _layoutEditorSelection = ResolveSelection(result.Updated, added.InstanceId);
+            }
+
+            return result.Updated;
+        });
+
+        if (!applied)
+        {
+            LayoutEditorMessageText.Text = Loc.Get("Settings.Layout.EditorAddFailed");
+            return;
+        }
+
+        if (addedContainerId is not null)
+        {
+            _layoutEditorViewModel?.SelectNode(addedContainerId);
+        }
+
+        RefreshLayoutEditor();
     }
 
     private void LayoutPreviewSurface_OnPreviewStateChanged(

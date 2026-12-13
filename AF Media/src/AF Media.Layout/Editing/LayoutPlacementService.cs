@@ -25,6 +25,68 @@ public static class LayoutPlacementService
             : LayoutGridEditResult.Fail(LayoutGridFailure.OutOfGrid);
     }
 
+    public static LayoutGridEditResult TryAddEdgeContainer(
+        LayoutProfile profile,
+        LayoutContainerKind kind,
+        bool leading,
+        IComponentSettingsMapper? settingsMapper = null)
+    {
+        if (kind == LayoutContainerKind.AutoCollapse)
+        {
+            return LayoutGridEditResult.Fail(LayoutGridFailure.NotSupported);
+        }
+
+        var enabled = profile.Containers
+            .Where(item => item.Enabled && item.GridBounds is not null)
+            .ToArray();
+        if (enabled.Length == 0)
+        {
+            return TryAddContainer(profile, kind);
+        }
+
+        var isVertical = profile.LayoutMode == PlayerLayoutMode.Vertical;
+        var anchor = isVertical
+            ? leading
+                ? enabled.OrderBy(item => item.GridBounds!.Y).ThenBy(item => item.GridBounds!.X).First()
+                : enabled.OrderByDescending(item => item.GridBounds!.Bottom).ThenBy(item => item.GridBounds!.X).First()
+            : leading
+                ? enabled.OrderBy(item => item.GridBounds!.X).ThenBy(item => item.GridBounds!.Y).First()
+                : enabled.OrderByDescending(item => item.GridBounds!.Right).ThenBy(item => item.GridBounds!.Y).First();
+        var anchorBounds = anchor.GridBounds!;
+        LayoutGridRect editorRect;
+        if (isVertical)
+        {
+            var width = Math.Max(1, anchorBounds.Width);
+            var height = Math.Clamp(width, 4, 8);
+            var y = leading ? anchorBounds.Y - height : anchorBounds.Bottom;
+            editorRect = new LayoutGridRect(anchorBounds.X, y, width, height);
+        }
+        else
+        {
+            var height = Math.Max(1, anchorBounds.Height);
+            var width = Math.Clamp(height, 4, 8);
+            var x = leading ? anchorBounds.X - width : anchorBounds.Right;
+            editorRect = new LayoutGridRect(x, anchorBounds.Y, width, height);
+        }
+
+        var normalized = ExpandGridForRect(profile, editorRect);
+        var container = LayoutGridConstraintService.CreateContainer(kind) with
+        {
+            GridBounds = normalized.Rect
+        };
+        var containers = leading
+            ? new[] { container }.Concat(normalized.Profile.Containers).ToArray()
+            : normalized.Profile.Containers.Append(container).ToArray();
+        var candidate = normalized.Profile with
+        {
+            Containers = containers
+        };
+        var errors = LayoutGridConstraintService.ValidateProfile(candidate, settingsMapper);
+        return errors.Count == 0
+            ? LayoutGridEditResult.Ok(candidate)
+            : LayoutGridEditResult.Fail(errors[0].Failure);
+    }
+
     public static LayoutGridEditResult TryAddCollapse(
         LayoutProfile profile,
         LayoutEdge attachmentSide,

@@ -213,6 +213,8 @@
   <sys:String x:Key="Settings.Layout.EditorDeleteConfigurationFailed">Could not delete configuration: {0}</sys:String>
   <sys:String x:Key="Settings.Layout.EditorResetProfile">Reset current profile</sys:String>
   <sys:String x:Key="Settings.Layout.EditorAddStaticContainer">Add static container</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorAddLeadingContainer">Add static container on the left</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorAddTrailingContainer">Add static container on the right</sys:String>
   <sys:String x:Key="Settings.Layout.EditorAddHoverContainer">Add hover container</sys:String>
   <sys:String x:Key="Settings.Layout.EditorAddEdgeContainer">Add edge-collapse container</sys:String>
   <sys:String x:Key="Settings.Layout.EditorContainerStaticShort">Static</sys:String>

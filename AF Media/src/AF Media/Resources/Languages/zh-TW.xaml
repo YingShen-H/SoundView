@@ -212,6 +212,8 @@
   <sys:String x:Key="Settings.Layout.EditorDeleteConfigurationFailed">刪除設定失敗：{0}</sys:String>
   <sys:String x:Key="Settings.Layout.EditorResetProfile">重設目前檔案</sys:String>
   <sys:String x:Key="Settings.Layout.EditorAddStaticContainer">新增常駐容器</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorAddLeadingContainer">在左側新增常駐容器</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorAddTrailingContainer">在右側新增常駐容器</sys:String>
   <sys:String x:Key="Settings.Layout.EditorAddHoverContainer">新增懸停容器</sys:String>
   <sys:String x:Key="Settings.Layout.EditorAddEdgeContainer">新增邊緣摺疊容器</sys:String>
   <sys:String x:Key="Settings.Layout.EditorContainerStaticShort">常駐</sys:String>
