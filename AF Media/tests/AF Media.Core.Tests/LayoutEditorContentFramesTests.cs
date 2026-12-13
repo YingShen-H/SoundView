@@ -261,6 +261,14 @@ public sealed class LayoutEditorContentFramesTests
 
                 var undoButton = (Button)window.FindName("LayoutUndoButton");
                 var redoButton = (Button)window.FindName("LayoutRedoButton");
+                Assert.IsTrue(Descendants(undoButton).OfType<System.Windows.Shapes.Path>().Any(), "撤销按钮应包含箭头图标。");
+                Assert.IsTrue(Descendants(redoButton).OfType<System.Windows.Shapes.Path>().Any(), "重做按钮应包含箭头图标。");
+                foreach (var stateField in new[] { "_previewLeaveButton", "_previewNearButton", "_previewTriggeredButton" })
+                {
+                    var stateBtn = (Button)typeof(SettingsWindow).GetField(stateField, System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(window)!;
+                    var segmentBorder = Descendants(stateBtn).OfType<Border>().First();
+                    Assert.AreEqual(new CornerRadius(6), segmentBorder.CornerRadius, "离开/靠近/触发状态切换框应使用方框圆角风格。");
+                }
                 Assert.IsFalse(undoButton.IsEnabled);
 
                 var trailingRoot = model.Roots.Single(item => item.InstanceId == "always-trailing");

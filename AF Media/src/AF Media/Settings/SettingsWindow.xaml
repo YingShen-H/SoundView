@@ -498,15 +498,45 @@
                           ToolTip="{DynamicResource Settings.Layout.EditorConfiguration}"
                           SelectionChanged="LayoutPreviewConfigurationComboBox_OnSelectionChanged" />
                 <Button x:Name="LayoutUndoButton"
-                        Content="{DynamicResource Settings.Layout.EditorUndo}"
                         ToolTip="{DynamicResource Settings.Layout.EditorUndoHint}"
                         Style="{StaticResource SettingsActionButtonStyle}"
-                        Click="LayoutUndoButton_OnClick" />
+                        Click="LayoutUndoButton_OnClick">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Path Width="13"
+                          Height="13"
+                          Margin="0,0,5,0"
+                          VerticalAlignment="Center"
+                          Stretch="Uniform"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeThickness="1.6"
+                          StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round"
+                          StrokeLineJoin="Round"
+                          Data="M 6,2.5 L 2.5,6 L 6,9.5 M 3,6 L 9.8,6 C 12.1,6 13.8,7.6 13.8,9.8 C 13.8,12 12.1,13.5 9.8,13.5 L 7,13.5" />
+                    <TextBlock Text="{DynamicResource Settings.Layout.EditorUndo}"
+                               VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
                 <Button x:Name="LayoutRedoButton"
-                        Content="{DynamicResource Settings.Layout.EditorRedo}"
                         ToolTip="{DynamicResource Settings.Layout.EditorRedoHint}"
                         Style="{StaticResource SettingsActionButtonStyle}"
-                        Click="LayoutRedoButton_OnClick" />
+                        Click="LayoutRedoButton_OnClick">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Path Width="13"
+                          Height="13"
+                          Margin="0,0,5,0"
+                          VerticalAlignment="Center"
+                          Stretch="Uniform"
+                          Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+                          StrokeThickness="1.6"
+                          StrokeStartLineCap="Round"
+                          StrokeEndLineCap="Round"
+                          StrokeLineJoin="Round"
+                          Data="M 10,2.5 L 13.5,6 L 10,9.5 M 13,6 L 6.2,6 C 3.9,6 2.2,7.6 2.2,9.8 C 2.2,12 3.9,13.5 6.2,13.5 L 9,13.5" />
+                    <TextBlock Text="{DynamicResource Settings.Layout.EditorRedo}"
+                               VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
                 <Button x:Name="LayoutSaveConfigurationButton"
                         Content="{DynamicResource Settings.Layout.EditorSaveConfiguration}"
                         Style="{StaticResource SettingsActionButtonStyle}"
