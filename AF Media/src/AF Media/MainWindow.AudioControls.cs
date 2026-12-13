@@ -54,6 +54,9 @@ public partial class MainWindow
     private string? _componentOutputDeviceName;
     private bool _componentOutputDeviceNameRequested;
     private long _componentOutputDeviceNameRetryAfterTick;
+    private string? _componentInputDeviceName;
+    private bool _componentInputDeviceNameRequested;
+    private long _componentInputDeviceNameRetryAfterTick;
     // 合并快速音量输入，持续写入最新目标，不等待整个拖动手势结束。
     // Coalesce rapid input and keep applying its latest target during the gesture.
     private int? _pendingVolumePercent;
@@ -76,6 +79,7 @@ public partial class MainWindow
     private bool _outputDeviceWheelUsesCompactStatus;
     private bool _isProcessingInputDeviceWheel;
     private bool _inputDeviceWheelUsesCompactStatus;
+    private bool _showingInputDeviceHoverStatus;
     private bool _volumeWheelUsesCompactStatus;
     private bool _showingVolumeHoverStatus;
     private readonly float[] _audioSpectrum = new float[AudioMonitorService.BandCount];
@@ -746,6 +750,7 @@ public partial class MainWindow
     {
         if (_metricSettings.InputDeviceSwitcherEnabled)
         {
+            _ = RefreshInputDevicesAsync(_pendingInputDeviceId);
             return;
         }
 
@@ -755,6 +760,10 @@ public partial class MainWindow
         _pendingInputDeviceId = null;
         _pendingInputDeviceWheelSteps = 0;
         _inputDeviceWheelUsesCompactStatus = false;
+        _showingInputDeviceHoverStatus = false;
+        _componentInputDeviceName = null;
+        _componentInputDeviceNameRequested = false;
+        _componentInputDeviceNameRetryAfterTick = 0;
         _inputDevices = [];
         InputDeviceList.ItemsSource = null;
     }
@@ -777,6 +786,14 @@ public partial class MainWindow
 
             var current = devices.FirstOrDefault(device => device.IsDefault) ?? selected;
             InputDeviceCurrentText.Text = current?.DisplayName ?? Loc.Get("Main.Device.NotFound");
+            _componentInputDeviceName = current?.DisplayName;
+            _componentInputDeviceNameRequested = true;
+            PushComponentAudioTooltips();
+            if (_showingInputDeviceHoverStatus && !_audioPopupCoordinator.IsInputDeviceOpen)
+            {
+                UpdateInputDeviceStatusText();
+                InputDeviceStatusPopup.IsOpen = true;
+            }
         }
         catch (Exception exception)
         {
@@ -784,6 +801,11 @@ public partial class MainWindow
             _inputDevices = [];
             InputDeviceList.ItemsSource = null;
             InputDeviceCurrentText.Text = Loc.Get("Main.Device.ReadFailed");
+            if (_showingInputDeviceHoverStatus && !_audioPopupCoordinator.IsInputDeviceOpen)
+            {
+                InputDeviceStatusText.Text = Loc.Get("Main.Device.InputReadFailedFormat", exception.Message);
+                InputDeviceStatusPopup.IsOpen = true;
+            }
         }
     }
 
@@ -791,6 +813,7 @@ public partial class MainWindow
     {
         _audioPopupCoordinator.CloseOutputDevicePopups();
         _audioPopupCoordinator.CloseVolumePopups();
+        _showingInputDeviceHoverStatus = false;
         _inputDeviceStatusHideTimer.Stop();
         InputDeviceStatusPopup.IsOpen = false;
         if (_audioPopupCoordinator.IsInputDeviceOpen)
@@ -813,6 +836,53 @@ public partial class MainWindow
         }
     }
 
+    private void ShowInputDeviceHoverStatus()
+    {
+        if (_audioPopupCoordinator.IsInputDeviceOpen)
+        {
+            return;
+        }
+
+        OutputDeviceStatusPopup.IsOpen = false;
+        _showingVolumeHoverStatus = false;
+        _audioPopupCoordinator.CloseVolumeStatus();
+        _showingInputDeviceHoverStatus = true;
+        _inputDeviceStatusHideTimer.Stop();
+        if (_inputDevices.Count > 0 || !string.IsNullOrWhiteSpace(_componentInputDeviceName))
+        {
+            UpdateInputDeviceStatusText();
+            InputDeviceStatusPopup.IsOpen = true;
+        }
+
+        if (!_isProcessingInputDeviceWheel && _pendingInputDeviceId is null)
+        {
+            _ = RefreshInputDevicesAsync();
+        }
+    }
+
+    private void HideInputDeviceHoverStatus()
+    {
+        _showingInputDeviceHoverStatus = false;
+        if (_pendingInputDeviceId is null && !_inputDeviceStatusHideTimer.IsEnabled)
+        {
+            InputDeviceStatusPopup.IsOpen = false;
+        }
+    }
+
+    private void UpdateInputDeviceStatusText()
+    {
+        var current = (!string.IsNullOrWhiteSpace(_pendingInputDeviceId)
+                ? _inputDevices.FirstOrDefault(device =>
+                    string.Equals(device.Id, _pendingInputDeviceId, StringComparison.OrdinalIgnoreCase))
+                : null) ??
+            _inputDevices.FirstOrDefault(device => device.IsDefault) ??
+            _inputDevices.FirstOrDefault();
+        var displayName = current?.DisplayName ?? _componentInputDeviceName;
+        InputDeviceStatusText.Text = !string.IsNullOrWhiteSpace(displayName)
+            ? Loc.Get("Main.Device.InputFormat", displayName)
+            : Loc.Get("Main.Device.NoInputDevices");
+    }
+
     private async void InputDeviceList_OnPreviewMouseLeftButtonUp(
         object sender,
         MouseButtonEventArgs e)
@@ -828,6 +898,7 @@ public partial class MainWindow
         e.Handled = true;
         _inputDeviceApplyTimer.Stop();
         _inputDeviceStatusHideTimer.Stop();
+        _showingInputDeviceHoverStatus = false;
         InputDeviceStatusPopup.IsOpen = false;
         _pendingInputDeviceId = null;
         _pendingInputDeviceWheelSteps = 0;
@@ -998,7 +1069,12 @@ public partial class MainWindow
             }
         }
 
-        if (!InputDeviceStatusPopup.IsOpen || !_inputDeviceStatusHideTimer.IsEnabled)
+        if (_showingInputDeviceHoverStatus && !_audioPopupCoordinator.IsInputDeviceOpen)
+        {
+            UpdateInputDeviceStatusText();
+            InputDeviceStatusPopup.IsOpen = true;
+        }
+        else if (!InputDeviceStatusPopup.IsOpen || !_inputDeviceStatusHideTimer.IsEnabled)
         {
             InputDeviceStatusPopup.IsOpen = false;
         }
@@ -1007,7 +1083,12 @@ public partial class MainWindow
     private void OnInputDeviceStatusHideTimerTick(object? sender, EventArgs e)
     {
         _inputDeviceStatusHideTimer.Stop();
-        if (_pendingInputDeviceId is null)
+        if (_showingInputDeviceHoverStatus && !_audioPopupCoordinator.IsInputDeviceOpen)
+        {
+            UpdateInputDeviceStatusText();
+            InputDeviceStatusPopup.IsOpen = true;
+        }
+        else if (_pendingInputDeviceId is null)
         {
             InputDeviceStatusPopup.IsOpen = false;
         }
@@ -1120,13 +1201,14 @@ public partial class MainWindow
     private void PushComponentAudioTooltips()
     {
         EnsureComponentOutputDeviceName();
+        EnsureComponentInputDeviceName();
         var volumeTooltip = _currentApplicationVolume is { } volume
             ? Loc.Get("Main.Volume.TooltipFormat", volume.VolumePercent)
             : null;
-        _componentSurface?.SetAudioState(_componentOutputDeviceName, volumeTooltip);
+        _componentSurface?.SetAudioState(_componentOutputDeviceName, volumeTooltip, _componentInputDeviceName);
         foreach (var state in _edgeSurfaces)
         {
-            state.Surface.SetAudioState(_componentOutputDeviceName, volumeTooltip);
+            state.Surface.SetAudioState(_componentOutputDeviceName, volumeTooltip, _componentInputDeviceName);
         }
     }
 
@@ -1158,6 +1240,38 @@ public partial class MainWindow
             DiagnosticsLogService.Write("component-output-device-name", exception);
             _componentOutputDeviceNameRequested = false;
             _componentOutputDeviceNameRetryAfterTick = Environment.TickCount64 + 30_000;
+        }
+    }
+
+    private void EnsureComponentInputDeviceName()
+    {
+        if (!_metricSettings.InputDeviceSwitcherEnabled ||
+            _componentInputDeviceName is not null ||
+            _componentInputDeviceNameRequested ||
+            Environment.TickCount64 < _componentInputDeviceNameRetryAfterTick)
+        {
+            return;
+        }
+
+        _componentInputDeviceNameRequested = true;
+        _ = RefreshComponentInputDeviceNameAsync();
+    }
+
+    private async Task RefreshComponentInputDeviceNameAsync()
+    {
+        try
+        {
+            var devices = await _audioDeviceService.GetCaptureDevicesAsync()
+                .WaitAsync(TimeSpan.FromSeconds(2));
+            _componentInputDeviceName =
+                (devices.FirstOrDefault(device => device.IsDefault) ?? devices.FirstOrDefault())?.DisplayName;
+            PushComponentAudioTooltips();
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLogService.Write("component-input-device-name", exception);
+            _componentInputDeviceNameRequested = false;
+            _componentInputDeviceNameRetryAfterTick = Environment.TickCount64 + 30_000;
         }
     }
 
@@ -1200,6 +1314,11 @@ public partial class MainWindow
             return;
         }
 
+        _showingInputDeviceHoverStatus = false;
+        if (_pendingInputDeviceId is null && !_inputDeviceStatusHideTimer.IsEnabled)
+        {
+            InputDeviceStatusPopup.IsOpen = false;
+        }
         _showingVolumeHoverStatus = true;
         UpdateVolumeStatusText();
         VolumeStatusPopup.IsOpen = true;

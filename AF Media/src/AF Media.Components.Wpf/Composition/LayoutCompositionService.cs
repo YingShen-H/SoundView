@@ -85,7 +85,8 @@ public sealed class LayoutCompositionService(
                 callbacks.VolumeHoverRequested,
                 callbacks.MetricsRequested,
                 callbacks.InputDeviceRequested,
-                callbacks.InputDeviceWheelRequested);
+                callbacks.InputDeviceWheelRequested,
+                callbacks.InputDeviceHoverRequested);
             if (viewModel is null) continue;
             components[widget.InstanceId] = viewModel;
             result.Add(viewModel);

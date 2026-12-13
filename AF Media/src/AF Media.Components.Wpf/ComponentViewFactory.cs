@@ -33,7 +33,8 @@ public interface IComponentViewFactory
         Action<bool, object?>? volumeHoverRequested = null,
         Action? metricsRequested = null,
         Action<object?>? inputDeviceRequested = null,
-        Action<int, object?>? inputDeviceWheelRequested = null);
+        Action<int, object?>? inputDeviceWheelRequested = null,
+        Action<bool, object?>? inputDeviceHoverRequested = null);
 }
 
 public sealed class DefaultComponentViewFactory : IComponentViewFactory
@@ -50,7 +51,8 @@ public sealed class DefaultComponentViewFactory : IComponentViewFactory
         Action<bool, object?>? volumeHoverRequested = null,
         Action? metricsRequested = null,
         Action<object?>? inputDeviceRequested = null,
-        Action<int, object?>? inputDeviceWheelRequested = null)
+        Action<int, object?>? inputDeviceWheelRequested = null,
+        Action<bool, object?>? inputDeviceHoverRequested = null)
     {
         return settings switch
         {
@@ -60,7 +62,7 @@ public sealed class DefaultComponentViewFactory : IComponentViewFactory
             MediaSourceSettings source => new MediaSourceViewModel(instanceId, source, sourceRequested),
             PlaybackCommandSettings command => new PlaybackCommandViewModel(instanceId, command, commandRequested),
             OutputDeviceSettings device => new OutputDeviceViewModel(instanceId, device, deviceRequested, outputDeviceWheelRequested),
-            InputDeviceSettings device => new InputDeviceViewModel(instanceId, device, inputDeviceRequested, inputDeviceWheelRequested),
+            InputDeviceSettings device => new InputDeviceViewModel(instanceId, device, inputDeviceRequested, inputDeviceWheelRequested, inputDeviceHoverRequested),
             VolumeSettings volume => new VolumeViewModel(instanceId, volume, volumeRequested, volumeWheelRequested, volumeHoverRequested),
             SpectrumSettings spectrum => new SpectrumViewModel(instanceId, spectrum),
             MetricsSettings metrics => new MetricsViewModel(instanceId, metrics, metricsRequested),
@@ -90,7 +92,8 @@ public static class ComponentViewFactory
         Action<bool, object?>? volumeHoverRequested = null,
         Action? metricsRequested = null,
         Action<object?>? inputDeviceRequested = null,
-        Action<int, object?>? inputDeviceWheelRequested = null) =>
+        Action<int, object?>? inputDeviceWheelRequested = null,
+        Action<bool, object?>? inputDeviceHoverRequested = null) =>
         Default.Create(
             instanceId,
             settings,
@@ -103,5 +106,6 @@ public static class ComponentViewFactory
             volumeHoverRequested,
             metricsRequested,
             inputDeviceRequested,
-            inputDeviceWheelRequested);
+            inputDeviceWheelRequested,
+            inputDeviceHoverRequested);
 }

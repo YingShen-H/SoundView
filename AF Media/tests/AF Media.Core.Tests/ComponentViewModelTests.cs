@@ -710,7 +710,8 @@ public sealed class ComponentViewModelTests
             Action<bool, object?>? volumeHoverRequested = null,
             Action? metricsRequested = null,
             Action<object?>? inputDeviceRequested = null,
-            Action<int, object?>? inputDeviceWheelRequested = null)
+            Action<int, object?>? inputDeviceWheelRequested = null,
+            Action<bool, object?>? inputDeviceHoverRequested = null)
         {
             CreateCount++;
             return ComponentViewFactory.Create(
@@ -725,7 +726,8 @@ public sealed class ComponentViewModelTests
                 volumeHoverRequested,
                 metricsRequested,
                 inputDeviceRequested,
-                inputDeviceWheelRequested);
+                inputDeviceWheelRequested,
+                inputDeviceHoverRequested);
         }
     }
 }

@@ -69,6 +69,14 @@ internal sealed class LayoutVolumeHoverEventArgs(
     internal FrameworkElement PlacementTarget { get; } = placementTarget;
 }
 
+internal sealed class LayoutInputDeviceHoverEventArgs(
+    bool isHovered,
+    FrameworkElement placementTarget) : EventArgs
+{
+    internal bool IsHovered { get; } = isHovered;
+    internal FrameworkElement PlacementTarget { get; } = placementTarget;
+}
+
 /// <summary>
 /// 设计模式下把真实组件的选择与拖放回传给设置编辑器；组件本身不修改布局档案。
 /// In design mode, returns selection and drag gestures from real widgets; the surface never mutates layout profiles.
@@ -152,6 +160,7 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
     // 图标气泡用的音频侧状态：当前输出设备名 / 当前媒体应用音量（本地化文本）。
     // Audio-side state for icon bubbles: current output device name / localized media volume text.
     private string? _outputDeviceName;
+    private string? _inputDeviceName;
     private string? _mediaVolumeTooltip;
     private string? _parsedLyricsText;
     private IReadOnlyList<LrcLine> _parsedLyricsLines = Array.Empty<LrcLine>();
@@ -188,7 +197,8 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
             VolumeHoverRequested: (isHovered, anchor) => RaiseVolumeHoverChanged(isHovered, anchor),
             MetricsRequested: RaiseMetricsRequested,
             InputDeviceRequested: anchor => RaiseCommandRequested(MediaCommandKind.SelectInputDevice, anchor),
-            InputDeviceWheelRequested: (delta, anchor) => RaiseWheelRequested(MediaCommandKind.SelectInputDevice, delta, anchor)),
+            InputDeviceWheelRequested: (delta, anchor) => RaiseWheelRequested(MediaCommandKind.SelectInputDevice, delta, anchor),
+            InputDeviceHoverRequested: (isHovered, anchor) => RaiseInputDeviceHoverChanged(isHovered, anchor)),
             resolvedSettingsMapper,
             viewFactory);
         _componentSkinService = new ComponentSkinService(resolvedSettingsMapper);
@@ -246,6 +256,14 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
         }
     }
 
+    private void RaiseInputDeviceHoverChanged(bool isHovered, object? anchor)
+    {
+        if (!_designMode && anchor is FrameworkElement placementTarget)
+        {
+            InputDeviceHoverChanged?.Invoke(this, new LayoutInputDeviceHoverEventArgs(isHovered, placementTarget));
+        }
+    }
+
     private void RaiseSourceRequested()
     {
         if (!_designMode) SourceRequested?.Invoke(this, EventArgs.Empty);
@@ -279,6 +297,7 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
     internal event EventHandler<LayoutMetricsEventArgs>? MetricsRequested;
     internal event EventHandler<LayoutWheelEventArgs>? WheelRequested;
     internal event EventHandler<LayoutVolumeHoverEventArgs>? VolumeHoverChanged;
+    internal event EventHandler<LayoutInputDeviceHoverEventArgs>? InputDeviceHoverChanged;
     internal event EventHandler? SourceRequested;
     internal event EventHandler<LayoutDesignElementEventArgs>? DesignElementSelected;
     internal event EventHandler<LayoutDesignPreviewStateEventArgs>? DesignPreviewStateChanged;
@@ -793,9 +812,10 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
     /// Pushes audio-side state (output device name, media volume tooltip text) used by
     /// component icon hover/focus bubbles.
     /// </summary>
-    internal void SetAudioState(string? outputDeviceName, string? mediaVolumeTooltip)
+    internal void SetAudioState(string? outputDeviceName, string? mediaVolumeTooltip, string? inputDeviceName = null)
     {
         _outputDeviceName = outputDeviceName;
+        _inputDeviceName = inputDeviceName;
         _mediaVolumeTooltip = mediaVolumeTooltip;
         RefreshMediaViews();
     }
@@ -1746,6 +1766,10 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
                 case OutputDeviceViewModel output:
                     output.IsEnabled = true;
                     output.DeviceName = _outputDeviceName;
+                    break;
+                case InputDeviceViewModel input:
+                    input.IsEnabled = true;
+                    input.DeviceName = _inputDeviceName;
                     break;
                 case VolumeViewModel volume:
                     volume.IsAvailable = _mediaSnapshot.IsConnected;

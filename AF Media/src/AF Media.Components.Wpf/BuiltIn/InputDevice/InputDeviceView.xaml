@@ -12,6 +12,8 @@
           Command="{Binding SelectCommand}" CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
           IsEnabled="{Binding IsEnabled}"
           PreviewMouseWheel="DeviceButton_OnPreviewMouseWheel"
+          MouseEnter="DeviceButton_OnMouseEnter"
+          MouseLeave="DeviceButton_OnMouseLeave"
           Style="{DynamicResource TransportButtonStyle}">
     <controls:CenteredIconGlyph Width="{Binding IconBoxSizeDip, FallbackValue=16, TargetNullValue=16}"
                                 Height="{Binding IconBoxSizeDip, FallbackValue=16, TargetNullValue=16}"

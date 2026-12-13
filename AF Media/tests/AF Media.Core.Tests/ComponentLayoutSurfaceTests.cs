@@ -465,8 +465,10 @@ public sealed class ComponentLayoutSurfaceTests
         using var surface = new ComponentLayoutSurface();
         var commands = new List<(MediaCommandKind Command, FrameworkElement? Target)>();
         var wheels = new List<(MediaCommandKind Command, int Delta, FrameworkElement? Target)>();
+        var hovers = new List<(bool IsHovered, FrameworkElement? Target)>();
         surface.CommandRequested += (_, args) => commands.Add((args.Command, args.PlacementTarget));
         surface.WheelRequested += (_, args) => wheels.Add((args.Command, args.Delta, args.PlacementTarget));
+        surface.InputDeviceHoverChanged += (_, args) => hovers.Add((args.IsHovered, args.PlacementTarget));
 
         surface.Apply(profile, pointerNear: false);
         surface.Measure(new Size(900, 300));
@@ -499,6 +501,22 @@ public sealed class ComponentLayoutSurfaceTests
         Assert.AreEqual(MediaCommandKind.SelectInputDevice, wheels[0].Command);
         Assert.AreEqual(120, wheels[0].Delta);
         Assert.AreSame(button, wheels[0].Target);
+
+        button.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount)
+        {
+            RoutedEvent = UIElement.MouseEnterEvent,
+            Source = button
+        });
+        button.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount)
+        {
+            RoutedEvent = UIElement.MouseLeaveEvent,
+            Source = button
+        });
+        Assert.HasCount(2, hovers);
+        Assert.IsTrue(hovers[0].IsHovered);
+        Assert.AreSame(button, hovers[0].Target);
+        Assert.IsFalse(hovers[1].IsHovered);
+        Assert.AreSame(button, hovers[1].Target);
     }
 
     private static Grid? FindThreeSlotHost(DependencyObject root)

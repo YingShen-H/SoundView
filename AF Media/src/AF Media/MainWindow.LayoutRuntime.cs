@@ -53,6 +53,7 @@ public partial class MainWindow
         _componentSurface.MetricsRequested += ComponentSurface_OnMetricsRequested;
         _componentSurface.WheelRequested += ComponentSurface_OnWheelRequested;
         _componentSurface.VolumeHoverChanged += ComponentSurface_OnVolumeHoverChanged;
+        _componentSurface.InputDeviceHoverChanged += ComponentSurface_OnInputDeviceHoverChanged;
         _componentSurface.SourceRequested += ComponentSurface_OnSourceRequested;
         ComponentSurfaceHost.Child = _componentSurface;
 
@@ -201,6 +202,7 @@ public partial class MainWindow
             surface.MetricsRequested += ComponentSurface_OnMetricsRequested;
             surface.WheelRequested += ComponentSurface_OnWheelRequested;
             surface.VolumeHoverChanged += ComponentSurface_OnVolumeHoverChanged;
+            surface.InputDeviceHoverChanged += ComponentSurface_OnInputDeviceHoverChanged;
             surface.SourceRequested += ComponentSurface_OnSourceRequested;
             surface.ApplyEdge(profile, model);
             surface.SetNoMediaTriggered(
@@ -891,6 +893,7 @@ public partial class MainWindow
             state.Surface.MetricsRequested -= ComponentSurface_OnMetricsRequested;
             state.Surface.WheelRequested -= ComponentSurface_OnWheelRequested;
             state.Surface.VolumeHoverChanged -= ComponentSurface_OnVolumeHoverChanged;
+            state.Surface.InputDeviceHoverChanged -= ComponentSurface_OnInputDeviceHoverChanged;
             state.Surface.SourceRequested -= ComponentSurface_OnSourceRequested;
             state.Surface.Dispose();
         }
@@ -1004,6 +1007,21 @@ public partial class MainWindow
         else
         {
             HideVolumeHoverStatus();
+        }
+    }
+
+    private void ComponentSurface_OnInputDeviceHoverChanged(
+        object? sender,
+        LayoutInputDeviceHoverEventArgs e)
+    {
+        _audioPopupCoordinator.SetPlacementTarget(MediaCommandKind.SelectInputDevice, e.PlacementTarget);
+        if (e.IsHovered)
+        {
+            ShowInputDeviceHoverStatus();
+        }
+        else
+        {
+            HideInputDeviceHoverStatus();
         }
     }
 
