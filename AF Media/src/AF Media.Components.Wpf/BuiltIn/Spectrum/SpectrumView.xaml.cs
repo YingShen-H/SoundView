@@ -55,14 +55,26 @@ public sealed class SpectrumBars : FrameworkElement
         var height = ActualHeight;
         if (width <= 0 || height <= 0) return;
 
-        var gap = Math.Min(3, width / (2 * count));
-        var barWidth = (width - gap * (count - 1)) / count;
-        var minimumBarHeight = Math.Min(3, height);
+        var horizontalPadding = Math.Min(4.0, Math.Max(0.0, (width - count * 1.2) / 2.0));
+        var usableWidth = Math.Max(1.0, width - horizontalPadding * 2.0);
+        var gap = count > 1 ? Math.Min(3.0, usableWidth / (2.2 * count)) : 0.0;
+        var barWidth = Math.Min(3.2, Math.Max(0.5, (usableWidth - gap * (count - 1)) / count));
+        if (count > 1 && barWidth * count + gap * (count - 1) < usableWidth)
+        {
+            gap = Math.Min(3.6, (usableWidth - barWidth * count) / (count - 1));
+        }
+
+        var totalWidth = barWidth * count + gap * Math.Max(0, count - 1);
+        var startX = Math.Max(0.0, (width - totalWidth) / 2.0);
+        var verticalPadding = Math.Clamp(Math.Round(height * 0.2), 3.0, 8.0);
+        var minimumBarHeight = Math.Min(3.0, height);
+        var maxBarHeight = Math.Max(minimumBarHeight, Math.Min(height - verticalPadding * 2.0, 22.0));
+        var radius = barWidth / 2.0;
         for (var index = 0; index < count; index++)
         {
-            var barHeight = minimumBarHeight + Math.Sqrt(_values[index]) * (height - minimumBarHeight);
-            var bounds = new Rect(index * (barWidth + gap), (height - barHeight) / 2, barWidth, barHeight);
-            drawingContext.DrawRoundedRectangle(BarBrush, null, bounds, 2, 2);
+            var barHeight = minimumBarHeight + Math.Sqrt(_values[index]) * (maxBarHeight - minimumBarHeight);
+            var bounds = new Rect(startX + index * (barWidth + gap), (height - barHeight) / 2.0, barWidth, barHeight);
+            drawingContext.DrawRoundedRectangle(BarBrush, null, bounds, radius, radius);
         }
     }
 

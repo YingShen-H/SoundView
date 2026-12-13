@@ -151,6 +151,7 @@ public sealed class LayoutEditorContentFramesTests
             ConfigurationDataPathService.Configure(root.FullName);
             var registry = new BuiltInComponentRegistry();
             var coordinator = new SettingsCoordinator();
+            using var themeService = new SystemThemeService(app);
             LayoutPreviewConfigurationService.Save(
                 [new LayoutPreviewConfiguration("日常", DateTimeOffset.UtcNow, coordinator.Current.Layout)],
                 "日常");
@@ -179,6 +180,73 @@ public sealed class LayoutEditorContentFramesTests
 
                 var paletteView = Descendants(window).OfType<ComponentPaletteView>().Single();
                 var model = (LayoutEditorViewModel)paletteView.DataContext;
+                var separatorItem = model.Palette.Single(item => item.TypeId == AFMedia.Components.Abstractions.ComponentTypeIds.Separator);
+                Assert.IsFalse(separatorItem.IsLong, "分隔线组件默认仅占 1 格宽度，不应作为跨行长卡片展示。");
+
+                var originalLayout = coordinator.Current.Layout;
+                var horizontal = originalLayout.Horizontal;
+                var hoverContainer = horizontal.Containers.Single(item => item.InstanceId == "media-interaction");
+                var demoHover = hoverContainer with
+                {
+                    GridBounds = new AFMedia.Layout.Models.LayoutGridRect(5, 0, 39, 5),
+                    PrimarySlot = new AFMedia.Layout.Models.LayoutSlot("idle",
+                    [
+                        new AFMedia.Layout.Models.LayoutWidgetElement(
+                            "demo-spectrum",
+                            true,
+                            AFMedia.Layout.Models.LayoutGeometry.Auto,
+                            AFMedia.Layout.Models.BuiltInWidgetTypeIds.Spectrum,
+                            new AFMedia.Layout.Models.SpectrumWidgetSettings(12, 20, 100),
+                            GridBounds: new AFMedia.Layout.Models.LayoutGridRect(1, 0, 11, 5)),
+                        new AFMedia.Layout.Models.LayoutWidgetElement(
+                            "demo-separator",
+                            true,
+                            AFMedia.Layout.Models.LayoutGeometry.Auto,
+                            AFMedia.Layout.Models.BuiltInWidgetTypeIds.Separator,
+                            new AFMedia.Layout.Models.SeparatorWidgetSettings(1, 22),
+                            GridBounds: new AFMedia.Layout.Models.LayoutGridRect(12, 0, 1, 5)),
+                        new AFMedia.Layout.Models.LayoutWidgetElement(
+                            "demo-lyrics",
+                            true,
+                            AFMedia.Layout.Models.LayoutGeometry.Auto,
+                            AFMedia.Layout.Models.BuiltInWidgetTypeIds.Lyrics,
+                            new AFMedia.Layout.Models.LyricsWidgetSettings(
+                                AFMedia.Layout.Models.LyricsDisplayMode.FloatingThreeLine,
+                                AFMedia.Layout.Models.LyricsTransitionKind.Fade,
+                                15,
+                                0),
+                            GridBounds: new AFMedia.Layout.Models.LayoutGridRect(14, 0, 24, 5))
+                    ])
+                };
+                var trailingContainer = horizontal.Containers.Single(item => item.InstanceId == "always-trailing") with
+                {
+                    GridBounds = new AFMedia.Layout.Models.LayoutGridRect(44, 0, 18, 5)
+                };
+                var demoLayout = originalLayout with
+                {
+                    Horizontal = horizontal with
+                    {
+                        Grid = horizontal.Grid with { Columns = 62 },
+                        Containers =
+                        [
+                            horizontal.Containers.Single(item => item.InstanceId == "always-leading"),
+                            demoHover,
+                            trailingContainer
+                        ]
+                    }
+                };
+                coordinator.UpdateLayout(demoLayout);
+                model = (LayoutEditorViewModel)Descendants(window).OfType<ComponentPaletteView>().Single().DataContext;
+                model.SelectedCategoryIndex = 1;
+                Layout();
+                SaveCapture(window, "palette-audio.png");
+
+                model.SelectedCategoryIndex = 3;
+                Layout();
+                SaveCapture(window, "palette-layout-helpers.png");
+
+                coordinator.UpdateLayout(originalLayout);
+                model = (LayoutEditorViewModel)Descendants(window).OfType<ComponentPaletteView>().Single().DataContext;
                 model.SelectedCategoryIndex = 1;
                 Layout();
 

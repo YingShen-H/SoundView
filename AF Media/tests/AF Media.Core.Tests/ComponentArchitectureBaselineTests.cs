@@ -550,7 +550,7 @@ public sealed class ComponentArchitectureBaselineTests
             BuiltInWidgetTypeIds.Separator,
             new SeparatorWidgetSettings(8, 32));
 
-        Assert.AreEqual((3, 4), WidgetMeasurementService.MeasureRequiredCells(profile, widget));
+        Assert.AreEqual((1, 4), WidgetMeasurementService.MeasureRequiredCells(profile, widget));
     }
 
     [TestMethod]

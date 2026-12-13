@@ -67,10 +67,13 @@ public sealed class ComponentContractTests
         var definition = new SeparatorDefinition();
         var settings = (SeparatorSettings)definition.CreateDefaultSettings();
         var measured = definition.Measure(settings, new ComponentMeasureContext(48, 24, 8, false));
+        var verticalMeasured = definition.Measure(settings, new ComponentMeasureContext(24, 48, 8, true));
 
         Assert.AreEqual(ComponentTypeIds.Separator, settings.TypeId);
-        Assert.AreEqual(3, measured.PreferredWidth);
+        Assert.AreEqual(1, measured.PreferredWidth);
         Assert.AreEqual(3, measured.PreferredHeight);
+        Assert.AreEqual(3, verticalMeasured.PreferredWidth);
+        Assert.AreEqual(1, verticalMeasured.PreferredHeight);
         Assert.IsEmpty(definition.Validate(settings));
         Assert.IsFalse(definition.IsInteractive(settings));
         Assert.IsNotEmpty(definition.Validate(new SeparatorSettings(0, 0)));

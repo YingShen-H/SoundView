@@ -21,6 +21,7 @@ using AFMedia.Components.Wpf.BuiltIn.Metrics;
 using AFMedia.Components.Wpf.BuiltIn.InputDevice;
 using AFMedia.Components.Wpf.BuiltIn.OutputDevice;
 using AFMedia.Components.Wpf.BuiltIn.PlaybackCommand;
+using AFMedia.Components.Wpf.BuiltIn.Separator;
 using AFMedia.Components.Wpf.BuiltIn.Spectrum;
 using AFMedia.Components.Wpf.BuiltIn.Volume;
 using AFMedia.Components.Wpf.Composition;
@@ -266,6 +267,9 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
                     break;
                 case MediaSourceViewModel source:
                     source.IsVertical = isVertical;
+                    break;
+                case SeparatorViewModel separator:
+                    separator.IsVertical = !isVertical;
                     break;
             }
         }

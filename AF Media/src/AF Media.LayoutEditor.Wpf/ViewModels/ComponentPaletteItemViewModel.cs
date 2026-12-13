@@ -43,9 +43,7 @@ public sealed partial class ComponentPaletteItemViewModel : ObservableObject
             var measurement = Definition.Measure(
                 Definition.CreateDefaultSettings(),
                 new ComponentMeasureContext(48, 24, 8, false));
-            var longerSide = Math.Max(measurement.PreferredWidth, measurement.PreferredHeight);
-            var shorterSide = Math.Max(1, Math.Min(measurement.PreferredWidth, measurement.PreferredHeight));
-            return longerSide >= shorterSide * 1.5;
+            return measurement.PreferredWidth >= Math.Max(1, measurement.PreferredHeight) * 1.5;
         }
     }
 

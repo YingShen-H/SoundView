@@ -55,10 +55,10 @@ public partial class SettingsWindow
     private const string ExistingContainerDragFormat = LayoutEditorDragFormats.ExistingContainer;
     private static readonly float[] DesignPreviewSpectrumValues =
     [
-        0.28f, 0.54f, 0.86f, 0.64f, 0.40f,
-        0.78f, 0.94f, 0.60f, 0.46f, 0.74f,
-        0.88f, 0.62f, 0.36f, 0.70f, 0.84f,
-        0.56f, 0.42f, 0.76f, 0.58f, 0.34f
+        0.00f, 0.01f, 0.04f, 0.10f, 0.22f,
+        0.34f, 0.14f, 0.05f, 0.12f, 0.30f,
+        0.46f, 0.20f, 0.07f, 0.16f, 0.26f,
+        0.11f, 0.04f, 0.02f, 0.00f, 0.00f
     ];
 
     private readonly LayoutEditorCommandProcessor _layoutEditorCommands;
@@ -415,11 +415,6 @@ public partial class SettingsWindow
             return CreateLayoutHelperSchematicPreview(containerKind);
         }
 
-        if (string.Equals(paletteToken, ComponentTypeIds.Separator, StringComparison.Ordinal))
-        {
-            return CreateLayoutHelperSchematicPreview(null);
-        }
-
         var parts = paletteToken.Split('|', 2);
         var typeId = parts[0];
         var option = 0;
@@ -440,6 +435,10 @@ public partial class SettingsWindow
         }
 
         var settings = CreateDefaultWidgetSettings(typeId);
+        if (string.Equals(typeId, ComponentTypeIds.Separator, StringComparison.Ordinal))
+        {
+            settings = new SeparatorWidgetSettings(2, 22);
+        }
         if (hasOption)
         {
             settings = typeId switch
@@ -491,13 +490,18 @@ public partial class SettingsWindow
             sourceProfile with { Grid = sourceGrid },
             widget,
             _componentSettingsMapper);
-        var previewWidth = Math.Max(8, required.Width + 4);
+        var isSeparatorPreview = string.Equals(typeId, ComponentTypeIds.Separator, StringComparison.Ordinal);
+        var previewWidth = isSeparatorPreview
+            ? Math.Max(5, required.Width + 2)
+            : Math.Max(8, required.Width + 4);
         if ((previewWidth - required.Width) % 2 != 0)
         {
             previewWidth++;
         }
 
-        var previewHeight = Math.Max(6, required.Height + 2);
+        var previewHeight = isSeparatorPreview
+            ? Math.Max(5, required.Height + 2)
+            : Math.Max(6, required.Height + 2);
         if ((previewHeight - required.Height) % 2 != 0)
         {
             previewHeight++;
@@ -565,7 +569,7 @@ public partial class SettingsWindow
         return surface;
     }
 
-    private FrameworkElement CreateLayoutHelperSchematicPreview(LayoutContainerKind? kind)
+    private FrameworkElement CreateLayoutHelperSchematicPreview(LayoutContainerKind kind)
     {
         var shell = new Border
         {
@@ -579,27 +583,7 @@ public partial class SettingsWindow
         shell.SetResourceReference(Border.BackgroundProperty, "MenuBackgroundBrush");
         shell.SetResourceReference(Border.BorderBrushProperty, "LayoutEditorAccentBrush");
 
-        if (kind is null)
-        {
-            var separatorGrid = new Grid();
-            separatorGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-            separatorGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var line = new Border
-            {
-                Height = 2,
-                Margin = new Thickness(8, 0, 8, 0),
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            line.SetResourceReference(Border.BackgroundProperty, "LayoutEditorAccentBrush");
-            separatorGrid.Children.Add(line);
-            var label = CreateSchematicLabel(Loc.Get("Settings.LayoutWidget.SeparatorTitle"));
-            Grid.SetRow(label, 1);
-            separatorGrid.Children.Add(label);
-            shell.Child = separatorGrid;
-            return shell;
-        }
-
-        shell.Child = kind.Value switch
+        shell.Child = kind switch
         {
             LayoutContainerKind.Static => CreateStaticContainerSchematic(),
             LayoutContainerKind.HoverSwitch => CreateHoverContainerSchematic(),

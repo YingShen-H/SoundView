@@ -21,8 +21,10 @@ public sealed class SeparatorDefinition : IComponentDefinition
         var separator = settings as SeparatorSettings ?? new SeparatorSettings();
         var thickness = Math.Clamp(separator.ThicknessDip, 1, 8);
         var length = Math.Clamp(separator.LengthDip, 4, 256);
-        var width = ToCells(thickness + 16, context.CellSizeDip);
-        var height = ToCells(length, context.CellSizeDip);
+        var crossCells = ToCells(thickness, context.CellSizeDip);
+        var mainCells = ToCells(length, context.CellSizeDip);
+        var width = context.IsVertical ? mainCells : crossCells;
+        var height = context.IsVertical ? crossCells : mainCells;
         return new ComponentMeasureResult(width, height, 1, 1, true,
             context.Columns < width || context.Rows < height ? "Component.MeasureTooSmall" : null);
     }
