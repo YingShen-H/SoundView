@@ -84,7 +84,6 @@ public sealed class AudioActivityTemplateLayoutTests
             .Single(element => (string?)element.Attribute(x + "Key") == "MonitorComboStyle");
         Assert.Contains(comboStyle.Descendants(), e => (string?)e.Attribute(x + "Name") == "DropDownWell");
         Assert.Contains(comboStyle.Descendants(), e => (string?)e.Attribute(x + "Name") == "ShadowLayer");
-        Assert.Contains(comboStyle.Descendants(), e => (string?)e.Attribute(x + "Name") == "FrostVeil");
 
         var toggleStyle = xaml
             .Descendants()

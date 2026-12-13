@@ -229,17 +229,32 @@ public sealed partial class RoutePanelView : UserControl
     {
         var lightTheme = ActualTheme == ElementTheme.Light;
         var hitTransparentBrush = new SolidColorBrush(Color.FromArgb(0x01, 0xFF, 0xFF, 0xFF));
-        Brush popupBrush = new AcrylicBrush
+        var popupBrush = new LinearGradientBrush
         {
-            TintColor = lightTheme
-                ? Color.FromArgb(0xFF, 0xDC, 0xE5, 0xF0)
-                : Color.FromArgb(0xFF, 0x18, 0x24, 0x36),
-            TintOpacity = lightTheme ? 0.64 : 0.66,
-            TintLuminosityOpacity = lightTheme ? 0.68 : 0.70,
-            FallbackColor = lightTheme
-                ? Color.FromArgb(0xD8, 0xDC, 0xE5, 0xF0)
-                : Color.FromArgb(0xD8, 0x18, 0x24, 0x36),
+            StartPoint = new Windows.Foundation.Point(0, 0),
+            EndPoint = new Windows.Foundation.Point(1, 1),
         };
+        popupBrush.GradientStops.Add(new GradientStop
+        {
+            Color = lightTheme
+                ? Color.FromArgb(0xDC, 0xE6, 0xEE, 0xF7)
+                : Color.FromArgb(0xDC, 0x1A, 0x26, 0x38),
+            Offset = 0,
+        });
+        popupBrush.GradientStops.Add(new GradientStop
+        {
+            Color = lightTheme
+                ? Color.FromArgb(0xD2, 0xDC, 0xE6, 0xF2)
+                : Color.FromArgb(0xD2, 0x15, 0x20, 0x30),
+            Offset = 0.5,
+        });
+        popupBrush.GradientStops.Add(new GradientStop
+        {
+            Color = lightTheme
+                ? Color.FromArgb(0xC8, 0xD2, 0xDE, 0xEC)
+                : Color.FromArgb(0xC8, 0x11, 0x1A, 0x28),
+            Offset = 1,
+        });
         var mistOverlayBrush = new LinearGradientBrush
         {
             StartPoint = new Windows.Foundation.Point(0, 0),
@@ -396,8 +411,6 @@ public sealed partial class RoutePanelView : UserControl
                 CornerRadius = new CornerRadius(8),
                 HorizontalAlignment = HorizontalAlignment.Left,
                 IsTapEnabled = true,
-                IsTabStop = true,
-                UseSystemFocusVisuals = true,
                 Child = rowGrid,
             };
             rowSurface.PointerEntered += (_, _) =>
@@ -436,6 +449,13 @@ public sealed partial class RoutePanelView : UserControl
         }
 
         _manualDeviceFlyout = flyout;
+        flyout.Closed += (_, _) =>
+        {
+            if (ReferenceEquals(_manualDeviceFlyout, flyout))
+            {
+                _manualDeviceFlyout = null;
+            }
+        };
         flyout.ShowAt(element);
     }
 

@@ -125,19 +125,19 @@
                         <GradientStop Color="#260284C7" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonFaceBrush" StartPoint="0.15,0" EndPoint="0.85,1">
-                        <GradientStop Color="#58F5F8FC" Offset="0" />
-                        <GradientStop Color="#48EBF1F8" Offset="0.5" />
-                        <GradientStop Color="#38DEE7F2" Offset="1" />
+                        <GradientStop Color="#6EF6FAFE" Offset="0" />
+                        <GradientStop Color="#5CEEF4FB" Offset="0.5" />
+                        <GradientStop Color="#4AE2EBF5" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonHoverBrush" StartPoint="0.15,0" EndPoint="0.85,1">
-                        <GradientStop Color="#6CF8FAFE" Offset="0" />
-                        <GradientStop Color="#5CEFF4FA" Offset="0.5" />
-                        <GradientStop Color="#4CE4ECF6" Offset="1" />
+                        <GradientStop Color="#82FAFCFF" Offset="0" />
+                        <GradientStop Color="#70F2F7FC" Offset="0.5" />
+                        <GradientStop Color="#5EE6EEF8" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonPressedBrush" StartPoint="0.15,0" EndPoint="0.85,1">
-                        <GradientStop Color="#32D8E2EE" Offset="0" />
-                        <GradientStop Color="#3CE2EAF4" Offset="0.55" />
-                        <GradientStop Color="#46EDF3FA" Offset="1" />
+                        <GradientStop Color="#42DCE5F0" Offset="0" />
+                        <GradientStop Color="#4EE5EDF7" Offset="0.55" />
+                        <GradientStop Color="#58EFF5FC" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonBorderBrush" StartPoint="0,0" EndPoint="1,1">
                         <GradientStop Color="#0E64748B" Offset="0" />
@@ -489,27 +489,14 @@
                                     <Border.RenderTransform>
                                         <TranslateTransform x:Name="FaceOffset" X="0" Y="0" />
                                     </Border.RenderTransform>
-                                    <Grid>
-                                        <Border Margin="-8,0,-8,0"
-                                                CornerRadius="6"
-                                                IsHitTestVisible="False">
-                                            <Border.Background>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                    <GradientStop Color="#24FAFCFF" Offset="0" />
-                                                    <GradientStop Color="#14EBF1F8" Offset="0.55" />
-                                                    <GradientStop Color="#1CCFD9E6" Offset="1" />
-                                                </LinearGradientBrush>
-                                            </Border.Background>
-                                        </Border>
-                                        <ContentPresenter x:Name="ContentPresenter"
-                                                          Content="{TemplateBinding Content}"
-                                                          ContentTemplate="{TemplateBinding ContentTemplate}"
-                                                          Foreground="{TemplateBinding Foreground}"
-                                                          FontSize="{TemplateBinding FontSize}"
-                                                          FontWeight="{TemplateBinding FontWeight}"
-                                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
-                                    </Grid>
+                                    <ContentPresenter x:Name="ContentPresenter"
+                                                      Content="{TemplateBinding Content}"
+                                                      ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                      Foreground="{TemplateBinding Foreground}"
+                                                      FontSize="{TemplateBinding FontSize}"
+                                                      FontWeight="{TemplateBinding FontWeight}"
+                                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
                                 </Border>
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
@@ -751,19 +738,6 @@
                                         <TranslateTransform x:Name="FaceOffset" X="0" Y="0" />
                                     </Border.RenderTransform>
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                        <Border x:Name="FrostVeil"
-                                                Grid.ColumnSpan="2"
-                                                Margin="-12,0,-10,0"
-                                                CornerRadius="6.5"
-                                                IsHitTestVisible="False">
-                                            <Border.Background>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                    <GradientStop Color="#24FAFCFF" Offset="0" />
-                                                    <GradientStop Color="#14EBF1F8" Offset="0.55" />
-                                                    <GradientStop Color="#1CCFD9E6" Offset="1" />
-                                                </LinearGradientBrush>
-                                            </Border.Background>
-                                        </Border>
                                         <ContentPresenter x:Name="ContentPresenter"
                                                           Grid.Column="0"
                                                           HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"

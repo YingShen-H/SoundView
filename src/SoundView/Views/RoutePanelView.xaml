@@ -49,7 +49,7 @@
                     <SolidColorBrush x:Key="RouteCardBrush" Color="#64EFF4FA" />
                     <SolidColorBrush x:Key="RouteCardBorderBrush" Color="#1064748B" />
                     <SolidColorBrush x:Key="RouteRowBrush" Color="#24DAE3EE" />
-                    <SolidColorBrush x:Key="RouteControlBrush" Color="#54F3F7FC" />
+                    <SolidColorBrush x:Key="RouteControlBrush" Color="#6CF4F8FD" />
                     <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#1464748B" />
                     <SolidColorBrush x:Key="RoutePillWellBrush" Color="#3AC5D3E2" />
                     <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#1464748B" />
@@ -155,19 +155,6 @@
                                         <TranslateTransform x:Name="FaceOffset" X="0" Y="0" />
                                     </Border.RenderTransform>
                                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                                        <Border x:Name="FrostVeil"
-                                                Grid.ColumnSpan="2"
-                                                Margin="-36,0,-10,0"
-                                                CornerRadius="6.5"
-                                                IsHitTestVisible="False">
-                                            <Border.Background>
-                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                    <GradientStop Color="#24FAFCFF" Offset="0" />
-                                                    <GradientStop Color="#14EBF1F8" Offset="0.55" />
-                                                    <GradientStop Color="#1CCFD9E6" Offset="1" />
-                                                </LinearGradientBrush>
-                                            </Border.Background>
-                                        </Border>
                                         <ContentPresenter x:Name="ContentPresenter"
                                                           Grid.Column="0"
                                                           HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
