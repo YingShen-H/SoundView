@@ -16,6 +16,7 @@ internal static class LiveRouteState
     private static readonly List<MonitorDeviceMapping> MonitorMappings = [];
     private static JsonRouteConfigurationStore _configurationStore = new(GetDefaultConfigurationPath());
     private static IReadOnlyList<AudioDeviceInfo> _devices = [];
+    private static IReadOnlyList<MonitorInfo> _monitors = [];
     private static int _defaultDelayMilliseconds;
     private static long _routingStateVersion;
     private static bool _isAutoCollapseEnabled;
@@ -449,6 +450,15 @@ internal static class LiveRouteState
         }
     }
 
+    public static IReadOnlyList<MonitorInfo> GetMonitors()
+    {
+        lock (SyncRoot)
+        {
+            EnsureLoadedCore();
+            return _monitors.ToArray();
+        }
+    }
+
     internal static long GetRoutingStateVersion()
     {
         lock (SyncRoot)
@@ -534,6 +544,7 @@ internal static class LiveRouteState
             _configurationStore = configurationStore;
             _isLoaded = false;
             _devices = [];
+            _monitors = [];
             _routingStateVersion = 0;
             _isWindowBackdropEnabled = true;
             _panelBlurRadius = 28;
@@ -669,6 +680,7 @@ internal static class LiveRouteState
         IReadOnlyList<MonitorInfo> monitors)
     {
         _devices = devices.Where(device => device.IsAvailable).ToArray();
+        _monitors = monitors.ToArray();
         SyncMonitorMappings(monitors);
     }
 

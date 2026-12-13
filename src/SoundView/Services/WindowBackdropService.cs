@@ -198,7 +198,10 @@ internal static class WindowBackdropService
             }
             else
             {
-                Remove(WindowNative.GetWindowHandle(window));
+                var handle = WindowNative.GetWindowHandle(window);
+                Remove(handle);
+                var margins = new Margins(-1, -1, -1, -1);
+                _ = DwmExtendFrameIntoClientArea(handle, ref margins);
                 window.SystemBackdrop = new AcrylicPanelBackdrop(theme, blurRadius, materialMode);
             }
 
@@ -222,7 +225,7 @@ internal static class WindowBackdropService
             ref backdropType,
             sizeof(int));
 
-        var margins = new Margins(0, 0, 0, 0);
+        var margins = new Margins(-1, -1, -1, -1);
         _ = DwmExtendFrameIntoClientArea(handle, ref margins);
     }
 

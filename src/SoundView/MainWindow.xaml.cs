@@ -26,7 +26,7 @@ public sealed partial class MainWindow : Window
     // 按真实耗时算，所以偶尔丢一帧只会少一次插值，不会让整段运动变慢或走形。
     // The ticker is only a metronome: the animator derives progress from real elapsed
     // time, so a dropped tick costs one interpolation step and never slows the motion.
-    private static readonly TimeSpan PanelAnimationFrameInterval = TimeSpan.FromMilliseconds(15);
+    private static readonly TimeSpan PanelAnimationFrameInterval = TimeSpan.FromMilliseconds(8);
 
     private const int DwmwaWindowCornerPreference = 33;
     private const int DwmcpRound = 2;
@@ -38,6 +38,7 @@ public sealed partial class MainWindow : Window
     private const int GwlStyle = -16;
     private const int GwlExStyle = -20;
     private const long WsPopup = unchecked((long)0x80000000);
+    private const long WsClipChildren = 0x02000000L;
     private const long WsDlgFrame = 0x00400000L;
     private const long WsThickFrame = 0x00040000L;
     private const long WsSysMenu = 0x00080000L;
@@ -47,6 +48,15 @@ public sealed partial class MainWindow : Window
     private const long WsCaption = 0x00C00000L;
     private const long WsExAppWindow = 0x00040000L;
     private const long WsExToolWindow = 0x00000080L;
+    private const int GclpHbrBackground = -10;
+    private const int GclpStyle = -26;
+    private const long CsVRedraw = 0x0001L;
+    private const long CsHRedraw = 0x0002L;
+    private const int BlackBrush = 4;
+    private const uint WmSize = 0x0005;
+    private const uint WmEraseBkgnd = 0x0014;
+    private const uint WmWindowPosChanging = 0x0046;
+    private const uint WmWindowPosChanged = 0x0047;
 
     // 停靠（Park）用的 SetWindowPos 标志：只挪位置，尺寸、Z 序和激活状态都不动。
     // SetWindowPos flags for parking: position only — size, Z-order and activation stay as
@@ -58,6 +68,7 @@ public sealed partial class MainWindow : Window
     private const uint SwpFrameChanged = 0x0020;
     private const uint SwpShowWindow = 0x0040;
     private const uint SwpHideWindow = 0x0080;
+    private const uint SwpNoCopyBits = 0x0100;
 
     // 停靠点落在虚拟桌面下边缘之外多远。留足余量，多屏错位或 DPI 缩放都不会把它算回屏幕里。
     // How far below the virtual desktop's bottom edge the parked window sits. Generous on
@@ -78,6 +89,13 @@ public sealed partial class MainWindow : Window
     private bool _isParkedOffscreen;
     private IntPtr _foregroundBeforeShow;
     private IntPtr _windowHandle;
+    private IntPtr _childBridgeHandle;
+    private bool _mainWindowSubclassed;
+    private bool _childBridgeSubclassed;
+    private int _pinnedChildBridgeWidth;
+    private int _pinnedChildBridgeHeight;
+    private NativeMethods.SubclassProc? _mainWindowSubclassProc;
+    private NativeMethods.SubclassProc? _childBridgeSubclassProc;
     private DispatcherQueue? _dispatcherQueue;
     private DispatcherQueueTimer? _deactivationMonitor;
     private readonly Services.PanelWindowAnimator? _panelAnimator;
@@ -910,6 +928,27 @@ public sealed partial class MainWindow : Window
             }
             if (!IsCurrentPanelOperation(operation)) return;
 
+            var currentRect = GetCurrentWindowRect();
+            var shouldAnimate = animate
+                && _panelAnimator is not null
+                && !IsSameRect(currentRect, targetRect)
+                && IsWindowMotionEnabled()
+                && _visibilityMotion == PanelVisibilityMotion.None
+                && !_snapshotWindowHidden
+                && !_isHiddenToTray;
+            if (shouldAnimate)
+            {
+                var pinnedWidth = Math.Max(currentRect.Width, targetRect.Width);
+                var pinnedHeight = Math.Max(currentRect.Height, targetRect.Height);
+                PinChildBridgeSize(pinnedWidth, pinnedHeight);
+                if (targetRect.Height > currentRect.Height)
+                {
+                    RootSurface.UpdateLayout();
+                    await YieldForCompositionCommitAsync();
+                    if (!IsCurrentPanelOperation(operation)) return;
+                }
+            }
+
             Services.DiagnosticsLogService.Write(
                 showSettings ? "settings-panel-rect" : "route-panel-rect",
                 details: $"Base={FormatRect(_panelSessionBaseRect)};Target={FormatRect(targetRect)}");
@@ -945,6 +984,7 @@ public sealed partial class MainWindow : Window
 
             RestoreWindowAfterSnapshotCapture(allowDuringPreparation: true);
             _resizePendingDuringVisibilityMotion = false;
+            RootSurface.UpdateLayout();
             ResizeWindow(
                 targetHeight,
                 animate,
@@ -953,7 +993,7 @@ public sealed partial class MainWindow : Window
                     : null,
                 showSettings
                     ? Services.PanelTransition.EaseElasticGrow
-                    : null);
+                    : Services.PanelTransition.Ease);
         }
         finally
         {
@@ -1002,7 +1042,7 @@ public sealed partial class MainWindow : Window
         // 设置页显示期间路由页的内容变化（比如后台刷新行高）不能反过来改写窗口高度。
         // While the settings page owns the panel, content changes on the route page (a
         // background refresh growing a row, say) must not drive the window height.
-        if (_isSettingsPage || RouteView.Visibility != Visibility.Visible)
+        if (_panelOperationPending || _isSettingsPage || RouteView.Visibility != Visibility.Visible)
         {
             return;
         }
@@ -1024,7 +1064,7 @@ public sealed partial class MainWindow : Window
 
     private void ResizeToSettingsContent(bool animate = false)
     {
-        if (!_isSettingsPage || SettingsView.Visibility != Visibility.Visible)
+        if (_panelOperationPending || !_isSettingsPage || SettingsView.Visibility != Visibility.Visible)
         {
             return;
         }
@@ -1121,11 +1161,15 @@ public sealed partial class MainWindow : Window
             || !IsWindowMotionEnabled())
         {
             StopPanelAnimation(snapToTarget: false);
+            UnpinChildBridgeSize();
             AppWindow.MoveAndResize(targetRect);
             CompletePanelTransition();
             return;
         }
 
+        PinChildBridgeSize(
+            Math.Max(currentRect.Width, targetRect.Width),
+            Math.Max(currentRect.Height, targetRect.Height));
         _panelAnimator.Start(currentRect, targetRect, duration, easing);
         _panelAnimationTimer?.Start();
     }
@@ -1197,11 +1241,13 @@ public sealed partial class MainWindow : Window
             {
                 var target = _panelAnimator.Target;
                 _panelAnimator.Cancel();
+                UnpinChildBridgeSize();
                 AppWindow.MoveAndResize(target);
             }
             else
             {
                 _panelAnimator.Cancel();
+                UnpinChildBridgeSize();
             }
         }
 
@@ -1211,6 +1257,14 @@ public sealed partial class MainWindow : Window
     /// <summary>动画的每一帧：一个窗口矩形配一个已缓动的进度，尺寸与透明度同帧落地。</summary>
     private void ApplyPanelFrame(RectInt32 rect, double progress)
     {
+        if (_snapshotCaptureBounds is not null && !_snapshotWindowHidden && !_isParkedOffscreen)
+        {
+            UpdateSnapshotViewport(rect);
+        }
+
+        RouteView.Opacity = Interpolate(_fadeFromRoute, _fadeToRoute, progress);
+        SettingsView.Opacity = Interpolate(_fadeFromSettings, _fadeToSettings, progress);
+
         if (_visibilityMotion != PanelVisibilityMotion.None &&
             _windowHandle != nint.Zero)
         {
@@ -1221,7 +1275,22 @@ public sealed partial class MainWindow : Window
                 rect.Y,
                 0,
                 0,
-                SwpNoSize | SwpNoZOrder | SwpNoActivate);
+                SwpNoSize | SwpNoZOrder | SwpNoActivate | SwpNoCopyBits);
+            if (!moved)
+            {
+                AppWindow.MoveAndResize(rect);
+            }
+        }
+        else if (_windowHandle != nint.Zero)
+        {
+            var moved = NativeMethods.SetWindowPos(
+                _windowHandle,
+                nint.Zero,
+                rect.X,
+                rect.Y,
+                rect.Width,
+                rect.Height,
+                SwpNoZOrder | SwpNoActivate | SwpNoCopyBits);
             if (!moved)
             {
                 AppWindow.MoveAndResize(rect);
@@ -1231,19 +1300,12 @@ public sealed partial class MainWindow : Window
         {
             AppWindow.MoveAndResize(rect);
         }
-
-        if (_snapshotCaptureBounds is not null && !_snapshotWindowHidden && !_isParkedOffscreen)
-        {
-            UpdateSnapshotViewport(rect);
-        }
-
-        RouteView.Opacity = Interpolate(_fadeFromRoute, _fadeToRoute, progress);
-        SettingsView.Opacity = Interpolate(_fadeFromSettings, _fadeToSettings, progress);
     }
 
     /// <summary>把两页对齐到目标状态：该显示的显示、该折叠的折叠，不留半透明残留。</summary>
     private void CompletePanelTransition()
     {
+        UnpinChildBridgeSize();
         RouteView.Opacity = _fadeToRoute;
         SettingsView.Opacity = _fadeToSettings;
         RouteView.Visibility = _fadeToRoute > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -1466,6 +1528,14 @@ public sealed partial class MainWindow : Window
 
     private void OnRootSurfaceLoaded(object sender, RoutedEventArgs args)
     {
+        EnsureWindowSubclasses();
+        if (!_isSettingsPage && SettingsView.Visibility != Visibility.Visible)
+        {
+            SettingsView.PrepareForDisplay(GetPanelLogicalWidth());
+            SettingsView.Visibility = Visibility.Collapsed;
+            SettingsView.Opacity = 0;
+        }
+
         if (_observedXamlRoot is not null)
         {
             _observedXamlRoot.Changed -= OnXamlRootChanged;
@@ -1800,8 +1870,17 @@ public sealed partial class MainWindow : Window
                 | WsSysMenu
                 | WsMinimizeBox
                 | WsMaximizeBox))
-            | WsPopup;
+            | WsPopup
+            | WsClipChildren;
         NativeMethods.SetWindowLongPtr(windowHandle, GwlStyle, new IntPtr(style));
+
+        var classStyle = NativeMethods.GetClassLongPtr(windowHandle, GclpStyle).ToInt64();
+        classStyle &= ~(CsVRedraw | CsHRedraw);
+        NativeMethods.SetClassLongPtr(windowHandle, GclpStyle, new IntPtr(classStyle));
+        NativeMethods.SetClassLongPtr(
+            windowHandle,
+            GclpHbrBackground,
+            NativeMethods.GetStockObject(BlackBrush));
 
         // SetWindowLongPtr changes the style, but Windows does not recalculate the
         // non-client frame until SWP_FRAMECHANGED is sent.
@@ -1817,6 +1896,154 @@ public sealed partial class MainWindow : Window
                 | SwpNoZOrder
                 | SwpNoActivate
                 | SwpFrameChanged);
+    }
+
+    private void EnsureWindowSubclasses()
+    {
+        if (_windowHandle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        if (!_mainWindowSubclassed)
+        {
+            _mainWindowSubclassProc ??= OnMainWindowSubclassMessage;
+            _mainWindowSubclassed = NativeMethods.SetWindowSubclass(
+                _windowHandle,
+                _mainWindowSubclassProc,
+                1,
+                0);
+        }
+
+        if (_childBridgeHandle == IntPtr.Zero || !NativeMethods.IsWindow(_childBridgeHandle))
+        {
+            _childBridgeHandle = NativeMethods.FindWindowEx(
+                _windowHandle,
+                IntPtr.Zero,
+                "Microsoft.UI.Content.DesktopChildSiteBridge",
+                null);
+            _childBridgeSubclassed = false;
+        }
+
+        if (_childBridgeHandle != IntPtr.Zero && !_childBridgeSubclassed)
+        {
+            _childBridgeSubclassProc ??= OnChildBridgeSubclassMessage;
+            _childBridgeSubclassed = NativeMethods.SetWindowSubclass(
+                _childBridgeHandle,
+                _childBridgeSubclassProc,
+                1,
+                0);
+        }
+    }
+
+    private void PinChildBridgeSize(int width, int height)
+    {
+        if (width <= 0 || height <= 0)
+        {
+            return;
+        }
+
+        EnsureWindowSubclasses();
+        _pinnedChildBridgeWidth = width;
+        _pinnedChildBridgeHeight = height;
+        if (_childBridgeHandle != IntPtr.Zero)
+        {
+            NativeMethods.SetWindowPos(
+                _childBridgeHandle,
+                IntPtr.Zero,
+                0,
+                0,
+                width,
+                height,
+                SwpNoMove | SwpNoZOrder | SwpNoActivate | SwpNoCopyBits);
+        }
+    }
+
+    private void UnpinChildBridgeSize()
+    {
+        if (_pinnedChildBridgeWidth == 0 && _pinnedChildBridgeHeight == 0)
+        {
+            return;
+        }
+
+        _pinnedChildBridgeWidth = 0;
+        _pinnedChildBridgeHeight = 0;
+        if (_childBridgeHandle != IntPtr.Zero
+            && _windowHandle != IntPtr.Zero
+            && NativeMethods.GetWindowRect(_windowHandle, out var bounds))
+        {
+            NativeMethods.SetWindowPos(
+                _childBridgeHandle,
+                IntPtr.Zero,
+                0,
+                0,
+                Math.Max(0, bounds.Right - bounds.Left),
+                Math.Max(0, bounds.Bottom - bounds.Top),
+                SwpNoMove | SwpNoZOrder | SwpNoActivate | SwpNoCopyBits);
+        }
+    }
+
+    private async Task YieldForCompositionCommitAsync()
+    {
+        if (_dispatcherQueue is not null)
+        {
+            var tcs = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            if (_dispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => tcs.TrySetResult()))
+            {
+                await tcs.Task;
+            }
+        }
+
+        _ = NativeMethods.DwmFlush();
+    }
+
+    private nint OnMainWindowSubclassMessage(
+        IntPtr hWnd,
+        uint uMsg,
+        IntPtr wParam,
+        IntPtr lParam,
+        nuint uIdSubclass,
+        nuint dwRefData)
+    {
+        if (uMsg == WmEraseBkgnd)
+        {
+            return 1;
+        }
+
+        if (_pinnedChildBridgeWidth > 0
+            && _pinnedChildBridgeHeight > 0
+            && (uMsg == WmSize || uMsg == WmWindowPosChanged))
+        {
+            return 0;
+        }
+
+        return NativeMethods.DefSubclassProc(hWnd, uMsg, wParam, lParam);
+    }
+
+    private nint OnChildBridgeSubclassMessage(
+        IntPtr hWnd,
+        uint uMsg,
+        IntPtr wParam,
+        IntPtr lParam,
+        nuint uIdSubclass,
+        nuint dwRefData)
+    {
+        var result = NativeMethods.DefSubclassProc(hWnd, uMsg, wParam, lParam);
+        if (uMsg == WmWindowPosChanging
+            && lParam != IntPtr.Zero
+            && _pinnedChildBridgeWidth > 0
+            && _pinnedChildBridgeHeight > 0)
+        {
+            var windowPos = System.Runtime.InteropServices.Marshal.PtrToStructure<NativeMethods.WINDOWPOS>(lParam);
+            if ((windowPos.flags & SwpNoSize) == 0)
+            {
+                windowPos.cx = _pinnedChildBridgeWidth;
+                windowPos.cy = Math.Max(windowPos.cy, _pinnedChildBridgeHeight);
+                System.Runtime.InteropServices.Marshal.StructureToPtr(windowPos, lParam, fDeleteOld: false);
+            }
+        }
+
+        return result;
     }
 
     private static void ConfigureWindowBorderColor(IntPtr windowHandle, ElementTheme theme)
@@ -1849,6 +2076,67 @@ public sealed partial class MainWindow : Window
             EntryPoint = "SetWindowLongPtrW",
             SetLastError = true)]
         internal static extern IntPtr SetWindowLongPtr(IntPtr windowHandle, int index, IntPtr newLong);
+
+        [System.Runtime.InteropServices.DllImport(
+            "user32.dll",
+            EntryPoint = "GetClassLongPtrW",
+            SetLastError = true)]
+        internal static extern IntPtr GetClassLongPtr(IntPtr windowHandle, int index);
+
+        [System.Runtime.InteropServices.DllImport(
+            "user32.dll",
+            EntryPoint = "SetClassLongPtrW",
+            SetLastError = true)]
+        internal static extern IntPtr SetClassLongPtr(IntPtr windowHandle, int index, IntPtr newLong);
+
+        [System.Runtime.InteropServices.DllImport("gdi32.dll")]
+        internal static extern IntPtr GetStockObject(int index);
+
+        internal delegate nint SubclassProc(
+            IntPtr hWnd,
+            uint uMsg,
+            IntPtr wParam,
+            IntPtr lParam,
+            nuint uIdSubclass,
+            nuint dwRefData);
+
+        [System.Runtime.InteropServices.DllImport("comctl32.dll", SetLastError = true)]
+        [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+        internal static extern bool SetWindowSubclass(
+            IntPtr hWnd,
+            SubclassProc pfnSubclass,
+            nuint uIdSubclass,
+            nuint dwRefData);
+
+        [System.Runtime.InteropServices.DllImport("comctl32.dll", SetLastError = true)]
+        internal static extern nint DefSubclassProc(
+            IntPtr hWnd,
+            uint uMsg,
+            IntPtr wParam,
+            IntPtr lParam);
+
+        [System.Runtime.InteropServices.DllImport(
+            "user32.dll",
+            EntryPoint = "FindWindowExW",
+            CharSet = System.Runtime.InteropServices.CharSet.Unicode,
+            SetLastError = true)]
+        internal static extern IntPtr FindWindowEx(
+            IntPtr parentHandle,
+            IntPtr childAfter,
+            string? className,
+            string? windowTitle);
+
+        [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+        internal struct WINDOWPOS
+        {
+            public IntPtr hwnd;
+            public IntPtr hwndInsertAfter;
+            public int x;
+            public int y;
+            public int cx;
+            public int cy;
+            public uint flags;
+        }
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         internal static extern IntPtr GetForegroundWindow();

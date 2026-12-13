@@ -221,13 +221,33 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
 
     public void RefreshMonitorMappings()
     {
+        var cachedMonitors = LiveRouteState.GetMonitors();
+        var cachedDevices = LiveRouteState.GetDevices();
+        if (cachedMonitors.Count > 0 && cachedDevices.Count > 0)
+        {
+            RefreshMonitorMappingsCore(cachedMonitors, cachedDevices, updateEnvironment: false);
+            return;
+        }
+
         RefreshMonitorMappings(new MonitorEnumerator().GetMonitors());
     }
 
     internal void RefreshMonitorMappings(IReadOnlyList<MonitorInfo> monitors)
     {
         var devices = _audioRouter.GetOutputDevicesAsync(CancellationToken.None).GetAwaiter().GetResult();
-        LiveRouteState.UpdateEnvironment(devices, monitors);
+        RefreshMonitorMappingsCore(monitors, devices, updateEnvironment: true);
+    }
+
+    private void RefreshMonitorMappingsCore(
+        IReadOnlyList<MonitorInfo> monitors,
+        IReadOnlyList<AudioDeviceInfo> devices,
+        bool updateEnvironment)
+    {
+        if (updateEnvironment)
+        {
+            LiveRouteState.UpdateEnvironment(devices, monitors);
+        }
+
         var deviceOptions = new[]
         {
             new AudioDeviceInfo(string.Empty, "默认", true, true),

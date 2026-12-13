@@ -14,15 +14,14 @@ internal static class PanelTransition
     /// Fluent 2 的 gentle 时长，与 Windows 11 面板/浮出层展开同档。
     /// Fluent 2 "gentle" duration, the same tier Windows 11 uses for flyout growth.
     /// </summary>
-    public static readonly TimeSpan MotionDuration = TimeSpan.FromMilliseconds(250);
+    public static readonly TimeSpan MotionDuration = TimeSpan.FromMilliseconds(180);
 
     /// <summary>
-    /// 设置页内容较多，进入时窗口需要展开更长距离；延长展开时间能让增长段更有
-    /// 弹性，也能让回弹落点更容易被感知。
-    /// The settings page expands farther than the route page, so its dedicated duration
-    /// gives the slow start, quick middle, and elastic settling enough time to be perceived.
+    /// 设置页展开距离长于路由页，采用紧凑轻快的展开时长，避免向上增长拖沓。
+    /// The settings page expands farther than the route page; keep the duration slightly
+    /// above the base motion so the longer travel remains smooth without feeling sluggish.
     /// </summary>
-    public static readonly TimeSpan SettingsExpansionDuration = TimeSpan.FromMilliseconds(760);
+    public static readonly TimeSpan SettingsExpansionDuration = TimeSpan.FromMilliseconds(220);
 
     /// <summary>
     /// 面板从托盘弹出或收起的时长。稍长于页签切换，让小幅垂直位移有足够的缓慢感，
@@ -135,11 +134,9 @@ internal static class PanelTransition
     }
 
     /// <summary>
-    /// 设置页展开专用的缓慢弹性生长曲线：前段慢启动，中段加速，尾端轻微越过目标后
-    /// 回落。回弹幅度控制在约 3.4%，让大面板能看出 Q 弹感但不会明显抖动。
-    /// A gentle elastic growth curve for the settings expansion: slow at the start, faster
-    /// through the middle, then a longer, restrained settle past the target. The overshoot
-    /// stays around 3.4%, making the springiness perceptible without visible shaking.
+    /// 设置页展开专用曲线：起步迅速响应，中后段平滑减速落位，消除慢启动延迟与尾部回缩。
+    /// Fast-starting decelerate curve for settings expansion: responds immediately on click
+    /// and settles smoothly onto the target height without sluggish ease-in or tail bounce.
     /// </summary>
     public static double EaseElasticGrow(double progress)
     {
@@ -159,15 +156,8 @@ internal static class PanelTransition
             return 1;
         }
 
-        var smooth = linear * linear * (3 - (2 * linear));
-        if (linear <= 0.66)
-        {
-            return smooth;
-        }
-
-        var tail = (linear - 0.66) / 0.34;
-        var rebound = Math.Sin(tail * Math.PI) * tail * 0.1;
-        return smooth + rebound;
+        var inverse = 1d - linear;
+        return 1d - (inverse * inverse * inverse);
     }
 
     /// <summary>
@@ -198,11 +188,15 @@ internal static class PanelTransition
         Func<double, double>? easing = null)
     {
         var eased = (easing ?? Ease)(progress);
+        var left = Lerp(from.X, to.X, eased);
+        var top = Lerp(from.Y, to.Y, eased);
+        var right = Lerp(from.X + from.Width, to.X + to.Width, eased);
+        var bottom = Lerp(from.Y + from.Height, to.Y + to.Height, eased);
         return new RectInt32(
-            Lerp(from.X, to.X, eased),
-            Lerp(from.Y, to.Y, eased),
-            Lerp(from.Width, to.Width, eased),
-            Lerp(from.Height, to.Height, eased));
+            left,
+            top,
+            Math.Max(0, right - left),
+            Math.Max(0, bottom - top));
     }
 
     private static int Lerp(int from, int to, double amount) =>

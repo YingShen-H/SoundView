@@ -110,7 +110,7 @@ public sealed class PanelTransitionTests
     public void SettingsExpansionUsesASeparateSlowerDuration()
     {
         Assert.True(PanelTransition.SettingsExpansionDuration > PanelTransition.MotionDuration);
-        Assert.Equal(760, PanelTransition.SettingsExpansionDuration.TotalMilliseconds);
+        Assert.Equal(220, PanelTransition.SettingsExpansionDuration.TotalMilliseconds);
     }
 
     [Fact]
@@ -118,15 +118,14 @@ public sealed class PanelTransitionTests
     {
         Assert.Equal(0d, PanelTransition.EaseElasticGrow(0));
         Assert.Equal(1d, PanelTransition.EaseElasticGrow(1));
-        Assert.InRange(PanelTransition.EaseElasticGrow(0.25), 0.15, 0.16);
-        Assert.InRange(PanelTransition.EaseElasticGrow(0.5), 0.49, 0.51);
+        Assert.True(PanelTransition.EaseElasticGrow(0.25) > 0.5d);
+        Assert.True(PanelTransition.EaseElasticGrow(0.5) > 0.8d);
 
         var maximum = Enumerable
             .Range(0, 101)
             .Select(step => PanelTransition.EaseElasticGrow(step / 100d))
             .Max();
-        Assert.True(maximum > 1d);
-        Assert.InRange(maximum, 1d, 1.04d);
+        Assert.Equal(1d, maximum);
     }
 
     [Fact]

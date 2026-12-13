@@ -14,18 +14,17 @@ namespace SoundView.App.Services;
 /// </summary>
 internal static class PanelWheelInterceptor
 {
-    private const int GwlpWndProc = -4;
     private const uint WmMouseWheel = 0x020A;
+    private const nuint SubclassId = 2;
 
     private static readonly EnumChildProc ChildEnumerator = EnumChildCallback;
-    private static readonly WndProc HookedProc = WindowProc;
+    private static readonly SubclassProc HookedProc = WindowProc;
 
-    private static readonly Dictionary<nint, nint> _originalProcs = [];
+    private static readonly HashSet<nint> _hookedWindows = [];
     private static Action<int>? _onWheel;
 
     internal static void Attach(nint topLevelHandle, Action<int> onWheel)
     {
-        Detach();
         _onWheel = onWheel;
         _ = EnumChildWindows(topLevelHandle, ChildEnumerator, nint.Zero);
         Hook(topLevelHandle);
@@ -33,12 +32,12 @@ internal static class PanelWheelInterceptor
 
     internal static void Detach()
     {
-        foreach (var (handle, originalProc) in _originalProcs)
+        foreach (var handle in _hookedWindows)
         {
-            _ = SetWindowLongPtr(handle, GwlpWndProc, originalProc);
+            _ = RemoveWindowSubclass(handle, HookedProc, SubclassId);
         }
 
-        _originalProcs.Clear();
+        _hookedWindows.Clear();
         _onWheel = null;
     }
 
@@ -50,22 +49,24 @@ internal static class PanelWheelInterceptor
 
     private static void Hook(nint handle)
     {
-        if (handle == nint.Zero || _originalProcs.ContainsKey(handle))
+        if (handle == nint.Zero || _hookedWindows.Contains(handle))
         {
             return;
         }
 
-        var original = GetWindowLongPtr(handle, GwlpWndProc);
-        if (original == nint.Zero)
+        if (SetWindowSubclass(handle, HookedProc, SubclassId, 0))
         {
-            return;
+            _hookedWindows.Add(handle);
         }
-
-        _ = SetWindowLongPtr(handle, GwlpWndProc, Marshal.GetFunctionPointerForDelegate(HookedProc));
-        _originalProcs[handle] = original;
     }
 
-    private static nint WindowProc(nint handle, uint message, nint wParam, nint lParam)
+    private static nint WindowProc(
+        nint handle,
+        uint message,
+        nint wParam,
+        nint lParam,
+        nuint subclassId,
+        nuint refData)
     {
         if (message == WmMouseWheel)
         {
@@ -78,28 +79,40 @@ internal static class PanelWheelInterceptor
             return nint.Zero;
         }
 
-        return CallWindowProcW(OriginalOf(handle), handle, message, wParam, lParam);
-    }
-
-    private static nint OriginalOf(nint handle)
-    {
-        return _originalProcs.TryGetValue(handle, out var originalProc)
-            ? originalProc
-            : nint.Zero;
+        return DefSubclassProc(handle, message, wParam, lParam);
     }
 
     private delegate bool EnumChildProc(nint handle, nint lParam);
-    private delegate nint WndProc(nint handle, uint message, nint wParam, nint lParam);
+    private delegate nint SubclassProc(
+        nint handle,
+        uint message,
+        nint wParam,
+        nint lParam,
+        nuint subclassId,
+        nuint refData);
 
     [DllImport("user32.dll")]
     private static extern bool EnumChildWindows(nint parent, EnumChildProc callback, nint lParam);
 
-    [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW", SetLastError = true)]
-    private static extern nint GetWindowLongPtr(nint handle, int index);
+    [DllImport("comctl32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SetWindowSubclass(
+        nint handle,
+        SubclassProc subclassProc,
+        nuint subclassId,
+        nuint refData);
 
-    [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW", SetLastError = true)]
-    private static extern nint SetWindowLongPtr(nint handle, int index, nint value);
+    [DllImport("comctl32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool RemoveWindowSubclass(
+        nint handle,
+        SubclassProc subclassProc,
+        nuint subclassId);
 
-    [DllImport("user32.dll")]
-    private static extern nint CallWindowProcW(nint originalProc, nint handle, uint message, nint wParam, nint lParam);
+    [DllImport("comctl32.dll", SetLastError = true)]
+    private static extern nint DefSubclassProc(
+        nint handle,
+        uint message,
+        nint wParam,
+        nint lParam);
 }
