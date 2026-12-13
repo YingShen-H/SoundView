@@ -151,6 +151,9 @@ public sealed class LayoutEditorContentFramesTests
             ConfigurationDataPathService.Configure(root.FullName);
             var registry = new BuiltInComponentRegistry();
             var coordinator = new SettingsCoordinator();
+            LayoutPreviewConfigurationService.Save(
+                [new LayoutPreviewConfiguration("日常", DateTimeOffset.UtcNow, coordinator.Current.Layout)],
+                "日常");
             var window = new SettingsWindow(coordinator, new SettingsWindowViewModel(), registry,
                 new Schema5ComponentSettingsMapper(registry));
             try
@@ -170,6 +173,9 @@ public sealed class LayoutEditorContentFramesTests
 
                 var contentHost = (FrameworkElement)window.FindName("SettingsPageContentHost");
                 Assert.IsTrue(double.IsPositiveInfinity(contentHost.MaxWidth), "布局编辑器页面应解除 1000px 最大宽度限制。");
+
+                var configCombo = (ComboBox)window.FindName("LayoutPreviewConfigurationComboBox");
+                Assert.AreEqual("日常", configCombo.ToolTip, "初始加载已保存配置时不应标记为已修改。");
 
                 var paletteView = Descendants(window).OfType<ComponentPaletteView>().Single();
                 var model = (LayoutEditorViewModel)paletteView.DataContext;
@@ -203,10 +209,12 @@ public sealed class LayoutEditorContentFramesTests
                 Assert.AreEqual(1, model.SelectedCategoryIndex, "布局变更后组件库不应退回空白页或重置分类。");
                 Assert.AreEqual(1, Descendants(currentPaletteView).OfType<TabControl>().Single().SelectedIndex);
                 Assert.IsTrue(undoButton.IsEnabled, "修改布局后撤销按钮应可用。");
+                Assert.AreEqual("日常（已修改）", configCombo.ToolTip, "修改布局后配置下拉框应提示已修改且不覆盖当前改动。");
 
                 undoButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 Layout();
                 Assert.IsTrue(redoButton.IsEnabled, "执行撤销后重做按钮应可用。");
+                Assert.AreEqual("日常", configCombo.ToolTip, "撤销回原布局后已修改标记应恢复。");
 
                 void Layout()
                 {

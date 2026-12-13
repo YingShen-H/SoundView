@@ -1938,44 +1938,53 @@ public partial class SettingsWindow
             return;
         }
 
-        if (_selectedLayoutPreviewConfigurationName is not null &&
-            !_layoutPreviewConfigurations.Any(configuration => string.Equals(
-                configuration.Name,
-                _selectedLayoutPreviewConfigurationName,
-                StringComparison.OrdinalIgnoreCase)))
+        var previousSyncing = _layoutPreviewConfigurationSyncing;
+        _layoutPreviewConfigurationSyncing = true;
+        try
         {
-            _selectedLayoutPreviewConfigurationName = null;
-        }
-        _layoutPreviewConfigurationDeleteButtons.Clear();
-        LayoutPreviewConfigurationComboBox.Items.Clear();
-        LayoutPreviewConfigurationComboBox.Items.Add(new ComboBoxItem
-        {
-            Content = Loc.Get(_layoutPreviewConfigurations.Count == 0
-                ? "Settings.Layout.EditorNoSavedConfigurations"
-                : "Settings.Layout.EditorConfiguration"),
-            IsEnabled = false
-        });
-        foreach (var configuration in _layoutPreviewConfigurations)
-        {
-            LayoutPreviewConfigurationComboBox.Items.Add(CreateLayoutPreviewConfigurationItem(configuration));
-        }
+            if (_selectedLayoutPreviewConfigurationName is not null &&
+                !_layoutPreviewConfigurations.Any(configuration => string.Equals(
+                    configuration.Name,
+                    _selectedLayoutPreviewConfigurationName,
+                    StringComparison.OrdinalIgnoreCase)))
+            {
+                _selectedLayoutPreviewConfigurationName = null;
+            }
+            _layoutPreviewConfigurationDeleteButtons.Clear();
+            LayoutPreviewConfigurationComboBox.Items.Clear();
+            LayoutPreviewConfigurationComboBox.Items.Add(new ComboBoxItem
+            {
+                Content = Loc.Get(_layoutPreviewConfigurations.Count == 0
+                    ? "Settings.Layout.EditorNoSavedConfigurations"
+                    : "Settings.Layout.EditorConfiguration"),
+                IsEnabled = false
+            });
+            foreach (var configuration in _layoutPreviewConfigurations)
+            {
+                LayoutPreviewConfigurationComboBox.Items.Add(CreateLayoutPreviewConfigurationItem(configuration));
+            }
 
-        var selectedIndex = _layoutPreviewConfigurations
-            .Select((configuration, index) => (configuration, index))
-            .Where(pair => string.Equals(
-                pair.configuration.Name,
-                _selectedLayoutPreviewConfigurationName,
-                StringComparison.OrdinalIgnoreCase))
-            .Select(pair => pair.index)
-            .DefaultIfEmpty(-1)
-            .First();
-        LayoutPreviewConfigurationComboBox.SelectedIndex = selectedIndex < 0
-            ? 0
-            : selectedIndex + 1;
-        LayoutPreviewConfigurationComboBox.ToolTip = selectedIndex >= 0 &&
-            LayoutPreviewConfigurationComboBox.Items[selectedIndex + 1] is ComboBoxItem { ToolTip: string itemToolTip }
-                ? itemToolTip
-                : Loc.Get("Settings.Layout.EditorConfiguration");
+            var selectedIndex = _layoutPreviewConfigurations
+                .Select((configuration, index) => (configuration, index))
+                .Where(pair => string.Equals(
+                    pair.configuration.Name,
+                    _selectedLayoutPreviewConfigurationName,
+                    StringComparison.OrdinalIgnoreCase))
+                .Select(pair => pair.index)
+                .DefaultIfEmpty(-1)
+                .First();
+            LayoutPreviewConfigurationComboBox.SelectedIndex = selectedIndex < 0
+                ? 0
+                : selectedIndex + 1;
+            LayoutPreviewConfigurationComboBox.ToolTip = selectedIndex >= 0 &&
+                LayoutPreviewConfigurationComboBox.Items[selectedIndex + 1] is ComboBoxItem { ToolTip: string itemToolTip }
+                    ? itemToolTip
+                    : Loc.Get("Settings.Layout.EditorConfiguration");
+        }
+        finally
+        {
+            _layoutPreviewConfigurationSyncing = previousSyncing;
+        }
     }
 
     private void ReassertLayoutPreviewConfigurationSelection()
@@ -2035,7 +2044,9 @@ public partial class SettingsWindow
             Padding = new Thickness(0),
             Margin = new Thickness(4, 0, 0, 0),
             Tag = configuration,
-            Visibility = Visibility.Collapsed,
+            Visibility = LayoutPreviewConfigurationComboBox?.IsDropDownOpen == true
+                ? Visibility.Visible
+                : Visibility.Collapsed,
             ToolTip = Loc.Get("Settings.Layout.EditorDeleteConfiguration"),
             Style = TryFindResource("LayoutConfigurationDeleteButtonStyle") as Style
         };
