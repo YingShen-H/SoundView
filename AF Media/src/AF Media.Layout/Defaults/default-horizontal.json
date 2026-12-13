@@ -10,7 +10,7 @@
     "edgeCollapseEnabled": false
   },
   "grid": {
-    "columns": 54,
+    "columns": 75,
     "rows": 24,
     "cellSizeDip": 8
   },
@@ -21,7 +21,7 @@
       "contentAlignment": "center",
       "secondaryContentAlignment": "center",
       "trigger": "always",
-      "proximityDip": 0,
+      "proximityDip": 48,
       "animation": {
         "enabled": false,
         "durationMilliseconds": 0,
@@ -38,7 +38,9 @@
               "type": "artwork",
               "cornerRadiusDip": 6,
               "useMediaPrimaryColor": false,
-              "openSourceOnClick": true
+              "openSourceOnClick": true,
+              "fullFrame": true,
+              "noMediaIconStyle": "starTrail"
             },
             "instanceId": "artwork",
             "enabled": true,
@@ -63,6 +65,11 @@
         "slotId": "unused",
         "children": []
       },
+      "triggeredSlot": {
+        "slotId": "triggered",
+        "children": []
+      },
+      "applicationTriggers": [],
       "instanceId": "always-leading",
       "enabled": true,
       "geometry": {
@@ -74,7 +81,7 @@
         }
       },
       "gridBounds": {
-        "x": 0,
+        "x": 5,
         "y": 0,
         "width": 5,
         "height": 5
@@ -98,15 +105,14 @@
         "children": [
           {
             "kind": "widget",
-            "typeId": "builtin.media-text",
+            "typeId": "builtin.spectrum",
             "settings": {
-              "type": "media-text",
-              "textKind": "title",
-              "enableMarquee": false,
-              "fontSizeDip": 14,
-              "maxLines": 2
+              "type": "spectrum",
+              "bandCount": 12,
+              "refreshRateHz": 30,
+              "sensitivityPercent": 103
             },
-            "instanceId": "title",
+            "instanceId": "widget-c15555991fbb44e190070b3b6558c3a5",
             "enabled": true,
             "geometry": {
               "margin": {
@@ -119,7 +125,60 @@
             "gridBounds": {
               "x": 0,
               "y": 0,
-              "width": 31,
+              "width": 9,
+              "height": 5
+            }
+          },
+          {
+            "kind": "widget",
+            "typeId": "builtin.lyrics",
+            "settings": {
+              "type": "lyrics",
+              "displayMode": "floatingThreeLine",
+              "transition": "fade",
+              "fontSizeDip": 14,
+              "offsetMilliseconds": 0,
+              "enableArcScroll": false
+            },
+            "instanceId": "widget-eb7158f4939343cc80f24b95f3a095eb",
+            "enabled": true,
+            "geometry": {
+              "margin": {
+                "left": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0
+              }
+            },
+            "gridBounds": {
+              "x": 10,
+              "y": 0,
+              "width": 20,
+              "height": 5
+            }
+          },
+          {
+            "kind": "widget",
+            "typeId": "builtin.separator",
+            "settings": {
+              "type": "separator",
+              "thicknessDip": 1,
+              "lengthDip": 22
+            },
+            "instanceId": "widget-93e1cbcdcaf74269b9338b6b8c54b2ca",
+            "enabled": true,
+            "geometry": {
+              "margin": {
+                "left": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0
+              }
+            },
+            "gridBounds": {
+              "x": 9,
+              "y": 0,
+              "width": 1,
               "height": 5
             }
           }
@@ -174,7 +233,7 @@
               }
             },
             "gridBounds": {
-              "x": 20,
+              "x": 19,
               "y": 1,
               "width": 3,
               "height": 3
@@ -199,7 +258,7 @@
               }
             },
             "gridBounds": {
-              "x": 24,
+              "x": 23,
               "y": 1,
               "width": 3,
               "height": 3
@@ -224,7 +283,7 @@
               }
             },
             "gridBounds": {
-              "x": 28,
+              "x": 27,
               "y": 1,
               "width": 3,
               "height": 3
@@ -232,6 +291,120 @@
           }
         ]
       },
+      "triggeredSlot": {
+        "slotId": "triggered",
+        "children": [
+          {
+            "kind": "widget",
+            "typeId": "builtin.system-cpu",
+            "settings": {
+              "type": "dedicated-metric",
+              "openTaskManagerOnClick": false,
+              "refreshIntervalMilliseconds": 1000,
+              "fontSizeDip": 11,
+              "fontWeight": 400
+            },
+            "instanceId": "widget-02f559b067bf4e2fb792c74525b34fe5",
+            "enabled": true,
+            "geometry": {
+              "margin": {
+                "left": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0
+              }
+            },
+            "gridBounds": {
+              "x": 1,
+              "y": 1,
+              "width": 7,
+              "height": 3
+            }
+          },
+          {
+            "kind": "widget",
+            "typeId": "builtin.system-gpu",
+            "settings": {
+              "type": "dedicated-metric",
+              "openTaskManagerOnClick": false,
+              "refreshIntervalMilliseconds": 1000,
+              "fontSizeDip": 11,
+              "fontWeight": 400
+            },
+            "instanceId": "widget-dcd937d720a842389b56c1c8806b3bbe",
+            "enabled": true,
+            "geometry": {
+              "margin": {
+                "left": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0
+              }
+            },
+            "gridBounds": {
+              "x": 8,
+              "y": 1,
+              "width": 7,
+              "height": 3
+            }
+          },
+          {
+            "kind": "widget",
+            "typeId": "builtin.cpu-temperature",
+            "settings": {
+              "type": "dedicated-metric",
+              "openTaskManagerOnClick": false,
+              "refreshIntervalMilliseconds": 1000,
+              "fontSizeDip": 11,
+              "fontWeight": 400
+            },
+            "instanceId": "widget-46bbf6e69d014fdaae5c13daf1135dfa",
+            "enabled": true,
+            "geometry": {
+              "margin": {
+                "left": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0
+              }
+            },
+            "gridBounds": {
+              "x": 15,
+              "y": 1,
+              "width": 7,
+              "height": 3
+            }
+          },
+          {
+            "kind": "widget",
+            "typeId": "builtin.gpu-temperature",
+            "settings": {
+              "type": "dedicated-metric",
+              "openTaskManagerOnClick": false,
+              "refreshIntervalMilliseconds": 1000,
+              "fontSizeDip": 11,
+              "fontWeight": 400
+            },
+            "instanceId": "widget-ca708d6ba2be4ad8ad9ad96f54dcb6dd",
+            "enabled": true,
+            "geometry": {
+              "margin": {
+                "left": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0
+              }
+            },
+            "gridBounds": {
+              "x": 22,
+              "y": 1,
+              "width": 7,
+              "height": 3
+            }
+          }
+        ]
+      },
+      "applicationTriggers": [],
       "instanceId": "media-interaction",
       "enabled": true,
       "geometry": {
@@ -243,9 +416,9 @@
         }
       },
       "gridBounds": {
-        "x": 5,
+        "x": 10,
         "y": 0,
-        "width": 31,
+        "width": 30,
         "height": 5
       }
     },
@@ -284,7 +457,7 @@
               }
             },
             "gridBounds": {
-              "x": 1,
+              "x": 3,
               "y": 1,
               "width": 3,
               "height": 3
@@ -309,7 +482,7 @@
               }
             },
             "gridBounds": {
-              "x": 5,
+              "x": 0,
               "y": 1,
               "width": 3,
               "height": 3
@@ -336,9 +509,34 @@
               }
             },
             "gridBounds": {
-              "x": 8,
+              "x": 9,
               "y": 1,
-              "width": 10,
+              "width": 9,
+              "height": 3
+            }
+          },
+          {
+            "kind": "widget",
+            "typeId": "builtin.command",
+            "settings": {
+              "type": "command",
+              "command": "selectInputDevice",
+              "buttonSizeDip": 24
+            },
+            "instanceId": "widget-6776898cec3c400b892a92fccb7dc2e2",
+            "enabled": true,
+            "geometry": {
+              "margin": {
+                "left": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0
+              }
+            },
+            "gridBounds": {
+              "x": 6,
+              "y": 1,
+              "width": 3,
               "height": 3
             }
           }
@@ -348,6 +546,11 @@
         "slotId": "unused",
         "children": []
       },
+      "triggeredSlot": {
+        "slotId": "triggered",
+        "children": []
+      },
+      "applicationTriggers": [],
       "instanceId": "always-trailing",
       "enabled": true,
       "geometry": {
@@ -359,9 +562,9 @@
         }
       },
       "gridBounds": {
-        "x": 36,
+        "x": 40,
         "y": 0,
-        "width": 18,
+        "width": 19,
         "height": 5
       }
     }

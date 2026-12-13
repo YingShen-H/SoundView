@@ -42,7 +42,7 @@ public readonly record struct WindowSettings(
     public bool HideTrailingContainerWhenNoMedia { get; init; }
 
     public static WindowSettings Default { get; } = new(
-        false,
+        true,
         WindowHostMode.Taskbar,
         PlayerLayoutMode.Automatic,
         100,

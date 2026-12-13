@@ -47,7 +47,7 @@ public sealed class FontSelectionSettingsWindowTests
                 latin.ApplyTemplate();
                 cjk.ApplyTemplate();
                 var preview = (TextBlock)window.FindName("FontPreviewText");
-                AssertSelection("Segoe UI", "微软雅黑");
+                AssertSelection("跟随中文字体", "系统默认");
 
                 latin.SelectedIndex = (int)LatinFontPreset.Verdana;
                 cjk.SelectedIndex = (int)CjkFontPreset.SimSun;

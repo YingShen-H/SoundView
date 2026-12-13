@@ -475,7 +475,9 @@ public sealed class ComponentLayoutSurfaceTests
         surface.Arrange(new Rect(0, 0, 900, 300));
         surface.UpdateLayout();
 
-        var view = EnumerateVisualDescendants(surface).OfType<InputDeviceView>().Single();
+        var view = EnumerateVisualDescendants(surface)
+            .OfType<InputDeviceView>()
+            .Single(item => (item.DataContext as InputDeviceViewModel)?.InstanceId == "test-input-device");
         var button = EnumerateVisualDescendants(view).OfType<Button>().Single(item => item.Name == "DeviceButton");
         var host = VisualTreeHelper.GetParent(view);
         while (host is not null && host is not ContentControl)

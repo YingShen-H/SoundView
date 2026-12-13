@@ -327,7 +327,9 @@ public sealed class ComponentViewModelTests
             viewFactory: factory).Compose(profile);
 
         var widgetCount = profile.Containers
-            .SelectMany(container => container.PrimarySlot.Children.Concat(container.SecondarySlot.Children))
+            .SelectMany(container => container.PrimarySlot.Children
+                .Concat(container.SecondarySlot.Children)
+                .Concat(container.TriggeredSlot?.Children ?? []))
             .OfType<LayoutWidgetElement>()
             .Count(widget => widget.Enabled);
 

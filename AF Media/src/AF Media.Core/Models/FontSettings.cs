@@ -43,15 +43,15 @@ public readonly record struct FontSettings(
 {
     public const int MinWeight = 300;
     public const int MaxWeight = 900;
-    public const int DefaultWeight = 600;
+    public const int DefaultWeight = 605;
 
     /// <summary>
     /// 默认组合：西文 Segoe UI + 中文微软雅黑，中西文混排观感最接近 Windows 原生。
     /// 图标字体（AppIconFontFamily）不参与预设，始终为 Segoe Fluent Icons。
     /// </summary>
     public static FontSettings Default { get; } = new(
-        LatinFontPreset.SegoeUi,
-        CjkFontPreset.MicrosoftYaHei,
+        LatinFontPreset.FollowCjk,
+        CjkFontPreset.SystemDefault,
         DefaultWeight);
 
     public static int NormalizeWeight(int weight) =>

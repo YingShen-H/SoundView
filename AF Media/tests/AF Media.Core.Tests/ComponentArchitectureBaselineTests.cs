@@ -387,10 +387,13 @@ public sealed class ComponentArchitectureBaselineTests
         var features = LayoutComponentFeatureQueryService.Resolve(profile);
 
         Assert.Contains(AFMedia.Layout.Models.MetricKind.SystemMemory, features.RequestedMetrics);
-        Assert.DoesNotContain(AFMedia.Layout.Models.MetricKind.SystemCpu, features.RequestedMetrics);
-        Assert.IsFalse(features.SpectrumEnabled);
+        Assert.Contains(AFMedia.Layout.Models.MetricKind.SystemCpu, features.RequestedMetrics);
+        Assert.Contains(AFMedia.Layout.Models.MetricKind.SystemGpu, features.RequestedMetrics);
+        Assert.Contains(AFMedia.Layout.Models.MetricKind.CpuTemperature, features.RequestedMetrics);
+        Assert.Contains(AFMedia.Layout.Models.MetricKind.GpuTemperature, features.RequestedMetrics);
+        Assert.IsTrue(features.SpectrumEnabled);
         Assert.IsTrue(features.OutputDeviceEnabled);
-        Assert.IsFalse(features.InputDeviceEnabled);
+        Assert.IsTrue(features.InputDeviceEnabled);
         Assert.IsTrue(features.VolumeEnabled);
         Assert.IsFalse(features.OpenTaskManagerOnClick);
         Assert.AreEqual(1000, features.MinimumMetricRefreshIntervalMilliseconds);
@@ -471,14 +474,23 @@ public sealed class ComponentArchitectureBaselineTests
                     {
                         Children = container.PrimarySlot.Children
                             .Where(child => child is not LayoutWidgetElement widget ||
-                                !IsMetricType(widget.TypeId))
+                                (!IsMetricType(widget.TypeId) && widget.TypeId != ComponentTypeIds.Spectrum))
                             .ToArray()
                     },
                     SecondarySlot = container.SecondarySlot with
                     {
                         Children = container.SecondarySlot.Children
                             .Where(child => child is not LayoutWidgetElement widget ||
-                                !IsMetricType(widget.TypeId))
+                                (!IsMetricType(widget.TypeId) && widget.TypeId != ComponentTypeIds.Spectrum))
+                            .ToArray()
+                    },
+                    TriggeredSlot = container.TriggeredSlot is null
+                        ? null
+                        : container.TriggeredSlot with
+                    {
+                        Children = container.TriggeredSlot.Children
+                            .Where(child => child is not LayoutWidgetElement widget ||
+                                (!IsMetricType(widget.TypeId) && widget.TypeId != ComponentTypeIds.Spectrum))
                             .ToArray()
                     }
                 }).ToArray()

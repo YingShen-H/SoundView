@@ -461,10 +461,10 @@ public sealed class LayoutGridConstraintTests
 
         Assert.IsTrue(result.Success, result.Failure.ToString());
         Assert.AreEqual(
-            new LayoutGridRect(5, 0, 32, 5),
+            new LayoutGridRect(10, 0, 31, 5),
             LayoutGridConstraintService.FindContainer(result.Updated!, "media-interaction")!.GridBounds);
         Assert.AreEqual(
-            new LayoutGridRect(37, 0, 18, 5),
+            new LayoutGridRect(41, 0, 19, 5),
             LayoutGridConstraintService.FindContainer(result.Updated!, "always-trailing")!.GridBounds);
     }
 

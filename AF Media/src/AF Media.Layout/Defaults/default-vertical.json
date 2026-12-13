@@ -38,7 +38,9 @@
               "type": "artwork",
               "cornerRadiusDip": 6,
               "useMediaPrimaryColor": false,
-              "openSourceOnClick": true
+              "openSourceOnClick": true,
+              "fullFrame": true,
+              "noMediaIconStyle": "starTrail"
             },
             "instanceId": "artwork",
             "enabled": true,
@@ -63,6 +65,11 @@
         "slotId": "unused",
         "children": []
       },
+      "triggeredSlot": {
+        "slotId": "triggered",
+        "children": []
+      },
+      "applicationTriggers": [],
       "instanceId": "always-leading",
       "enabled": true,
       "geometry": {
@@ -232,6 +239,11 @@
           }
         ]
       },
+      "triggeredSlot": {
+        "slotId": "triggered",
+        "children": []
+      },
+      "applicationTriggers": [],
       "instanceId": "media-interaction",
       "enabled": true,
       "geometry": {
@@ -323,6 +335,11 @@
         "slotId": "unused",
         "children": []
       },
+      "triggeredSlot": {
+        "slotId": "triggered",
+        "children": []
+      },
+      "applicationTriggers": [],
       "instanceId": "always-trailing",
       "enabled": true,
       "geometry": {
