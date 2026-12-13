@@ -60,6 +60,33 @@ public sealed class DesktopSnapshotServiceTests : IDisposable
         Assert.Null(await DesktopSnapshotService.UpdateBlurFileAsync(30, CancellationToken.None));
     }
 
+    [Fact]
+    public async Task CaptureFrameAndUpdateBlurFrameProvideInMemoryPixelsAndRawSampling()
+    {
+        var frame = await DesktopSnapshotService.CaptureFrameAsync(
+            new RectInt32(0, 0, 48, 36),
+            6,
+            IntPtr.Zero,
+            CancellationToken.None);
+        Assert.NotNull(frame);
+        Assert.Equal(48, frame.Width);
+        Assert.Equal(36, frame.Height);
+        Assert.Equal(48 * 36 * 4, frame.Pixels.Length);
+
+        Assert.True(DesktopSnapshotService.TrySampleRawRegion(
+            new RectInt32(4, 4, 16, 8),
+            out var sampleBytes,
+            out var sampleStride));
+        Assert.Equal(16 * 4, sampleStride);
+        Assert.Equal(16 * 8 * 4, sampleBytes.Length);
+
+        var updated = await DesktopSnapshotService.UpdateBlurFrameAsync(20, CancellationToken.None);
+        Assert.NotNull(updated);
+        Assert.Equal(48, updated.Width);
+        Assert.Equal(36, updated.Height);
+        Assert.Equal(48 * 36 * 4, updated.Pixels.Length);
+    }
+
     private static Task<string?> CaptureAsync(RectInt32 bounds, CancellationToken cancellation = default) =>
         DesktopSnapshotService.CaptureFileAsync(bounds, 12, cancellation);
 

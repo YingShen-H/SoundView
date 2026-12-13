@@ -1023,7 +1023,7 @@
                     <Border x:Name="BlurSliderCard" Style="{StaticResource CardStyle}">
                         <StackPanel Spacing="1.5">
                             <Grid ColumnDefinitions="*,Auto"><TextBlock Text="面板背景材质强度" Style="{StaticResource TitleStyle}" /><TextBlock x:Name="BlurValueText" Grid.Column="1" Text="28" FontFamily="Consolas" FontSize="12" FontWeight="SemiBold" Foreground="#FF38BDF8" /></Grid>
-                            <TextBlock Text="5～60；原生玻璃调整材质浓度，兼容快照调整模糊程度" Style="{StaticResource DescriptionStyle}" TextWrapping="Wrap" />
+                            <TextBlock Text="5～60；实时调整面板背景模糊半径" Style="{StaticResource DescriptionStyle}" TextWrapping="Wrap" />
                             <controls:AudioLevelSlider x:Name="BlurSlider" Margin="1,0,1,0"
                                                        AutomationProperties.Name="面板背景材质强度"
                                                        Minimum="5" Maximum="60" StepFrequency="1"

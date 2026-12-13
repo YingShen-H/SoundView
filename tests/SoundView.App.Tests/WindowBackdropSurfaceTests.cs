@@ -130,4 +130,18 @@ public sealed class WindowBackdropSurfaceTests
             WindowBackdropService.GetAcrylicLuminosityOpacity(60, BackdropMaterialMode.FrostedGlass),
             WindowBackdropService.GetAcrylicLuminosityOpacity(100, BackdropMaterialMode.FrostedGlass));
     }
+    [Fact]
+    public void VariableRadiusBackdropAndLiveRefreshFollowSystemPolicy()
+    {
+        var normalPolicy = new SoundView.Shared.SystemBackdropPolicy(true, true, false, 0, false);
+        var energySaverPolicy = normalPolicy with { EnergySaverStatus = 1 };
+        var highContrastPolicy = normalPolicy with { HighContrast = true };
+
+        Assert.True(WindowBackdropService.ShouldUseVariableRadiusBackdrop(true, normalPolicy));
+        Assert.True(WindowBackdropService.ShouldUseLiveBackdropRefresh(true, normalPolicy));
+        Assert.True(WindowBackdropService.ShouldUseVariableRadiusBackdrop(true, energySaverPolicy));
+        Assert.False(WindowBackdropService.ShouldUseLiveBackdropRefresh(true, energySaverPolicy));
+        Assert.False(WindowBackdropService.ShouldUseVariableRadiusBackdrop(true, highContrastPolicy));
+        Assert.False(WindowBackdropService.ShouldUseLiveBackdropRefresh(true, highContrastPolicy));
+    }
 }

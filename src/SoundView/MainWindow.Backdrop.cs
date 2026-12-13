@@ -1,6 +1,8 @@
+using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Dispatching;
 using SoundView.Shared;
 using SoundView.App.Services;
+using SoundView.Core.Configuration;
 using SoundView.App.ViewModels;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -28,10 +30,15 @@ public sealed partial class MainWindow
     private CancellationTokenSource? _blurUpdateCancellation;
     private int _blurUpdateVersion;
     private bool _blurUpdatePendingAfterCapture;
+    private int _lastAppliedBlurRadius = -1;
+    private WriteableBitmap? _backdropBitmap;
     private readonly HashSet<string> _pendingSnapshotFiles = [];
+    private static readonly TimeSpan LiveBackdropRefreshInterval = TimeSpan.FromMilliseconds(45);
     private static readonly TimeSpan HeaderContrastPollInterval = TimeSpan.FromMilliseconds(220);
     private readonly SnapshotCaptureSchedule _snapshotCaptureSchedule = new();
     private RectInt32? _snapshotCaptureBounds;
+    private DispatcherQueueTimer? _liveBackdropTimer;
+    private int _liveBackdropCaptureInProgress;
     private DispatcherQueueTimer? _headerContrastTimer;
     private int _headerContrastSampleInProgress;
     private bool _useLightHeaderLeftForeground;
@@ -52,9 +59,13 @@ public sealed partial class MainWindow
     }
 
     private bool ShouldUseSnapshotBackdrop() =>
-        !_isWindowClosed && WindowBackdropService.ShouldUseSnapshotFallback(
+        !_isWindowClosed && WindowBackdropService.ShouldUseVariableRadiusBackdrop(
             LiveRouteState.IsWindowBackdropEnabled,
-            WindowBackdropService.IsNativeBackdropApplied,
+            _backdropPolicyMonitor.Current);
+
+    private bool ShouldUseLiveBackdropRefresh() =>
+        !_isWindowClosed && WindowBackdropService.ShouldUseLiveBackdropRefresh(
+            LiveRouteState.IsWindowBackdropEnabled,
             _backdropPolicyMonitor.Current);
 
     private bool HasSnapshotCovering(RectInt32 target) =>
@@ -67,20 +78,9 @@ public sealed partial class MainWindow
         if (_isWindowClosed) return;
         var policy = _backdropPolicyMonitor.Current;
         SettingsView.SetBackdropPolicy(policy);
-        if (WindowBackdropService.Apply(this, LiveRouteState.IsWindowBackdropEnabled,
-                RootSurface.ActualTheme, LiveRouteState.PanelBlurRadius,
-                LiveRouteState.BackdropMaterialMode, policy))
-        {
-            ClearDesktopSnapshotBackdrop();
-            // A transparent SolidColorBrush can make WinUI's custom popup surface opaque.
-            // Keep the verified native path's null brush so live DWM remains visible.
-            RootSurface.Background = null;
-            RequestHeaderBackdropContrastUpdate();
-            return;
-        }
-
         if (ShouldUseSnapshotBackdrop())
         {
+            WindowBackdropService.EnsureTransparentIsland(this, isEnabled: true);
             UpdateSnapshotSurface();
             if (_snapshotCaptureSchedule.Request(
                     _panelOperationPending, !_isHiddenToTray, DesktopSnapshotImage.Source is not null)
@@ -88,14 +88,17 @@ public sealed partial class MainWindow
             {
                 _ = RunPanelTaskAsync(RefreshSnapshotForCurrentPanelAsync);
             }
-            else if (DesktopSnapshotImage.Source is not null)
+            else if (DesktopSnapshotImage.Source is not null
+                && _lastAppliedBlurRadius != LiveRouteState.PanelBlurRadius)
             {
                 RequestBlurUpdate();
             }
+            EnsureLiveBackdropTimerState();
             RequestHeaderBackdropContrastUpdate();
             return;
         }
 
+        WindowBackdropService.EnsureTransparentIsland(this, isEnabled: false);
         ClearDesktopSnapshotBackdrop();
         RootSurface.Background = WindowBackdropService.CreateFallbackSurfaceBrush();
         RequestHeaderBackdropContrastUpdate();
@@ -136,6 +139,7 @@ public sealed partial class MainWindow
         if (!_isHiddenToTray)
         {
             StartDeactivationMonitor();
+            EnsureLiveBackdropTimerState();
             if (_resizePendingDuringVisibilityMotion && _visibilityMotion == PanelVisibilityMotion.None)
             {
                 _resizePendingDuringVisibilityMotion = false;
@@ -174,12 +178,15 @@ public sealed partial class MainWindow
 
     private void ClearDesktopSnapshotBackdrop()
     {
+        StopLiveBackdropTimer();
         _snapshotCaptureSchedule.Clear();
         ++_snapshotImageRequestVersion;
         CancelPendingSnapshotCapture();
         CancelPendingBlurUpdate();
         _snapshotTransition?.Stop();
         _snapshotTransition = null;
+        _lastAppliedBlurRadius = -1;
+        _backdropBitmap = null;
         DesktopSnapshotImage.Source = null;
         PendingDesktopSnapshotImage.Source = null;
         PendingDesktopSnapshotImage.Opacity = 0;
@@ -199,6 +206,70 @@ public sealed partial class MainWindow
         if (!_panelOperationPending) RestoreWindowAfterSnapshotCapture();
     }
 
+    private RectInt32 GetPanelCaptureTargetRect(RectInt32 target)
+    {
+        var maxWidth = PanelDpiGeometry.CalculatePanelSize(
+            new SizeInt32(RouteConfiguration.MaximumPanelWidth, PopupHeight),
+            PopupMinimumHeight,
+            _panelDisplayArea?.WorkArea,
+            _panelDpi,
+            PopupMargin).Width;
+        if (maxWidth <= target.Width)
+        {
+            return target;
+        }
+
+        var maxRect = CalculateWindowRect(new SizeInt32(maxWidth, target.Height));
+        var left = Math.Min(target.X, maxRect.X);
+        var right = Math.Max(target.X + target.Width, maxRect.X + maxRect.Width);
+        return new RectInt32(left, target.Y, right - left, target.Height);
+    }
+
+    private void ApplyBackdropFrame(
+        BlurredDesktopFrame frame,
+        RectInt32? captureBounds = null,
+        RectInt32? viewport = null)
+    {
+        if (frame.Width <= 0
+            || frame.Height <= 0
+            || frame.Pixels.Length < frame.Width * frame.Height * 4)
+        {
+            return;
+        }
+
+        if (_backdropBitmap is null
+            || _backdropBitmap.PixelWidth != frame.Width
+            || _backdropBitmap.PixelHeight != frame.Height)
+        {
+            _backdropBitmap = new WriteableBitmap(frame.Width, frame.Height);
+        }
+
+        using (var stream = _backdropBitmap.PixelBuffer.AsStream())
+        {
+            stream.Position = 0;
+            stream.Write(frame.Pixels, 0, frame.Width * frame.Height * 4);
+        }
+
+        _backdropBitmap.Invalidate();
+        ++_snapshotImageRequestVersion;
+        _snapshotTransition?.Stop();
+        _snapshotTransition = null;
+        PendingDesktopSnapshotImage.Source = null;
+        PendingDesktopSnapshotImage.Opacity = 0;
+        if (captureBounds is { } bounds && viewport is { } target)
+        {
+            SetSnapshotImageBounds(bounds, target);
+        }
+
+        if (!ReferenceEquals(DesktopSnapshotImage.Source, _backdropBitmap))
+        {
+            DesktopSnapshotImage.Source = _backdropBitmap;
+        }
+
+        DesktopSnapshotImage.Opacity = 1;
+        UpdateSnapshotSurface();
+    }
+
     private async Task CaptureDesktopSnapshotAsync(RectInt32 target)
     {
         if (!ShouldUseSnapshotBackdrop()) return;
@@ -214,11 +285,20 @@ public sealed partial class MainWindow
         // Include the taskbar as well: the reveal animation starts below its resting
         // rectangle. Crop the selected monitor's strip by screen coordinates as the
         // window grows or switches from above to below a media-widget anchor.
-        var captureBounds = SnapshotViewportGeometry.GetCaptureRegion(target, _panelDisplayArea?.OuterBounds);
-        string? path = null;
+        var captureBounds = SnapshotViewportGeometry.GetCaptureRegion(
+            GetPanelCaptureTargetRect(target),
+            _panelDisplayArea?.OuterBounds);
         try
         {
-            if (!_snapshotWindowHidden)
+            var frame = await DesktopSnapshotService.CaptureFrameAsync(
+                captureBounds,
+                radius,
+                _windowHandle,
+                cancellation.Token);
+            if (frame is null
+                && !_snapshotWindowHidden
+                && NativeMethods.IsWindowVisible(_windowHandle)
+                && !NativeMethods.IsOffAllDisplays(_windowHandle))
             {
                 _snapshotWindowRect = GetCurrentWindowRect();
                 _snapshotWindowHidden = true;
@@ -229,36 +309,34 @@ public sealed partial class MainWindow
                 // A freshly created HWND can already be invisible. Parking does not show
                 // it, so the eventual reveal must still call AppWindow.Show in that case.
                 if (!wasNativeVisible) _isParkedOffscreen = false;
+                frame = await DesktopSnapshotService.CaptureFrameAsync(
+                    captureBounds,
+                    radius,
+                    IntPtr.Zero,
+                    cancellation.Token);
             }
-            path = await DesktopSnapshotService.CaptureFileAsync(captureBounds, radius, cancellation.Token);
-            if (path is null)
+
+            if (frame is null)
             {
                 DiagnosticsLogService.Write("backdrop-snapshot-capture-failed",
                     details: $"Bounds={FormatRect(captureBounds)};Viewport={FormatRect(target)};{_backdropPolicyMonitor.Current}");
                 return;
             }
-            var image = await DecodeSnapshotImageAsync(path, cancellation.Token);
+
             if (version != _snapshotCaptureVersion || !ShouldUseSnapshotBackdrop()
                 || _isHiddenToTray || _isWindowClosed) return;
 
-            ++_snapshotImageRequestVersion;
-            _snapshotTransition?.Stop();
-            _snapshotTransition = null;
-            PendingDesktopSnapshotImage.Source = null;
-            PendingDesktopSnapshotImage.Opacity = 0;
-            SetSnapshotImageBounds(captureBounds, target);
-            DesktopSnapshotImage.Source = image;
-            DesktopSnapshotImage.Opacity = 1;
-            UpdateSnapshotSurface();
+            _lastAppliedBlurRadius = radius;
+            ApplyBackdropFrame(frame, captureBounds, target);
             RequestHeaderBackdropContrastUpdate(target);
+            EnsureLiveBackdropTimerState();
             _blurUpdatePendingAfterCapture |= radius != LiveRouteState.PanelBlurRadius;
             DiagnosticsLogService.Write("backdrop-snapshot-ready",
-                details: $"Bounds={FormatRect(captureBounds)};Viewport={FormatRect(target)};Strength={radius};{_backdropPolicyMonitor.Current}");
+                details: $"Bounds={FormatRect(captureBounds)};Viewport={FormatRect(target)};Strength={radius};Live={ShouldUseLiveBackdropRefresh()};{_backdropPolicyMonitor.Current}");
         }
         catch (OperationCanceledException) { }
         finally
         {
-            DesktopSnapshotService.DeleteImageFile(path);
             if (ReferenceEquals(_snapshotCaptureCancellation, cancellation))
                 _snapshotCaptureCancellation = null;
             cancellation.Dispose();
@@ -363,15 +441,14 @@ public sealed partial class MainWindow
 
     private async Task ApplyBlurUpdateAsync(int radius, int version, CancellationTokenSource cancellation)
     {
-        string? path = null;
         try
         {
-            path = await DesktopSnapshotService.UpdateBlurFileAsync(radius, cancellation.Token);
-            if (path is null) return;
-            var image = await DecodeSnapshotImageAsync(path, cancellation.Token);
+            var frame = await DesktopSnapshotService.UpdateBlurFrameAsync(radius, cancellation.Token);
+            if (frame is null) return;
             if (version != _blurUpdateVersion || !ShouldUseSnapshotBackdrop()
                 || _isHiddenToTray || _isWindowClosed) return;
-            SetSnapshotImageWhenReady(image);
+            _lastAppliedBlurRadius = radius;
+            ApplyBackdropFrame(frame);
         }
         catch (OperationCanceledException) { }
         catch (Exception exception)
@@ -381,7 +458,6 @@ public sealed partial class MainWindow
         }
         finally
         {
-            DesktopSnapshotService.DeleteImageFile(path);
             if (ReferenceEquals(_blurUpdateCancellation, cancellation))
                 _blurUpdateCancellation = null;
             cancellation.Dispose();
@@ -451,6 +527,94 @@ public sealed partial class MainWindow
         };
         _snapshotTransition = transition;
         transition.Begin();
+    }
+
+    private void EnsureLiveBackdropTimerState()
+    {
+        if (_isWindowClosed
+            || _isHiddenToTray
+            || !ShouldUseLiveBackdropRefresh()
+            || DesktopSnapshotImage.Source is null)
+        {
+            StopLiveBackdropTimer();
+            return;
+        }
+
+        if (_liveBackdropTimer is null)
+        {
+            _liveBackdropTimer = _dispatcherQueue?.CreateTimer();
+            if (_liveBackdropTimer is null)
+            {
+                return;
+            }
+
+            _liveBackdropTimer.Interval = LiveBackdropRefreshInterval;
+            _liveBackdropTimer.IsRepeating = true;
+            _liveBackdropTimer.Tick += (_, _) => _ = RefreshLiveBackdropTickAsync();
+        }
+
+        if (!_liveBackdropTimer.IsRunning)
+        {
+            _liveBackdropTimer.Start();
+        }
+    }
+
+    private void StopLiveBackdropTimer() => _liveBackdropTimer?.Stop();
+
+    private async Task RefreshLiveBackdropTickAsync()
+    {
+        if (_isWindowClosed
+            || _isHiddenToTray
+            || _isParkedOffscreen
+            || _snapshotWindowHidden
+            || _panelOperationPending
+            || _visibilityMotion != PanelVisibilityMotion.None
+            || _panelAnimator?.IsRunning == true
+            || _snapshotCaptureCancellation is not null
+            || _blurUpdateCancellation is not null
+            || !ShouldUseLiveBackdropRefresh()
+            || DesktopSnapshotImage.Source is null)
+        {
+            return;
+        }
+
+        if (Interlocked.CompareExchange(ref _liveBackdropCaptureInProgress, 1, 0) != 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var radius = LiveRouteState.PanelBlurRadius;
+            var frame = await DesktopSnapshotService.CaptureLiveFrameAsync(
+                radius,
+                _windowHandle,
+                CancellationToken.None);
+            if (frame is null
+                || _isWindowClosed
+                || _isHiddenToTray
+                || _isParkedOffscreen
+                || _snapshotWindowHidden
+                || _panelOperationPending
+                || !ShouldUseSnapshotBackdrop())
+            {
+                return;
+            }
+
+            _lastAppliedBlurRadius = radius;
+            ApplyBackdropFrame(frame);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLogService.Write("backdrop-live-refresh-failed", exception);
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _liveBackdropCaptureInProgress, 0);
+        }
     }
 
     private void EnsureHeaderContrastTimerStarted()

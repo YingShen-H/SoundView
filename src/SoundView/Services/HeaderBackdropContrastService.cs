@@ -155,6 +155,35 @@ internal static class HeaderBackdropContrastService
 
         try
         {
+            if (DesktopSnapshotService.TrySampleRawRegion(stripBounds, out var rawBuffer, out var rawStride))
+            {
+                var leftRange = GetZoneHorizontalRange(stripBounds.Width, dpi, isRightZone: false);
+                var rightRange = GetZoneHorizontalRange(stripBounds.Width, dpi, isRightZone: true);
+
+                leftLuminance = ComputeZoneAverageLuminance(
+                    rawBuffer,
+                    rawStride,
+                    stripBounds.Height,
+                    leftRange.StartX,
+                    leftRange.EndX);
+                rightLuminance = ComputeZoneAverageLuminance(
+                    rawBuffer,
+                    rawStride,
+                    stripBounds.Height,
+                    rightRange.StartX,
+                    rightRange.EndX);
+                var topAverageLuminance = ComputeZoneAverageLuminance(
+                    rawBuffer,
+                    rawStride,
+                    stripBounds.Height,
+                    0,
+                    stripBounds.Width);
+                surfaceLuminance = TrySampleBodyMarginLuminance(windowBounds, dpi, out var bodyLuminance)
+                    ? Math.Max(topAverageLuminance, bodyLuminance)
+                    : topAverageLuminance;
+                return true;
+            }
+
             using var bitmap = new Bitmap(
                 stripBounds.Width,
                 stripBounds.Height,
@@ -248,6 +277,12 @@ internal static class HeaderBackdropContrastService
 
         try
         {
+            if (DesktopSnapshotService.TrySampleRawRegion(bounds, out var rawBuffer, out var rawStride))
+            {
+                luminance = ComputeZoneAverageLuminance(rawBuffer, rawStride, bounds.Height, 0, bounds.Width);
+                return true;
+            }
+
             using var bitmap = new Bitmap(bounds.Width, bounds.Height, PixelFormat.Format32bppArgb);
             using (var graphics = Graphics.FromImage(bitmap))
             {

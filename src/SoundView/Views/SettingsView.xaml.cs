@@ -885,11 +885,9 @@ public sealed partial class SettingsView : UserControl
         var reason = _backdropPolicy?.Reason;
         var text = reason switch
         {
-            "transparency-disabled" => "Windows 透明效果已关闭，当前使用兼容快照模糊。请在 Windows 设置 → 个性化 → 颜色中开启透明效果，恢复实时玻璃。",
-            "energy-saver" => "Windows 节能模式限制了原生玻璃，当前使用兼容快照模糊。关闭节能模式后会自动恢复实时玻璃。",
+            "energy-saver" => "Windows 节能模式已开启，当前暂停后台动态刷新以节省电量，关闭节能模式后会自动恢复实时动态模糊。",
             "high-contrast" => "Windows 高对比度已开启，当前使用实色背景以保持文字清晰。",
-            "remote-session" => "远程会话中使用兼容快照模糊，返回本地会话后会自动恢复实时玻璃。",
-            "advanced-effects-disabled" => "Windows 已限制高级视觉效果，当前使用兼容快照模糊。系统允许后会自动恢复实时玻璃。",
+            "remote-session" => "远程会话中暂停后台动态刷新，返回本地会话后会自动恢复实时动态模糊。",
             _ => string.Empty,
         };
         var visibility = isEnabled && text.Length > 0

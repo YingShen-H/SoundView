@@ -214,6 +214,7 @@ public sealed partial class MainWindow : Window
     {
         SetRoutePanelVisible(false);
         StopDeactivationMonitor();
+        StopLiveBackdropTimer();
         StopHeaderContrastTimer();
         if (IsTrayAvailable || _dispatcherQueue is null || _trayRetryTimer is not null)
         {
@@ -259,6 +260,7 @@ public sealed partial class MainWindow : Window
         SnapToRoutePanel();
         _isHiddenToTray = false;
         StopDeactivationMonitor();
+        StopLiveBackdropTimer();
         StopHeaderContrastTimer();
         try
         {
@@ -277,6 +279,7 @@ public sealed partial class MainWindow : Window
             SampleAndApplyHeaderBackdropContrastImmediate(CalculateRouteWindowRect());
             BeginShowAnimation();
             EnsureHeaderContrastTimerStarted();
+            EnsureLiveBackdropTimerState();
             _snapshotWindowHidden = false;
             UpdateSnapshotViewportForCurrentWindow();
             QueueDpiLayoutRefresh();
@@ -392,6 +395,7 @@ public sealed partial class MainWindow : Window
         _foregroundWaitDeadline = default;
         _deactivationObservedAt = default;
         StopDeactivationMonitor();
+        StopLiveBackdropTimer();
         StopHeaderContrastTimer();
         ReleaseForegroundToPreviousOwner();
         SetWindowTopmost(false);
@@ -1312,6 +1316,7 @@ public sealed partial class MainWindow : Window
         SettingsView.Visibility = _fadeToSettings > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (!_isHiddenToTray && !_isParkedOffscreen)
         {
+            EnsureLiveBackdropTimerState();
             RequestHeaderBackdropContrastUpdate();
         }
     }
@@ -1621,6 +1626,7 @@ public sealed partial class MainWindow : Window
         SettingsView.CommitPendingEdits();
         _isWindowClosed = true;
         _trayRetryTimer?.Stop();
+        StopLiveBackdropTimer();
         StopHeaderContrastTimer();
         ++_panelOperationVersion;
         _backdropPolicyMonitor.Changed -= OnBackdropPolicyChanged;

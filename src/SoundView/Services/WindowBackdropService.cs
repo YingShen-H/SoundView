@@ -152,6 +152,40 @@ internal static class WindowBackdropService
         SystemBackdropPolicy? policy = null) => isBackdropEnabled && !isNativeBackdropApplied
             && policy?.SnapshotFallbackAllowed != false;
 
+    internal static bool ShouldUseVariableRadiusBackdrop(
+        bool isBackdropEnabled,
+        SystemBackdropPolicy? policy = null) =>
+        isBackdropEnabled && policy?.SnapshotFallbackAllowed != false;
+
+    internal static bool ShouldUseLiveBackdropRefresh(
+        bool isBackdropEnabled,
+        SystemBackdropPolicy? policy = null) =>
+        ShouldUseVariableRadiusBackdrop(isBackdropEnabled, policy)
+        && !(policy?.EnergySaverStatus > 0)
+        && policy?.RemoteSession != true;
+
+    internal static void EnsureTransparentIsland(Window window, bool isEnabled)
+    {
+        var handle = WindowNative.GetWindowHandle(window);
+        IsNativeBackdropApplied = false;
+        if (handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        Remove(handle);
+        if (!isEnabled)
+        {
+            window.SystemBackdrop = null;
+            return;
+        }
+
+        if (window.SystemBackdrop is not NativeWindowBackdrop)
+        {
+            window.SystemBackdrop = new NativeWindowBackdrop();
+        }
+    }
+
     private static bool TryApplyAccentAcrylic(
         IntPtr handle,
         ElementTheme theme,
