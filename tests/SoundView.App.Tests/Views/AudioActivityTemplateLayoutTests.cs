@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml.Linq;
 using SoundView.App.ViewModels;
+using SoundView.Core.Models;
 
 namespace SoundView.App.Tests.Views;
 
@@ -133,5 +134,51 @@ public sealed class AudioActivityTemplateLayoutTests
             .ToList();
         Assert.NotEmpty(gradientColors);
         Assert.All(gradientColors, color => Assert.False(color!.StartsWith("#FF", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    [Fact]
+    public void MonitorMappingComboBoxBindsSelectedDeviceFullNameToolTip()
+    {
+        var xamlPath = Path.Combine(
+            AppContext.BaseDirectory,
+            "Fixtures",
+            "SettingsView.xaml");
+        var xaml = XDocument.Load(xamlPath);
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+
+        var template = xaml
+            .Descendants()
+            .Single(element =>
+                element.Name.LocalName == "DataTemplate"
+                && (string?)element.Attribute(x + "DataType") == "vm:MonitorMappingRowViewModel");
+        var comboBox = template
+            .Descendants()
+            .Single(element => element.Name.LocalName == "ComboBox");
+        Assert.Equal(
+            "{x:Bind SelectedDeviceDisplayName, Mode=OneWay}",
+            (string?)comboBox.Attribute("ToolTipService.ToolTip"));
+
+        var defaultOption = new AudioDeviceInfo(string.Empty, "默认", true, true);
+        var longDevice = new AudioDeviceInfo(
+            "dev-hdmi-long",
+            "S27R75x (NVIDIA High Definition Audio - 4K DisplayPort Output)",
+            false,
+            true);
+        var row = new MonitorMappingRowViewModel(
+            "显示器1",
+            0,
+            longDevice.Id,
+            [defaultOption, longDevice],
+            _ => { },
+            hardwareIdentity: new MonitorHardwareIdentity("SAM0F9C#H4ZN123456", @"\\?\DISPLAY#SAM0F9C#1"));
+
+        Assert.Equal(longDevice.DisplayName, row.SelectedDeviceDisplayName);
+
+        var changedProperties = new List<string?>();
+        row.PropertyChanged += (_, args) => changedProperties.Add(args.PropertyName);
+        row.SelectedDevice = defaultOption;
+
+        Assert.Equal("默认", row.SelectedDeviceDisplayName);
+        Assert.Contains(nameof(MonitorMappingRowViewModel.SelectedDeviceDisplayName), changedProperties);
     }
 }

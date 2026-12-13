@@ -1062,7 +1062,7 @@
                                                         <TextBlock Text="{x:Bind HardwareDisplayName}" Visibility="{x:Bind HardwareDisplayNameVisibility}" FontFamily="Segoe UI Variable Text" FontSize="10" Foreground="{ThemeResource SecondaryBrush}" TextTrimming="CharacterEllipsis" />
                                                     </StackPanel>
                                                 </Grid>
-                                                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center" DisplayMemberPath="DisplayName" ItemsSource="{x:Bind OutputDeviceOptions}" SelectedItem="{x:Bind SelectedDevice, Mode=TwoWay}" IsEnabled="{x:Bind IsBindingEnabled}" Style="{StaticResource MonitorComboStyle}" DropDownOpened="MonitorComboBox_DropDownOpened" />
+                                                <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" VerticalAlignment="Center" DisplayMemberPath="DisplayName" ItemsSource="{x:Bind OutputDeviceOptions}" SelectedItem="{x:Bind SelectedDevice, Mode=TwoWay}" ToolTipService.ToolTip="{x:Bind SelectedDeviceDisplayName, Mode=OneWay}" IsEnabled="{x:Bind IsBindingEnabled}" Style="{StaticResource MonitorComboStyle}" DropDownOpened="MonitorComboBox_DropDownOpened" />
                                             </Grid>
                                         </Border>
                                     </DataTemplate>

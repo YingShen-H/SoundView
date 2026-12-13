@@ -528,6 +528,8 @@ public sealed class MonitorMappingRowViewModel : INotifyPropertyChanged
 
     public IReadOnlyList<AudioDeviceInfo> OutputDeviceOptions { get; }
 
+    public string SelectedDeviceDisplayName => _selectedDevice?.DisplayName ?? string.Empty;
+
     public AudioDeviceInfo? SelectedDevice
     {
         get => _selectedDevice;
@@ -553,6 +555,7 @@ public sealed class MonitorMappingRowViewModel : INotifyPropertyChanged
             _selectedDeviceChanged(string.IsNullOrEmpty(selectedDeviceId) ? null : selectedDeviceId);
             OnPropertyChanged(nameof(SelectedDevice));
             OnPropertyChanged(nameof(SelectedDeviceId));
+            OnPropertyChanged(nameof(SelectedDeviceDisplayName));
         }
     }
 
@@ -571,6 +574,7 @@ public sealed class MonitorMappingRowViewModel : INotifyPropertyChanged
             _selectedDevice = FindDevice(value);
             _selectedDeviceChanged(string.IsNullOrEmpty(value) ? null : value);
             OnPropertyChanged(nameof(SelectedDevice));
+            OnPropertyChanged(nameof(SelectedDeviceDisplayName));
             OnPropertyChanged();
         }
     }

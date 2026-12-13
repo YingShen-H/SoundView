@@ -132,9 +132,10 @@ internal static class NeumorphicComboBoxFlyout
         foreach (var itemData in EnumerateItems(combo))
         {
             var isSelected = Equals(selectedItem, itemData);
+            var displayText = GetDisplayText(combo, itemData);
             var text = new TextBlock
             {
-                Text = GetDisplayText(combo, itemData),
+                Text = displayText,
                 FontFamily = new FontFamily("Segoe UI Variable Text"),
                 FontSize = combo.FontSize > 0 ? combo.FontSize : 12,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
@@ -173,6 +174,11 @@ internal static class NeumorphicComboBoxFlyout
                 IsTapEnabled = true,
                 Child = contentGrid,
             };
+            if (!string.IsNullOrWhiteSpace(displayText))
+            {
+                ToolTipService.SetToolTip(rowSurface, displayText);
+            }
+
             rowSurface.PointerEntered += (_, _) =>
             {
                 if (!isSelected)
