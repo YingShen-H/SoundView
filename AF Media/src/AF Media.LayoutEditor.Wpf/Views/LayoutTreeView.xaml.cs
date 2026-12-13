@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using AFMedia.Layout.Editing;
 using AFMedia.LayoutEditor.Wpf.ViewModels;
 
@@ -10,6 +11,7 @@ public partial class LayoutTreeView : UserControl
     public LayoutTreeView() => InitializeComponent();
 
     public event EventHandler<LayoutTreeItemViewModel>? ItemSelected;
+    public event EventHandler<LayoutTreeRemoveRequestedEventArgs>? ItemRemoveRequested;
 
     private void Tree_OnSelectedItemChanged(
         object sender,
@@ -24,4 +26,30 @@ public partial class LayoutTreeView : UserControl
             ItemSelected?.Invoke(this, item);
         }
     }
+
+    private void TreeNode_OnMouseRightButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: LayoutTreeItemViewModel item } element ||
+            !item.CanRemove)
+        {
+            return;
+        }
+
+        if (DataContext is LayoutEditorViewModel viewModel)
+        {
+            viewModel.SelectNode(item.InstanceId);
+            ItemSelected?.Invoke(this, item);
+        }
+
+        ItemRemoveRequested?.Invoke(this, new LayoutTreeRemoveRequestedEventArgs(item, element));
+        e.Handled = true;
+    }
+}
+
+public sealed class LayoutTreeRemoveRequestedEventArgs(
+    LayoutTreeItemViewModel item,
+    FrameworkElement source) : EventArgs
+{
+    public LayoutTreeItemViewModel Item { get; } = item;
+    public FrameworkElement Source { get; } = source;
 }

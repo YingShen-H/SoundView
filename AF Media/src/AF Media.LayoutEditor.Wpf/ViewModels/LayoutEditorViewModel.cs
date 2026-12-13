@@ -56,9 +56,24 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
     [ObservableProperty]
     private string? selectedInstanceId;
 
+    [ObservableProperty]
+    private int selectedCategoryIndex;
+
+    [ObservableProperty]
+    private string? armedPaletteToken;
+
     public bool CanUndo => Session.CanUndo;
     public bool CanRedo => Session.CanRedo;
     public LayoutProfile CurrentProfile => Session.Document.Get(ProfileKey);
+
+    partial void OnArmedPaletteTokenChanged(string? value)
+    {
+        foreach (var item in Palette)
+        {
+            item.IsArmed = !string.IsNullOrWhiteSpace(value) &&
+                string.Equals(item.Token, value, StringComparison.Ordinal);
+        }
+    }
 
     public void SelectProfile(LayoutProfileKey key)
     {
@@ -138,6 +153,7 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
 
     private void RebuildPalette()
     {
+        var preservedCategoryIndex = Math.Max(0, SelectedCategoryIndex);
         Palette.Clear();
         foreach (var definition in _registry.Items.OrderBy(x => x.Metadata.SortOrder))
         {
@@ -232,6 +248,12 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
                     group.ToArray()));
             }
         }
+
+        OnArmedPaletteTokenChanged(ArmedPaletteToken);
+        if (PaletteGroups.Count > 0)
+        {
+            SelectedCategoryIndex = Math.Clamp(preservedCategoryIndex, 0, PaletteGroups.Count - 1);
+        }
     }
 
     private static ComponentCategory NormalizePaletteCategory(ComponentCategory category) =>
@@ -254,6 +276,9 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
         MediaCommandKind.Previous => "Main.Control.Previous",
         MediaCommandKind.Next => "Main.Control.Next",
         MediaCommandKind.SelectSource => "Main.Menu.ShowSource",
+        MediaCommandKind.AdjustVolume => "Main.Volume.Current",
+        MediaCommandKind.SelectOutputDevice => "Main.Device.Output",
+        MediaCommandKind.SelectInputDevice => "Main.Device.Input",
         _ => "Main.Control.Play"
     };
 
@@ -267,6 +292,7 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
     private static string GetMediaTextResourceKey(MediaTextKind kind) => kind switch
     {
         MediaTextKind.Artist => "Settings.Layout.PropertyTextArtist",
+        MediaTextKind.Source => "Settings.Layout.PropertyTextSource",
         MediaTextKind.TitleAndArtist => "Settings.Layout.PropertyTextTitleAndArtist",
         _ => "Settings.Layout.PropertyTextTitle"
     };
@@ -291,12 +317,16 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
         }
         foreach (var collapse in profile.CollapseContainers)
         {
+            var label = _localize("Settings.Layout.ContainerAutoCollapse");
             var item = new LayoutTreeItemViewModel(
                 collapse.InstanceId,
                 "Settings.Layout.ContainerAutoCollapse",
-                _localize("Settings.Layout.ContainerAutoCollapse"),
+                label,
                 LayoutEditorNodeKind.CollapseContainer,
-                collapse);
+                collapse,
+                iconGlyph: "\uE740",
+                tooltipText: label,
+                canRemove: true);
             AddSlot(item, collapse.ExpandedSlot);
             Roots.Add(item);
         }
@@ -311,13 +341,17 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
         if (container.ContainerKind == LayoutContainerKind.HoverSwitch)
         {
             // Expose the content states directly; the switching owner remains in the document only.
+            var leaveLabel = _localize("Settings.Layout.EditorLeaveContent");
             var leave = new LayoutTreeItemViewModel(
                 container.InstanceId,
                 "Settings.Layout.EditorLeaveContent",
-                _localize("Settings.Layout.EditorLeaveContent"),
+                leaveLabel,
                 LayoutEditorNodeKind.Container,
                 container,
-                parent);
+                parent,
+                iconGlyph: "\uE8A0",
+                tooltipText: leaveLabel,
+                canRemove: true);
             AddSlotChildren(leave, container.PrimarySlot);
             items.Add(leave);
             items.Add(BuildSlot(parent, container.SecondarySlot,
@@ -329,13 +363,17 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
             return;
         }
 
+        var staticLabel = _localize("Settings.Layout.ContainerStatic");
         var item = new LayoutTreeItemViewModel(
             container.InstanceId,
             "Settings.Layout.ContainerStatic",
-            _localize("Settings.Layout.ContainerStatic"),
+            staticLabel,
             LayoutEditorNodeKind.Container,
             container,
-            parent);
+            parent,
+            iconGlyph: "\uE737",
+            tooltipText: staticLabel,
+            canRemove: true);
         AddSlot(item, container.PrimarySlot, "Settings.Layout.EditorContent");
         items.Add(item);
     }
@@ -352,13 +390,20 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
         string? labelResourceKey,
         string? selectionId = null)
     {
+        var resolvedId = selectionId ?? slot.SlotId;
+        var displayName = _localize(labelResourceKey ?? "Settings.Layout.EditorContent");
+        var tooltipText = parent is not null ? $"{parent.DisplayName} · {displayName}" : displayName;
+        var isIndependentSlot = LayoutSlotGeometry.TryParseSelectionId(resolvedId, out _, out _);
         var slotItem = new LayoutTreeItemViewModel(
-            selectionId ?? slot.SlotId,
+            resolvedId,
             labelResourceKey ?? "Settings.Layout.EditorContent",
-            _localize(labelResourceKey ?? "Settings.Layout.EditorContent"),
+            displayName,
             LayoutEditorNodeKind.Slot,
             slot,
-            parent);
+            parent,
+            iconGlyph: "\uE8A0",
+            tooltipText: tooltipText,
+            canRemove: isIndependentSlot);
         AddSlotChildren(slotItem, slot);
         return slotItem;
     }
@@ -370,13 +415,18 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
             switch (child)
             {
                 case LayoutWidgetElement widget:
+                    var widgetName = ResolveWidgetName(widget);
+                    var tooltipText = $"{slotItem.DisplayName} · {widgetName}";
                     slotItem.Children.Add(new LayoutTreeItemViewModel(
                         widget.InstanceId,
                         $"Component:{widget.TypeId}",
-                        ResolveWidgetName(widget),
+                        widgetName,
                         LayoutEditorNodeKind.Widget,
                         widget,
-                        slotItem));
+                        slotItem,
+                        iconGlyph: "\uE7C3",
+                        tooltipText: tooltipText,
+                        canRemove: true));
                     break;
                 case LayoutContainerElement nested:
                     AddContainer(slotItem.Children, nested, slotItem);
@@ -387,12 +437,18 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
 
     private string ResolveWidgetName(LayoutWidgetElement widget)
     {
-        if (_settingsMapper.TryMapSettings(widget, out var settings) &&
-            _registry.TryGet(settings.TypeId, out var definition))
+        return widget.Settings switch
         {
-            return _localize(definition.Metadata.NameResourceKey);
-        }
-        return widget.TypeId;
+            CommandWidgetSettings command => _localize(GetCommandResourceKey(command.Command)),
+            MediaTextWidgetSettings text when widget.TypeId == ComponentTypeIds.MediaText =>
+                _localize(GetMediaTextResourceKey(text.TextKind)),
+            LyricsWidgetSettings lyrics when widget.TypeId == ComponentTypeIds.Lyrics =>
+                _localize(GetLyricsDisplayResourceKey(lyrics.DisplayMode)),
+            _ when _settingsMapper.TryMapSettings(widget, out var settings) &&
+                   _registry.TryGet(settings.TypeId, out var definition) =>
+                _localize(definition.Metadata.NameResourceKey),
+            _ => widget.TypeId
+        };
     }
 
     private void RefreshInspector()

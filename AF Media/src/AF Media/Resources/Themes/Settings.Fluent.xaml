@@ -588,4 +588,167 @@
         </Setter.Value>
       </Setter>
     </Style>
+
+    <Style x:Key="LayoutEditorPreviewSegmentButtonStyle" TargetType="Button">
+      <Setter Property="Foreground" Value="{DynamicResource MenuPrimaryTextBrush}" />
+      <Setter Property="Background" Value="{DynamicResource MenuHoverBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource MenuBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="14,4" />
+      <Setter Property="Margin" Value="3,0" />
+      <Setter Property="MinWidth" Value="96" />
+      <Setter Property="MinHeight" Value="26" />
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="SegmentBorder"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="13"
+                    Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="Center"
+                                VerticalAlignment="Center" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="SegmentBorder" Property="BorderBrush" Value="{DynamicResource LayoutEditorAccentBrush}" />
+              </Trigger>
+              <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="SegmentBorder" Property="Background" Value="{DynamicResource MenuPressedBrush}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="LayoutEditorTextBoxStyle" TargetType="TextBox">
+      <Setter Property="Foreground" Value="{DynamicResource MenuPrimaryTextBrush}" />
+      <Setter Property="CaretBrush" Value="{DynamicResource MenuPrimaryTextBrush}" />
+      <Setter Property="Background" Value="{DynamicResource MenuBackdropSurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource MenuBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="MinHeight" Value="28" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="BoxBorder"
+                    Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="6">
+              <ScrollViewer x:Name="PART_ContentHost"
+                            Margin="{TemplateBinding Padding}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                            Focusable="False"
+                            HorizontalScrollBarVisibility="Hidden"
+                            VerticalScrollBarVisibility="Hidden" />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="BoxBorder" Property="BorderBrush" Value="{DynamicResource LayoutEditorAccentBrush}" />
+              </Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True">
+                <Setter TargetName="BoxBorder" Property="BorderBrush" Value="{DynamicResource SliderFillBrush}" />
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.5" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="LayoutEditorExpanderStyle" TargetType="Expander">
+      <Setter Property="Foreground" Value="{DynamicResource MenuPrimaryTextBrush}" />
+      <Setter Property="Background" Value="{DynamicResource MenuBackdropSurfaceBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource MenuBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Padding" Value="10,6,10,8" />
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Expander">
+            <Border Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="8">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <ToggleButton x:Name="HeaderToggle"
+                              Grid.Row="0"
+                              Padding="10,7"
+                              Background="Transparent"
+                              BorderThickness="0"
+                              Cursor="Hand"
+                              FocusVisualStyle="{x:Null}"
+                              IsChecked="{Binding IsExpanded, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                  <ToggleButton.Template>
+                    <ControlTemplate TargetType="ToggleButton">
+                      <Border x:Name="HeaderBorder"
+                              Background="Transparent"
+                              CornerRadius="7"
+                              Padding="{TemplateBinding Padding}">
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                          </Grid.ColumnDefinitions>
+                          <ContentPresenter Grid.Column="0"
+                                            VerticalAlignment="Center"
+                                            TextElement.FontWeight="SemiBold"
+                                            TextElement.Foreground="{DynamicResource MenuPrimaryTextBrush}" />
+                          <TextBlock x:Name="ArrowGlyph"
+                                     Grid.Column="1"
+                                     Margin="8,0,0,0"
+                                     Text="&#xE70D;"
+                                     FontFamily="{DynamicResource AppIconFontFamily}"
+                                     FontSize="10"
+                                     VerticalAlignment="Center"
+                                     Foreground="{DynamicResource MenuSecondaryTextBrush}" />
+                        </Grid>
+                      </Border>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                          <Setter TargetName="HeaderBorder" Property="Background" Value="{DynamicResource MenuHoverBrush}" />
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                          <Setter TargetName="ArrowGlyph" Property="Text" Value="&#xE70E;" />
+                        </Trigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </ToggleButton.Template>
+                  <ContentPresenter ContentSource="Header" RecognizesAccessKey="True" />
+                </ToggleButton>
+                <Border x:Name="ExpandSite"
+                        Grid.Row="1"
+                        Visibility="Collapsed"
+                        BorderBrush="{DynamicResource MenuSeparatorBrush}"
+                        BorderThickness="0,1,0,0"
+                        Padding="{TemplateBinding Padding}">
+                  <ContentPresenter ContentSource="Content" />
+                </Border>
+              </Grid>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsExpanded" Value="True">
+                <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
 </ResourceDictionary>

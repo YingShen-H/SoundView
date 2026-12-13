@@ -15,11 +15,12 @@
           MouseEnter="VolumeButton_OnMouseEnter"
           MouseLeave="VolumeButton_OnMouseLeave"
           Style="{DynamicResource TransportButtonStyle}">
-    <controls:CenteredIconGlyph Width="16" Height="16"
+    <controls:CenteredIconGlyph Width="{Binding IconBoxSizeDip, FallbackValue=16, TargetNullValue=16}"
+                                Height="{Binding IconBoxSizeDip, FallbackValue=16, TargetNullValue=16}"
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center"
                                 FontFamily="{DynamicResource AppIconFontFamily}"
-                                FontSize="14"
+                                FontSize="{Binding IconFontSizeDip, FallbackValue=14, TargetNullValue=14}"
                                 Glyph="&#xE767;" />
   </Button>
 </UserControl>

@@ -25,6 +25,8 @@ public partial class VolumeViewModel : ComponentViewModelBase
 
     public VolumeSettings Settings { get; }
     public double ButtonSizeDip => Math.Clamp(Settings.ButtonSizeDip, 20, 96);
+    public double IconBoxSizeDip => Math.Round(ButtonSizeDip * (16.0 / 24.0), 2);
+    public double IconFontSizeDip => Math.Round(ButtonSizeDip * (14.0 / 24.0), 2);
     [ObservableProperty] private int volumePercent;
     [ObservableProperty] private bool isAvailable = true;
 

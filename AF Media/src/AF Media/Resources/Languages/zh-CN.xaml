@@ -452,6 +452,14 @@
   <sys:String x:Key="Settings.Layout.UnitHertz">{0} Hz</sys:String>
   <sys:String x:Key="Settings.Layout.UnitPercent">{0}%</sys:String>
   <sys:String x:Key="Settings.Layout.UnitDip">{0} DIP</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorArmedBadge">待放置</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorUndoHint">撤销上一步修改 (Ctrl+Z)</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorRedoHint">重做上一步修改 (Ctrl+Y)</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorResetProfilePrompt">确定将当前方向的布局恢复为默认模板吗？未保存的排版调整将被覆盖（可通过 Ctrl+Z 撤销）。</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorResetProfileConfirm">恢复默认</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorResetProfileCancel">取消</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorConfigurationModifiedSuffix">（已修改）</sys:String>
+  <sys:String x:Key="Settings.Layout.PropertyApplicationTriggerPlaceholder">输入进程名（如 CloudMusic）...</sys:String>
   <sys:String x:Key="Component.Validation.LyricsDisplayMode">歌词显示模式无效。</sys:String>
   <sys:String x:Key="Component.Validation.LyricsTransition">歌词切换动画无效。</sys:String>
   <sys:String x:Key="Component.Validation.LyricsFontSize">歌词字号必须在 6 到 72 之间。</sys:String>

@@ -135,6 +135,101 @@ public sealed class LayoutEditorContentFramesTests
         }
     }
 
+    [STATestMethod]
+    public void PlacingOrEditingInLayoutEditorPreservesPaletteTabAndSupportsUndoRedo()
+    {
+        var originalRoot = ConfigurationDataPathService.RootDirectory;
+        var root = Directory.CreateTempSubdirectory("af-media-editor-optimizations-");
+        var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var language = new ResourceDictionary
+        {
+            Source = new Uri("/AF Media;component/Resources/Languages/zh-CN.xaml", UriKind.Relative)
+        };
+        app.Resources.MergedDictionaries.Add(language);
+        try
+        {
+            ConfigurationDataPathService.Configure(root.FullName);
+            var registry = new BuiltInComponentRegistry();
+            var coordinator = new SettingsCoordinator();
+            var window = new SettingsWindow(coordinator, new SettingsWindowViewModel(), registry,
+                new Schema5ComponentSettingsMapper(registry));
+            try
+            {
+                window.Width = 1280;
+                window.Height = 860;
+                window.WindowStartupLocation = WindowStartupLocation.Manual;
+                window.Left = -10000;
+                window.Top = -10000;
+                window.ShowInTaskbar = false;
+                window.Show();
+
+                var navigation = (ListBox)window.FindName("NavigationList");
+                navigation.SelectedItem = navigation.Items.OfType<ListBoxItem>()
+                    .Single(item => Equals(item.Tag, "LayoutEditor"));
+                Layout();
+
+                var contentHost = (FrameworkElement)window.FindName("SettingsPageContentHost");
+                Assert.IsTrue(double.IsPositiveInfinity(contentHost.MaxWidth), "布局编辑器页面应解除 1000px 最大宽度限制。");
+
+                var paletteView = Descendants(window).OfType<ComponentPaletteView>().Single();
+                var model = (LayoutEditorViewModel)paletteView.DataContext;
+                model.SelectedCategoryIndex = 1;
+                Layout();
+
+                var tabControl = Descendants(paletteView).OfType<TabControl>().Single();
+                Assert.AreEqual(1, tabControl.SelectedIndex);
+
+                var targetItem = model.PaletteGroups[1].Items.First();
+                model.ArmedPaletteToken = targetItem.Token;
+                Assert.IsTrue(targetItem.IsArmed, "选中待放置卡片后应进入高亮态。");
+                model.ArmedPaletteToken = null;
+                Assert.IsFalse(targetItem.IsArmed, "取消待放置后应恢复普通态。");
+
+                var undoButton = (Button)window.FindName("LayoutUndoButton");
+                var redoButton = (Button)window.FindName("LayoutRedoButton");
+                Assert.IsFalse(undoButton.IsEnabled);
+
+                var trailingRoot = model.Roots.Single(item => item.InstanceId == "always-trailing");
+                var trailingTreeItem = (TreeViewItem)((TreeView)Descendants(window).OfType<LayoutTreeView>().Single().Content)
+                    .ItemContainerGenerator.ContainerFromItem(trailingRoot);
+                trailingTreeItem.IsSelected = true;
+                Layout();
+
+                ((Button)window.FindName("LayoutRemoveButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Layout();
+
+                var currentPaletteView = Descendants(window).OfType<ComponentPaletteView>().Single();
+                Assert.AreSame(model, currentPaletteView.DataContext, "布局变更后不应销毁重建 LayoutEditorViewModel。");
+                Assert.AreEqual(1, model.SelectedCategoryIndex, "布局变更后组件库不应退回空白页或重置分类。");
+                Assert.AreEqual(1, Descendants(currentPaletteView).OfType<TabControl>().Single().SelectedIndex);
+                Assert.IsTrue(undoButton.IsEnabled, "修改布局后撤销按钮应可用。");
+
+                undoButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Layout();
+                Assert.IsTrue(redoButton.IsEnabled, "执行撤销后重做按钮应可用。");
+
+                void Layout()
+                {
+                    var size = new Size(window.Width, window.Height);
+                    window.Measure(size);
+                    window.Arrange(new Rect(size));
+                    window.UpdateLayout();
+                    window.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+                }
+            }
+            finally
+            {
+                window.Close();
+            }
+        }
+        finally
+        {
+            app.Resources.MergedDictionaries.Remove(language);
+            ConfigurationDataPathService.Configure(originalRoot);
+            root.Delete(recursive: true);
+        }
+    }
+
     private static void SaveCapture(Window window, string name)
     {
         var directory = Environment.GetEnvironmentVariable("AF_MEDIA_EDITOR_CAPTURE_DIRECTORY");

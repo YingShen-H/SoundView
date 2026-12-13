@@ -149,7 +149,7 @@
                     VerticalScrollBarVisibility="Hidden"
                     HorizontalContentAlignment="Stretch"
                     SizeChanged="SettingsPageScrollViewer_OnSizeChanged">
-        <Grid MaxWidth="1000" Margin="0,0,12,24" HorizontalAlignment="Stretch">
+        <Grid x:Name="SettingsPageContentHost" MaxWidth="1000" Margin="0,0,12,24" HorizontalAlignment="Stretch">
           <StackPanel x:Name="SearchResultsPage" Visibility="Collapsed">
             <TextBlock Text="{DynamicResource Settings.Search.Results}" Style="{StaticResource SettingsPageTitleStyle}" />
             <TextBlock x:Name="SearchResultsSummaryText"
@@ -457,7 +457,9 @@
             </ui:CardControl>
           </StackPanel>
 
-          <Grid x:Name="LayoutEditorPage" Visibility="Collapsed">
+          <Grid x:Name="LayoutEditorPage"
+                Visibility="Collapsed"
+                PreviewKeyDown="LayoutEditorPage_OnPreviewKeyDown">
             <Grid.RowDefinitions>
               <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
@@ -495,6 +497,16 @@
                           VerticalContentAlignment="Center"
                           ToolTip="{DynamicResource Settings.Layout.EditorConfiguration}"
                           SelectionChanged="LayoutPreviewConfigurationComboBox_OnSelectionChanged" />
+                <Button x:Name="LayoutUndoButton"
+                        Content="{DynamicResource Settings.Layout.EditorUndo}"
+                        ToolTip="{DynamicResource Settings.Layout.EditorUndoHint}"
+                        Style="{StaticResource SettingsActionButtonStyle}"
+                        Click="LayoutUndoButton_OnClick" />
+                <Button x:Name="LayoutRedoButton"
+                        Content="{DynamicResource Settings.Layout.EditorRedo}"
+                        ToolTip="{DynamicResource Settings.Layout.EditorRedoHint}"
+                        Style="{StaticResource SettingsActionButtonStyle}"
+                        Click="LayoutRedoButton_OnClick" />
                 <Button x:Name="LayoutSaveConfigurationButton"
                         Content="{DynamicResource Settings.Layout.EditorSaveConfiguration}"
                         Style="{StaticResource SettingsActionButtonStyle}"
@@ -607,7 +619,8 @@
                     </DockPanel>
                     <editorViews:LayoutTreeView Grid.Row="1"
                                                 DataContext="{Binding}"
-                                                ItemSelected="LayoutTreeView_OnItemSelected" />
+                                                ItemSelected="LayoutTreeView_OnItemSelected"
+                                                ItemRemoveRequested="LayoutTreeView_OnItemRemoveRequested" />
                     <TreeView x:Name="LayoutObjectTree"
                               Grid.Row="1"
                               Visibility="Collapsed"

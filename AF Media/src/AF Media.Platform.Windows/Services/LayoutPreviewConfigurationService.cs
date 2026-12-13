@@ -70,6 +70,22 @@ public static class LayoutPreviewConfigurationService
 
     public static IReadOnlyList<LayoutPreviewConfiguration> Load() => LoadState().Configurations;
 
+    public static bool AreLayoutsEquivalent(LayoutDocument left, LayoutDocument right)
+    {
+        if (ReferenceEquals(left, right))
+        {
+            return true;
+        }
+
+        var normalizedLeft = JsonSerializer.Serialize(
+            LayoutDocumentNormalizer.Normalize(left),
+            SerializerOptions);
+        var normalizedRight = JsonSerializer.Serialize(
+            LayoutDocumentNormalizer.Normalize(right),
+            SerializerOptions);
+        return string.Equals(normalizedLeft, normalizedRight, StringComparison.Ordinal);
+    }
+
     public static string? ResolveInitialActiveName(
         LayoutPreviewConfigurationState state,
         LayoutDocument currentLayout)

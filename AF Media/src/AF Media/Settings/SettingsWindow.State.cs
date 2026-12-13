@@ -205,6 +205,12 @@ public partial class SettingsWindow
         GeneralPage.Visibility = tag == "General" ? Visibility.Visible : Visibility.Collapsed;
         LayoutPage.Visibility = tag == "Layout" ? Visibility.Visible : Visibility.Collapsed;
         LayoutEditorPage.Visibility = tag == "LayoutEditor" ? Visibility.Visible : Visibility.Collapsed;
+        if (SettingsPageContentHost is not null)
+        {
+            SettingsPageContentHost.MaxWidth = tag == "LayoutEditor"
+                ? double.PositiveInfinity
+                : 1000;
+        }
         if (tag == "LayoutEditor")
         {
             // 进入布局编辑器时重建预览，确保此前清理的表面与框线恢复。
@@ -255,6 +261,10 @@ public partial class SettingsWindow
 
     private void ApplySearchQuery(string query)
     {
+        if (SettingsPageContentHost is not null)
+        {
+            SettingsPageContentHost.MaxWidth = 1000;
+        }
         var results = _searchResults
             .Where(result => result.Title.Contains(query, StringComparison.OrdinalIgnoreCase) ||
                 result.Keywords.Contains(query, StringComparison.OrdinalIgnoreCase))
@@ -329,6 +339,12 @@ public partial class SettingsWindow
         }
 
         LayoutEditorPage.Height = Math.Max(420, SettingsPageScrollViewer.ActualHeight - 20);
+        if (LayoutEditorPage.Visibility == Visibility.Visible &&
+            LayoutVisualEditorHost is not null &&
+            LayoutVisualEditorHost.ActualWidth > 0)
+        {
+            UpdatePreviewRowHeight(LayoutVisualEditorHost.ActualWidth);
+        }
     }
 
     private sealed record SettingsSearchResult(

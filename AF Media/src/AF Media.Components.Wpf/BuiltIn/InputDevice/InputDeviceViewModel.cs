@@ -22,6 +22,8 @@ public partial class InputDeviceViewModel : ComponentViewModelBase
 
     public InputDeviceSettings Settings { get; }
     public double ButtonSizeDip => Math.Clamp(Settings.ButtonSizeDip, 20, 96);
+    public double IconBoxSizeDip => Math.Round(ButtonSizeDip * (16.0 / 24.0), 2);
+    public double IconFontSizeDip => Math.Round(ButtonSizeDip * (14.0 / 24.0), 2);
 
     [RelayCommand]
     private void Select(object? anchor) => _selectionRequested?.Invoke(anchor);

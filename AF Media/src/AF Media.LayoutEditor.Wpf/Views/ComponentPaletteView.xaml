@@ -88,14 +88,33 @@
                     Background="{TemplateBinding Background}"
                     BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}"
-                    CornerRadius="4"
+                    CornerRadius="8"
                     Padding="{TemplateBinding Padding}">
-              <ContentPresenter Content="{TemplateBinding Content}"
-                                ContentTemplate="{TemplateBinding ContentTemplate}"
-                                ContentStringFormat="{TemplateBinding ContentStringFormat}"
-                                HorizontalAlignment="Stretch"
-                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+              <Grid>
+                <ContentPresenter Content="{TemplateBinding Content}"
+                                  ContentTemplate="{TemplateBinding ContentTemplate}"
+                                  ContentStringFormat="{TemplateBinding ContentStringFormat}"
+                                  HorizontalAlignment="Stretch"
+                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                  SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}" />
+                <Border x:Name="ArmedBadge"
+                        DataContext="{x:Null}"
+                        Visibility="Collapsed"
+                        IsHitTestVisible="False"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Top"
+                        Margin="0,-1,-1,0"
+                        Padding="5,1"
+                        CornerRadius="6"
+                        Background="{DynamicResource MenuSelectionBrush}"
+                        BorderBrush="{DynamicResource LayoutEditorAccentBrush}"
+                        BorderThickness="1">
+                  <TextBlock Text="{DynamicResource Settings.Layout.EditorArmedBadge}"
+                             FontSize="9.5"
+                             FontWeight="SemiBold"
+                             Foreground="{DynamicResource LayoutEditorAccentBrush}" />
+                </Border>
+              </Grid>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
@@ -104,6 +123,12 @@
               <Trigger Property="IsPressed" Value="True">
                 <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource MenuPressedBrush}" />
               </Trigger>
+              <DataTrigger Binding="{Binding IsArmed}" Value="True">
+                <Setter TargetName="ItemBorder" Property="Background" Value="{DynamicResource MenuSelectionBrush}" />
+                <Setter TargetName="ItemBorder" Property="BorderBrush" Value="{DynamicResource LayoutEditorAccentBrush}" />
+                <Setter TargetName="ItemBorder" Property="BorderThickness" Value="1.5" />
+                <Setter TargetName="ArmedBadge" Property="Visibility" Value="Visible" />
+              </DataTrigger>
               <Trigger Property="IsEnabled" Value="False">
                 <Setter Property="Opacity" Value="0.55" />
               </Trigger>
@@ -223,7 +248,10 @@
   </UserControl.Resources>
 
   <!-- 分类标题固定为上下两排；点击标题后，共用下方内容框切换控件类型。 -->
-  <TabControl ItemsSource="{Binding PaletteGroups}"
+  <TabControl x:Name="PaletteTabControl"
+              ItemsSource="{Binding PaletteGroups}"
+              SelectedIndex="{Binding SelectedCategoryIndex, Mode=TwoWay}"
+              SelectionChanged="PaletteTabControl_OnSelectionChanged"
               ItemTemplate="{StaticResource PaletteHeaderTemplate}"
               ContentTemplate="{StaticResource PaletteContentTemplate}"
               Style="{StaticResource PaletteTabControlStyle}" />

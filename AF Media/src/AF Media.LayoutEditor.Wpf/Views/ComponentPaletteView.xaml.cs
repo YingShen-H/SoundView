@@ -9,12 +9,15 @@ namespace AFMedia.LayoutEditor.Wpf.Views;
 
 public partial class ComponentPaletteView : UserControl
 {
-    private const double FixedPreviewHorizontalCorrectionDip = 4;
     private Point _dragStart;
     private readonly Dictionary<ContentControl, ComponentPaletteItemViewModel?> _previewHosts = [];
     private Func<ComponentPaletteItemViewModel, FrameworkElement?>? _previewFactory;
 
-    public ComponentPaletteView() => InitializeComponent();
+    public ComponentPaletteView()
+    {
+        InitializeComponent();
+        DataContextChanged += ComponentPaletteView_OnDataContextChanged;
+    }
 
     public event EventHandler<ComponentPaletteItemViewModel>? ItemInvoked;
     public event EventHandler<ComponentPaletteDragEventArgs>? ItemDragRequested;
@@ -75,10 +78,26 @@ public partial class ComponentPaletteView : UserControl
 
         host.Content = item is null ? null : _previewFactory?.Invoke(item);
         _previewHosts[host] = item;
-        host.RenderTransform = item?.TypeId is ComponentTypeIds.PlaybackCommand
-            or ComponentTypeIds.OutputDevice or ComponentTypeIds.InputDevice or ComponentTypeIds.Volume
-            ? new TranslateTransform(FixedPreviewHorizontalCorrectionDip, 0)
-            : Transform.Identity;
+        host.RenderTransform = Transform.Identity;
+    }
+
+    private void ComponentPaletteView_OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e) =>
+        EnsureSelectedCategory();
+
+    private void PaletteTabControl_OnSelectionChanged(object sender, SelectionChangedEventArgs e) =>
+        EnsureSelectedCategory();
+
+    private void EnsureSelectedCategory()
+    {
+        if (PaletteTabControl is null || PaletteTabControl.Items.Count == 0 || PaletteTabControl.SelectedIndex >= 0)
+        {
+            return;
+        }
+
+        var desired = DataContext is LayoutEditorViewModel viewModel
+            ? Math.Clamp(viewModel.SelectedCategoryIndex, 0, PaletteTabControl.Items.Count - 1)
+            : 0;
+        PaletteTabControl.SelectedIndex = desired;
     }
 
     private void PaletteButton_OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) =>

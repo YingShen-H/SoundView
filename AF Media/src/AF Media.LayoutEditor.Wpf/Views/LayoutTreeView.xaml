@@ -9,21 +9,107 @@
             ScrollViewer.HorizontalScrollBarVisibility="Hidden"
             ScrollViewer.VerticalScrollBarVisibility="Hidden">
     <TreeView.Resources>
+      <Style x:Key="LayoutTreeItemContainerStyle" TargetType="TreeViewItem">
+        <Setter Property="Foreground" Value="{DynamicResource MenuPrimaryTextBrush}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+        <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
+        <Setter Property="IsEnabled" Value="{Binding IsEnabled}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="TreeViewItem">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid Margin="0,1,0,1">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <ToggleButton x:Name="Expander"
+                                Width="18"
+                                Height="24"
+                                Focusable="False"
+                                IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}}">
+                    <ToggleButton.Template>
+                      <ControlTemplate TargetType="ToggleButton">
+                        <TextBlock x:Name="Glyph"
+                                   Text="&#xE76C;"
+                                   FontFamily="{DynamicResource AppIconFontFamily}"
+                                   FontSize="9"
+                                   Foreground="{DynamicResource MenuSecondaryTextBrush}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" />
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Glyph" Property="Text" Value="&#xE70D;" />
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </ToggleButton.Template>
+                  </ToggleButton>
+                  <Border x:Name="SelectionBorder"
+                          Grid.Column="1"
+                          MinHeight="26"
+                          Padding="6,3"
+                          Background="Transparent"
+                          BorderBrush="Transparent"
+                          BorderThickness="1"
+                          CornerRadius="6">
+                    <ContentPresenter ContentSource="Header" VerticalAlignment="Center" />
+                  </Border>
+                </Grid>
+                <ItemsPresenter x:Name="ItemsHost" Grid.Row="1" Margin="14,0,0,0" />
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="HasItems" Value="False">
+                  <Setter TargetName="Expander" Property="Visibility" Value="Hidden" />
+                </Trigger>
+                <Trigger Property="IsExpanded" Value="False">
+                  <Setter TargetName="ItemsHost" Property="Visibility" Value="Collapsed" />
+                </Trigger>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="SelectionBorder" Property="Background" Value="{DynamicResource MenuHoverBrush}" />
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                  <Setter TargetName="SelectionBorder" Property="Background" Value="{DynamicResource MenuSelectionBrush}" />
+                  <Setter TargetName="SelectionBorder" Property="BorderBrush" Value="{DynamicResource LayoutEditorAccentBrush}" />
+                  <Setter TargetName="SelectionBorder" Property="BorderThickness" Value="1" />
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter Property="Opacity" Value="0.48" />
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style TargetType="TreeViewItem" BasedOn="{StaticResource LayoutTreeItemContainerStyle}" />
       <HierarchicalDataTemplate DataType="{x:Type vm:LayoutTreeItemViewModel}"
                                 ItemsSource="{Binding Children}">
-        <StackPanel Orientation="Horizontal" ToolTip="{Binding InstanceId}">
+        <StackPanel Orientation="Horizontal"
+                    Background="Transparent"
+                    ToolTip="{Binding TooltipText}"
+                    MouseRightButtonUp="TreeNode_OnMouseRightButtonUp">
+          <TextBlock Width="18"
+                     Text="{Binding IconGlyph}"
+                     FontFamily="{DynamicResource AppIconFontFamily}"
+                     FontSize="11.5"
+                     VerticalAlignment="Center"
+                     Foreground="{DynamicResource MenuSecondaryTextBrush}" />
           <TextBlock Text="{Binding DisplayName}"
                      FontWeight="SemiBold"
+                     VerticalAlignment="Center"
                      TextTrimming="CharacterEllipsis" />
         </StackPanel>
       </HierarchicalDataTemplate>
     </TreeView.Resources>
     <TreeView.ItemContainerStyle>
-      <Style TargetType="TreeViewItem">
-        <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
-        <Setter Property="IsSelected" Value="{Binding IsSelected, Mode=TwoWay}" />
-        <Setter Property="IsEnabled" Value="{Binding IsEnabled}" />
-      </Style>
+      <Style TargetType="TreeViewItem" BasedOn="{StaticResource LayoutTreeItemContainerStyle}" />
     </TreeView.ItemContainerStyle>
   </TreeView>
 </UserControl>

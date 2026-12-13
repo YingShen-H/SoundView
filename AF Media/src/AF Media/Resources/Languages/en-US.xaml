@@ -453,6 +453,14 @@
   <sys:String x:Key="Settings.Layout.UnitHertz">{0} Hz</sys:String>
   <sys:String x:Key="Settings.Layout.UnitPercent">{0}%</sys:String>
   <sys:String x:Key="Settings.Layout.UnitDip">{0} DIP</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorArmedBadge">Armed</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorUndoHint">Undo last change (Ctrl+Z)</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorRedoHint">Redo last change (Ctrl+Y)</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorResetProfilePrompt">Reset the current orientation layout to default? Unsaved layout adjustments will be replaced (you can undo with Ctrl+Z).</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorResetProfileConfirm">Reset</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorResetProfileCancel">Cancel</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorConfigurationModifiedSuffix"> (Modified)</sys:String>
+  <sys:String x:Key="Settings.Layout.PropertyApplicationTriggerPlaceholder">Enter process name (e.g. CloudMusic)...</sys:String>
   <sys:String x:Key="Component.Validation.LyricsDisplayMode">The lyrics display mode is invalid.</sys:String>
   <sys:String x:Key="Component.Validation.LyricsTransition">The lyrics transition is invalid.</sys:String>
   <sys:String x:Key="Component.Validation.LyricsFontSize">Lyrics font size must be between 6 and 72.</sys:String>

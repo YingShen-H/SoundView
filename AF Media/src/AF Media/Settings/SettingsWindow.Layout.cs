@@ -53,6 +53,13 @@ public partial class SettingsWindow
     private const string ExistingWidgetDragFormat = LayoutEditorDragFormats.ExistingWidget;
     private const string ExistingWidgetGrabOffsetFormat = "AFMedia.Layout.ExistingWidgetGrabOffset";
     private const string ExistingContainerDragFormat = LayoutEditorDragFormats.ExistingContainer;
+    private static readonly float[] DesignPreviewSpectrumValues =
+    [
+        0.28f, 0.54f, 0.86f, 0.64f, 0.40f,
+        0.78f, 0.94f, 0.60f, 0.46f, 0.74f,
+        0.88f, 0.62f, 0.36f, 0.70f, 0.84f,
+        0.56f, 0.42f, 0.76f, 0.58f, 0.34f
+    ];
 
     private readonly LayoutEditorCommandProcessor _layoutEditorCommands;
     private LayoutProfileKey _layoutEditorProfileKey = LayoutProfileKey.Horizontal;
@@ -71,8 +78,12 @@ public partial class SettingsWindow
     // closed and visible only while the dropdown is open.
     private readonly List<Button> _layoutPreviewConfigurationDeleteButtons = [];
     private Popup? _layoutPreviewConfigurationDeletePopup;
+    private Popup? _layoutResetProfilePopup;
     private LayoutPreviewConfiguration? _pendingLayoutPreviewConfigurationDelete;
     private bool _layoutPropertySyncing;
+    private bool _isApplyingEditorDocumentChange;
+    private LayoutDocument? _lastEditorSyncedDocument;
+    private bool _focusLastApplicationTriggerRow;
     // 编辑器重建会让 WPF TreeView 短暂丢失并重新生成选中项，可能把选中丢给第一个节点；
     // 在重建窗口内忽略树选中事件，并在稳定后恢复预期选中，避免“改设置后选中跳回常驻容器”。
     // Editor rebuilds transiently regenerate TreeView selection and can drop it on the first
@@ -250,7 +261,19 @@ public partial class SettingsWindow
             return;
         }
 
-        var desired = Math.Clamp((stageWidth / _previewCompositionAspect) + 14, 120, 340);
+        var pageHeight = LayoutEditorPage is { ActualHeight: > 0 }
+            ? LayoutEditorPage.ActualHeight
+            : SettingsPageScrollViewer is { ActualHeight: > 0 }
+                ? SettingsPageScrollViewer.ActualHeight - 20
+                : 620;
+        var maxPreviewHeight = pageHeight > 0
+            ? Math.Clamp(pageHeight * 0.45, 220, 560)
+            : 340;
+        var effectiveWidth = Math.Max(160, stageWidth - 16);
+        var desired = Math.Clamp(
+            (effectiveWidth / _previewCompositionAspect) + PreviewOverlayZoneHeight + 16,
+            136,
+            maxPreviewHeight);
         if (Math.Abs(LayoutPreviewRow.Height.Value - desired) > 1)
         {
             LayoutPreviewRow.Height = new GridLength(desired);
@@ -469,7 +492,17 @@ public partial class SettingsWindow
             widget,
             _componentSettingsMapper);
         var previewWidth = Math.Max(8, required.Width + 4);
+        if ((previewWidth - required.Width) % 2 != 0)
+        {
+            previewWidth++;
+        }
+
         var previewHeight = Math.Max(6, required.Height + 2);
+        if ((previewHeight - required.Height) % 2 != 0)
+        {
+            previewHeight++;
+        }
+
         var widgetX = Math.Max(0, (previewWidth - required.Width) / 2);
         var widgetY = Math.Max(0, (previewHeight - required.Height) / 2);
         widget = widget with
@@ -513,6 +546,7 @@ public partial class SettingsWindow
         surface.SetDesignPlacementArmed(_layoutPlacementTool is not null);
         surface.SetUseMenuThemeForContent(true);
         surface.SetMediaSnapshot(CreateLayoutPreviewSnapshot(), advancePlaybackPosition: false);
+        surface.SetSpectrum(DesignPreviewSpectrumValues);
         if (typeId == ComponentTypeIds.Metrics)
         {
             // 性能指标组件的预览数据：占位显示 GPU --。
@@ -876,15 +910,22 @@ public partial class SettingsWindow
         var preservedScale = _layoutViewportState.Scale;
         var document = _coordinator.Current.Layout;
         if (_layoutEditorViewModel is null ||
-            _layoutEditorViewModel.Session.Document != document)
+            (!_isApplyingEditorDocumentChange &&
+             !ReferenceEquals(document, _lastEditorSyncedDocument) &&
+             _layoutEditorViewModel.Session.Document != document))
         {
+            var preservedCategoryIndex = _layoutEditorViewModel?.SelectedCategoryIndex ?? 0;
+            var preservedArmedToken = _layoutEditorViewModel?.ArmedPaletteToken;
             _layoutEditorViewModel?.Dispose();
             _layoutEditorViewModel = CreateLayoutEditorViewModel(document);
+            _layoutEditorViewModel.SelectedCategoryIndex = preservedCategoryIndex;
+            _layoutEditorViewModel.ArmedPaletteToken = preservedArmedToken;
         }
         else if (_layoutEditorViewModel.ProfileKey != _layoutEditorProfileKey)
         {
             _layoutEditorViewModel.SelectProfile(_layoutEditorProfileKey);
         }
+        _lastEditorSyncedDocument = document;
         _layoutEditorSession = _layoutEditorViewModel.Session;
         LayoutEditorPage.DataContext = _layoutEditorViewModel;
         var profile = ApplySkinPreview(
@@ -917,6 +958,7 @@ public partial class SettingsWindow
         RefreshSlotOptions();
         RefreshSelectionText();
         RefreshLayoutProperties();
+        PopulateLayoutPreviewConfigurationOptions();
         UpdateLayoutEditorButtons();
         LayoutEditorMessageText.Text = string.Empty;
         // TreeViewItem 容器要等下一次布局才会生成，期间的焦点/选中事件都不可信；
@@ -1324,11 +1366,43 @@ public partial class SettingsWindow
         UpdateLayoutEditorButtons();
     }
 
+    private void LayoutTreeView_OnItemRemoveRequested(
+        object? sender,
+        LayoutTreeRemoveRequestedEventArgs e)
+    {
+        var profile = _coordinator.Current.Layout.Get(_layoutEditorProfileKey);
+        if (ResolveSelection(profile, e.Item.InstanceId) is not { } selection)
+        {
+            return;
+        }
+
+        if (selection.Model is LayoutContainerElement { ContainerKind: LayoutContainerKind.HoverSwitch } owner &&
+            selection.Kind != LayoutEditorNodeKind.Slot)
+        {
+            selection = CreatePreviewSlotSelection(owner, LayoutSlotKind.Primary);
+        }
+
+        var label = ResolveLayoutSelectionLabel(selection.Model);
+        var menu = BuildLayoutContextMenu(selection, label);
+        menu.PlacementTarget = e.Source;
+        menu.Placement = PlacementMode.MousePoint;
+        menu.IsOpen = true;
+        _layoutPreviewDeleteMenu = menu;
+    }
+
     private void LayoutPaletteView_OnItemInvoked(
         object? sender,
         ComponentPaletteItemViewModel item)
     {
         var paletteToken = item.Token;
+        if (!string.IsNullOrWhiteSpace(_layoutEditorViewModel?.ArmedPaletteToken) &&
+            string.Equals(_layoutEditorViewModel.ArmedPaletteToken, paletteToken, StringComparison.Ordinal))
+        {
+            ClearLayoutPlacementTool();
+            LayoutEditorMessageText.Text = string.Empty;
+            return;
+        }
+
         if (TryParseContainerToken(paletteToken, out var kind))
         {
             if (kind == LayoutContainerKind.AutoCollapse)
@@ -1383,8 +1457,6 @@ public partial class SettingsWindow
             ClipToBounds = true
         };
         _layoutPreviewComposition = composition;
-        composition.RowDefinitions.Add(new RowDefinition { Height = new GridLength(PreviewOverlayZoneHeight) });
-        composition.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         composition.Background = Brushes.Transparent;
 
         // GetPosition(GridSurface) inverts the canvas and Viewbox transforms.
@@ -1395,7 +1467,6 @@ public partial class SettingsWindow
         _layoutInputRouter.Attach(canvasHost);
         canvas.RenderTransform = _layoutCanvasTransform;
         _layoutEditorCanvas = canvas;
-        Grid.SetRow(canvasHost, 1);
 
         var compositionHost = new Canvas { ClipToBounds = true };
         _layoutPreviewCompositionHost = compositionHost;
@@ -1417,7 +1488,7 @@ public partial class SettingsWindow
             Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(0, 4, 0, 2)
+            Margin = new Thickness(0, 2, 0, 4)
         };
         _previewLeaveButton = CreatePreviewToggleButton(Loc.Get("Settings.Layout.EditorLeaveContent"));
         _previewNearButton = CreatePreviewToggleButton(Loc.Get("Settings.Layout.EditorNearContent"));
@@ -1429,8 +1500,6 @@ public partial class SettingsWindow
         toggleBar.Children.Add(_previewNearButton);
         toggleBar.Children.Add(_previewTriggeredButton);
         RefreshPreviewToggleButtons();
-        Grid.SetRow(toggleBar, 0);
-        composition.Children.Add(toggleBar);
 
         _layoutInlinePreviewSurface = CreatePreviewSurface(preview);
         canvas.Children.Add(_layoutInlinePreviewSurface);
@@ -1487,8 +1556,23 @@ public partial class SettingsWindow
             Child = centerContent,
             ToolTip = Loc.Get("Settings.Layout.EditorDropHere")
         };
-        Grid.SetRow(center, 1);
         composition.Children.Add(center);
+
+        var previewRoot = new Grid();
+        previewRoot.RowDefinitions.Add(new RowDefinition { Height = new GridLength(PreviewOverlayZoneHeight) });
+        previewRoot.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        Grid.SetRow(toggleBar, 0);
+        previewRoot.Children.Add(toggleBar);
+        var viewbox = new Viewbox
+        {
+            Stretch = Stretch.Uniform,
+            StretchDirection = StretchDirection.Both,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            VerticalAlignment = VerticalAlignment.Stretch,
+            Child = composition
+        };
+        Grid.SetRow(viewbox, 1);
+        previewRoot.Children.Add(viewbox);
 
         var previewHost = new Border
         {
@@ -1497,14 +1581,7 @@ public partial class SettingsWindow
             Padding = new Thickness(8),
             CornerRadius = new CornerRadius(12),
             BorderThickness = new Thickness(0),
-            Child = new Viewbox
-            {
-                Stretch = Stretch.Uniform,
-                StretchDirection = StretchDirection.Both,
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                VerticalAlignment = VerticalAlignment.Stretch,
-                Child = composition
-            }
+            Child = previewRoot
         };
         SetDynamicResource(previewHost, Border.BackgroundProperty, "MenuBackgroundBrush");
         RefreshPreviewToggleButtons();
@@ -1534,6 +1611,7 @@ public partial class SettingsWindow
         surface.DesignDeleteRequested += LayoutPreviewSurface_OnDeleteRequested;
         surface.DesignHoverSwitchStateChanged += LayoutPreviewSurface_OnHoverSwitchStateChanged;
         surface.SetMediaSnapshot(CreateLayoutPreviewSnapshot(), advancePlaybackPosition: false);
+        surface.SetSpectrum(DesignPreviewSpectrumValues);
         // 主预览中的性能指标组件没有真实指标数据，给出 "GPU --" 占位文本避免显示空白。
         // The metrics widget in the main preview has no real metrics data; show a
         // "GPU --" placeholder instead of a blank box.
@@ -1672,12 +1750,14 @@ public partial class SettingsWindow
         return new System.Windows.Controls.Button
         {
             Content = text,
-            MinWidth = 88,
-            MinHeight = 24,
-            Padding = new Thickness(10, 2, 10, 2),
-            Margin = new Thickness(2, 0, 2, 0),
-            FontSize = 10.5,
+            MinWidth = 96,
+            MinHeight = 26,
+            Padding = new Thickness(14, 3, 14, 3),
+            Margin = new Thickness(3, 0, 3, 0),
+            FontSize = 11.5,
+            FontWeight = FontWeights.SemiBold,
             BorderThickness = new Thickness(1),
+            Style = TryFindResource("LayoutEditorPreviewSegmentButtonStyle") as Style,
             Background = TryFindResource("MenuHoverBrush") as System.Windows.Media.Brush,
             BorderBrush = TryFindResource("MenuBorderBrush") as System.Windows.Media.Brush,
             Foreground = TryFindResource("MenuPrimaryTextBrush") as System.Windows.Media.Brush
@@ -1892,6 +1972,10 @@ public partial class SettingsWindow
         LayoutPreviewConfigurationComboBox.SelectedIndex = selectedIndex < 0
             ? 0
             : selectedIndex + 1;
+        LayoutPreviewConfigurationComboBox.ToolTip = selectedIndex >= 0 &&
+            LayoutPreviewConfigurationComboBox.Items[selectedIndex + 1] is ComboBoxItem { ToolTip: string itemToolTip }
+                ? itemToolTip
+                : Loc.Get("Settings.Layout.EditorConfiguration");
     }
 
     private void ReassertLayoutPreviewConfigurationSelection()
@@ -1932,6 +2016,17 @@ public partial class SettingsWindow
         // 删除按钮默认折叠：选择框收起时只显示配置名称，展开下拉后才出现。
         // The delete button starts collapsed: the closed combo shows only the name and
         // the button appears once the dropdown opens.
+        var isActive = string.Equals(
+            configuration.Name,
+            _selectedLayoutPreviewConfigurationName,
+            StringComparison.OrdinalIgnoreCase);
+        var isModified = isActive &&
+            !LayoutPreviewConfigurationService.AreLayoutsEquivalent(
+                configuration.Layout,
+                _coordinator.Current.Layout);
+        var displayName = isModified
+            ? $"{configuration.Name}{Loc.Get("Settings.Layout.EditorConfigurationModifiedSuffix")}"
+            : configuration.Name;
         var deleteButton = new Button
         {
             Content = "X",
@@ -1952,7 +2047,7 @@ public partial class SettingsWindow
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.Children.Add(new TextBlock
         {
-            Text = configuration.Name,
+            Text = displayName,
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis
         });
@@ -1963,6 +2058,7 @@ public partial class SettingsWindow
         {
             Content = row,
             Tag = configuration,
+            ToolTip = displayName,
             Padding = new Thickness(6, 3, 6, 3)
         };
     }
@@ -2525,9 +2621,9 @@ public partial class SettingsWindow
         _layoutPreviewCanvasScale.ScaleY = scale;
 
         composition.Width = Math.Max(160, visible.Width * cell * scale);
-        composition.Height = Math.Max(96, PreviewOverlayZoneHeight + visible.Height * cell * scale);
+        composition.Height = Math.Max(64, visible.Height * cell * scale);
         compositionHost.Width = composition.Width;
-        compositionHost.Height = composition.Height - PreviewOverlayZoneHeight;
+        compositionHost.Height = composition.Height;
         // Crop once at the host. Children use absolute grid coordinates.
         Canvas.SetLeft(canvasHost, -(visible.X + LayoutEditorPaddingCells) * cell * scale);
         Canvas.SetTop(canvasHost, -(visible.Y + LayoutEditorPaddingCells) * cell * scale);
@@ -2747,10 +2843,13 @@ public partial class SettingsWindow
     {
         LayoutPaletteView.ClearPreviews();
         _layoutPreviewDeleteMenu = null;
+        CloseLayoutResetProfilePopup();
+        CloseLayoutPreviewConfigurationDeletePopup();
         DisposeLayoutPreviewSurfaces();
         _layoutEditorViewModel?.Dispose();
         _layoutEditorViewModel = null;
         _layoutEditorSession = null;
+        _lastEditorSyncedDocument = null;
         foreach (var surface in _layoutPaletteSurfaces)
         {
             surface.Dispose();
@@ -2767,6 +2866,12 @@ public partial class SettingsWindow
     private void ArmContainerPlacementTool(LayoutContainerKind kind)
     {
         _layoutPlacementTool = LayoutPlacementTool.Container(kind);
+        if (_layoutEditorViewModel is not null)
+        {
+            _layoutEditorViewModel.ArmedPaletteToken = kind == LayoutContainerKind.HoverSwitch
+                ? "container:hover"
+                : "container:static";
+        }
         _layoutInteraction.EndDrawing();
         SetLayoutPlacementArmed(true);
         _layoutEditorCanvas?.Focus();
@@ -2805,6 +2910,10 @@ public partial class SettingsWindow
 
         _layoutPlacementTool = LayoutPlacementTool.Widget(typeId, string.Empty, LayoutSlotKind.Primary);
         _layoutWidgetSettings = settings;
+        if (_layoutEditorViewModel is not null)
+        {
+            _layoutEditorViewModel.ArmedPaletteToken = paletteToken;
+        }
         _layoutInteraction.EndDrawing();
         SetLayoutPlacementArmed(true);
         _layoutEditorCanvas?.Focus();
@@ -2889,8 +2998,20 @@ public partial class SettingsWindow
         TryApplyLayoutGeometryEdit(current =>
         {
             var currentResult = LayoutPlacementService.TryCreateContainer(current, _layoutPlacementTool!, candidate, _componentSettingsMapper);
-            return currentResult.Success ? currentResult.Updated : null;
+            if (!currentResult.Success || currentResult.Updated is null)
+            {
+                return null;
+            }
+
+            var existingIds = current.Containers.Select(item => item.InstanceId).ToHashSet(StringComparer.Ordinal);
+            if (currentResult.Updated.Containers.FirstOrDefault(item => !existingIds.Contains(item.InstanceId)) is { } added)
+            {
+                _layoutEditorSelection = ResolveSelection(currentResult.Updated, added.InstanceId);
+            }
+
+            return currentResult.Updated;
         });
+        RefreshLayoutEditor();
     }
 
     private void CommitWidgetPlacement(Canvas canvas, Point point, string typeId)
@@ -2927,13 +3048,23 @@ public partial class SettingsWindow
             null,
             null,
             local);
-        if (!TryApplyLayoutGeometryEdit(current =>
+        _layoutEditorSelection = new LayoutEditorSelection(
+            widget.InstanceId,
+            LayoutEditorNodeKind.Widget,
+            owner.Value.ContainerId,
+            owner.Value.SlotKind,
+            widget);
+        if (TryApplyLayoutGeometryEdit(current =>
                 LayoutGridConstraintService.TryAddWidget(
                     current,
                     owner.Value.ContainerId,
                     owner.Value.SlotKind,
                     widget,
                     _componentSettingsMapper).Updated))
+        {
+            RefreshLayoutEditor();
+        }
+        else
         {
             LayoutEditorMessageText.Text = Loc.Get("Settings.Layout.EditorAddFailed");
         }
@@ -3013,6 +3144,10 @@ public partial class SettingsWindow
     {
         _layoutInteraction.ClearPlacement();
         _layoutWidgetSettings = null;
+        if (_layoutEditorViewModel is not null)
+        {
+            _layoutEditorViewModel.ArmedPaletteToken = null;
+        }
         SetLayoutPlacementArmed(false);
     }
 
@@ -3414,15 +3549,29 @@ public partial class SettingsWindow
 
     private void AddCollapseContainerFromPalette()
     {
-        if (!TryApplyProfile(profile => LayoutPlacementService.TryAddCollapse(
+        if (!TryApplyProfile(profile =>
+        {
+            var updated = LayoutPlacementService.TryAddCollapse(
                 profile,
                 LayoutEdge.Top,
-                GetUnavailableTaskbarEdge()).Updated))
+                GetUnavailableTaskbarEdge()).Updated;
+            if (updated is not null)
+            {
+                var existingIds = profile.CollapseContainers.Select(item => item.InstanceId).ToHashSet(StringComparer.Ordinal);
+                if (updated.CollapseContainers.FirstOrDefault(item => !existingIds.Contains(item.InstanceId)) is { } added)
+                {
+                    _layoutEditorSelection = ResolveSelection(updated, added.InstanceId);
+                }
+            }
+
+            return updated;
+        }))
         {
             LayoutEditorMessageText.Text = Loc.Get("Settings.Layout.EditorAddFailed");
             return;
         }
 
+        RefreshLayoutEditor();
         LayoutEditorMessageText.Text = Loc.Get("Settings.Layout.EditorAddEdgeContainer");
     }
 
@@ -3869,12 +4018,22 @@ public partial class SettingsWindow
     private void AddWidgetToTarget(string paletteToken, LayoutDropTarget target)
     {
         var widget = CreatePaletteWidget(paletteToken);
-        if (!TryApplyLayoutGeometryEdit(profile => LayoutGridConstraintService.TryAddWidget(
+        _layoutEditorSelection = new LayoutEditorSelection(
+            widget.InstanceId,
+            LayoutEditorNodeKind.Widget,
+            target.ContainerId,
+            target.SlotKind,
+            widget);
+        if (TryApplyLayoutGeometryEdit(profile => LayoutGridConstraintService.TryAddWidget(
                 profile,
                 target.ContainerId,
                 target.SlotKind,
                 widget,
                 _componentSettingsMapper).Updated))
+        {
+            RefreshLayoutEditor();
+        }
+        else
         {
             LayoutEditorMessageText.Text = Loc.Get("Settings.Layout.EditorAddFailed");
         }
@@ -3998,11 +4157,209 @@ public partial class SettingsWindow
             return;
         }
 
+        ShowLayoutResetProfilePopup();
+    }
+
+    private void ShowLayoutResetProfilePopup()
+    {
+        var prompt = new TextBlock
+        {
+            Text = Loc.Get("Settings.Layout.EditorResetProfilePrompt"),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 12),
+            MaxWidth = 280
+        };
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right
+        };
+        var cancelButton = new Button
+        {
+            Content = Loc.Get("Settings.Layout.EditorResetProfileCancel"),
+            Style = TryFindResource("SettingsActionButtonStyle") as Style
+        };
+        var confirmButton = new Button
+        {
+            Content = Loc.Get("Settings.Layout.EditorResetProfileConfirm"),
+            Style = TryFindResource("SettingsActionButtonStyle") as Style
+        };
+        cancelButton.Click += (_, _) => CloseLayoutResetProfilePopup();
+        confirmButton.Click += (_, _) => ConfirmLayoutResetProfile();
+        buttons.Children.Add(cancelButton);
+        buttons.Children.Add(confirmButton);
+
+        var content = new StackPanel();
+        content.Children.Add(prompt);
+        content.Children.Add(buttons);
+        var frame = new Border
+        {
+            Width = 310,
+            Padding = new Thickness(14),
+            CornerRadius = new CornerRadius(8),
+            BorderThickness = new Thickness(1),
+            Child = content,
+            Effect = new System.Windows.Media.Effects.DropShadowEffect
+            {
+                BlurRadius = 12,
+                ShadowDepth = 2,
+                Opacity = 0.22
+            }
+        };
+        SetDynamicResource(frame, Border.BackgroundProperty, "MenuBackgroundBrush");
+        SetDynamicResource(frame, Border.BorderBrushProperty, "MenuBorderBrush");
+
+        CloseLayoutResetProfilePopup();
+        _layoutResetProfilePopup = new Popup
+        {
+            PlacementTarget = LayoutResetProfileButton,
+            Placement = PlacementMode.Bottom,
+            StaysOpen = false,
+            AllowsTransparency = true,
+            PopupAnimation = PopupAnimation.Fade,
+            Child = frame
+        };
+        _layoutResetProfilePopup.IsOpen = true;
+    }
+
+    private void CloseLayoutResetProfilePopup()
+    {
+        if (_layoutResetProfilePopup is not null)
+        {
+            _layoutResetProfilePopup.IsOpen = false;
+            _layoutResetProfilePopup = null;
+        }
+    }
+
+    private void ConfirmLayoutResetProfile()
+    {
+        CloseLayoutResetProfilePopup();
+        var current = _coordinator.Current;
+        var profile = current.Layout.Get(_layoutEditorProfileKey);
+        var defaults = LayoutDefaultTemplates.LoadDocument()
+            .Get(_layoutEditorProfileKey);
+        if (profile == defaults)
+        {
+            return;
+        }
+
         if (TryApplyProfile(_ => defaults))
         {
             _layoutEditorSelection = null;
             _layoutEditorViewModel?.SelectNode(null);
+            RefreshLayoutEditor();
         }
+    }
+
+    private void LayoutUndoButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (_layoutEditorViewModel?.CanUndo != true)
+        {
+            return;
+        }
+
+        _layoutEditorViewModel.UndoCommand.Execute(null);
+        RefreshLayoutEditor();
+    }
+
+    private void LayoutRedoButton_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (_layoutEditorViewModel?.CanRedo != true)
+        {
+            return;
+        }
+
+        _layoutEditorViewModel.RedoCommand.Execute(null);
+        RefreshLayoutEditor();
+    }
+
+    private void LayoutEditorPage_OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Escape && _layoutPlacementTool is not null)
+        {
+            ClearLayoutPlacementTool();
+            if (_layoutEditorCanvas is not null)
+            {
+                HideLayoutDrawGhost(_layoutEditorCanvas);
+            }
+            LayoutEditorMessageText.Text = string.Empty;
+            e.Handled = true;
+            return;
+        }
+
+        if (IsTextInputFocused(Keyboard.FocusedElement))
+        {
+            return;
+        }
+
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.Z)
+        {
+            if (_layoutEditorViewModel?.CanUndo == true)
+            {
+                LayoutUndoButton_OnClick(this, new RoutedEventArgs());
+            }
+            e.Handled = true;
+            return;
+        }
+
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.Y)
+        {
+            if (_layoutEditorViewModel?.CanRedo == true)
+            {
+                LayoutRedoButton_OnClick(this, new RoutedEventArgs());
+            }
+            e.Handled = true;
+            return;
+        }
+
+        if (Keyboard.Modifiers == ModifierKeys.None &&
+            e.Key == Key.Delete &&
+            _layoutEditorSelection is { } deleteSelection)
+        {
+            DeleteLayoutSelection(deleteSelection);
+            e.Handled = true;
+            return;
+        }
+
+        if (Keyboard.Modifiers == ModifierKeys.None &&
+            e.Key is Key.Left or Key.Right or Key.Up or Key.Down &&
+            _layoutEditorSelection is { } moveSelection)
+        {
+            var (deltaX, deltaY) = e.Key switch
+            {
+                Key.Left => (-1, 0),
+                Key.Right => (1, 0),
+                Key.Up => (0, -1),
+                _ => (0, 1)
+            };
+            if (TryApplyLayoutGeometryEdit(profile =>
+                    LayoutGridConstraintService.TryMove(
+                        profile,
+                        moveSelection.InstanceId,
+                        deltaX,
+                        deltaY,
+                        _componentSettingsMapper,
+                        expandWidgetOwner: true).Updated))
+            {
+                RefreshLayoutEditor();
+            }
+            e.Handled = true;
+        }
+    }
+
+    private static bool IsTextInputFocused(IInputElement? element)
+    {
+        for (var current = element as DependencyObject;
+             current is not null;
+             current = current is Visual ? VisualTreeHelper.GetParent(current) : null)
+        {
+            if (current is TextBoxBase or PasswordBox ||
+                current is ComboBox { IsDropDownOpen: true })
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private bool TryApplyProfile(Func<LayoutProfile, LayoutProfile?> edit)
@@ -4017,10 +4374,16 @@ public partial class SettingsWindow
 
         if (_layoutEditorViewModel is null ||
             _layoutEditorViewModel.ProfileKey != _layoutEditorProfileKey ||
-            _layoutEditorViewModel.Session.Document != current)
+            (!ReferenceEquals(current, _lastEditorSyncedDocument) &&
+             _layoutEditorViewModel.Session.Document != current))
         {
+            var preservedCategoryIndex = _layoutEditorViewModel?.SelectedCategoryIndex ?? 0;
+            var preservedArmedToken = _layoutEditorViewModel?.ArmedPaletteToken;
             _layoutEditorViewModel?.Dispose();
             _layoutEditorViewModel = CreateLayoutEditorViewModel(current);
+            _layoutEditorViewModel.SelectedCategoryIndex = preservedCategoryIndex;
+            _layoutEditorViewModel.ArmedPaletteToken = preservedArmedToken;
+            _lastEditorSyncedDocument = current;
             _layoutEditorSession = _layoutEditorViewModel.Session;
             // Normalization can replace the persisted document after a commit.
             // Rebind the preview too; otherwise a state switch renders the old session.
@@ -4033,7 +4396,8 @@ public partial class SettingsWindow
             }
         }
 
-        if (!_layoutEditorViewModel.TryApply(document => document.WithProfile(updated)))
+        if (!_layoutEditorViewModel.TryApply(document =>
+                LayoutDocumentNormalizer.Normalize(document.WithProfile(updated))))
         {
             return false;
         }
@@ -4059,7 +4423,16 @@ public partial class SettingsWindow
     {
         if (_coordinator.Current.Layout != e.Current)
         {
-            TryUpdate(() => _coordinator.UpdateLayout(e.Current));
+            _isApplyingEditorDocumentChange = true;
+            try
+            {
+                TryUpdate(() => _coordinator.UpdateLayout(e.Current));
+                _lastEditorSyncedDocument = _coordinator.Current.Layout;
+            }
+            finally
+            {
+                _isApplyingEditorDocumentChange = false;
+            }
         }
     }
 
@@ -4080,7 +4453,13 @@ public partial class SettingsWindow
     private string ResolveLayoutSelectionLabel(object model) => model switch
     {
         LayoutWidgetElement widget => GetWidgetTitle(widget),
-        LayoutSlot slot => slot.SlotId,
+        LayoutSlot slot => slot.SlotId switch
+        {
+            "secondary" => Loc.Get("Settings.Layout.EditorNearContent"),
+            "triggered" => Loc.Get("Settings.Layout.EditorTriggeredContent"),
+            "expanded" => Loc.Get("Settings.Layout.EditorExpandedContent"),
+            _ => Loc.Get("Settings.Layout.EditorLeaveContent")
+        },
         LayoutContainerElement { ContainerKind: LayoutContainerKind.HoverSwitch } =>
             Loc.Get("Settings.Layout.EditorLeaveContent"),
         LayoutContainerElement => Loc.Get("Settings.Layout.ContainerStatic"),
@@ -4195,6 +4574,7 @@ public partial class SettingsWindow
                         Header = Loc.Get("Settings.Layout.EditorAdvancedText"),
                         Margin = new Thickness(0, 8, 0, 0),
                         IsExpanded = false,
+                        Style = TryFindResource("LayoutEditorExpanderStyle") as Style,
                         Content = advancedText
                     });
                 }
@@ -4401,6 +4781,7 @@ public partial class SettingsWindow
             Header = Loc.Get("Settings.Layout.EditorAdvancedBehavior"),
             Margin = new Thickness(0, 8, 0, 0),
             IsExpanded = false,
+            Style = TryFindResource("LayoutEditorExpanderStyle") as Style,
             Content = advanced
         });
     }
@@ -4441,20 +4822,53 @@ public partial class SettingsWindow
         panel.Children.Add(CreateEmptyHint("Settings.Layout.PropertyApplicationTriggersHint"));
 
         var triggers = container.ApplicationTriggers.ToArray();
+        var focusPendingRow = _focusLastApplicationTriggerRow;
+        _focusLastApplicationTriggerRow = false;
         for (var index = 0; index < triggers.Length; index++)
         {
             var triggerIndex = index;
             var trigger = triggers[index];
+            var isPlaceholderTrigger = string.Equals(
+                trigger.ProcessName,
+                "process-name",
+                StringComparison.OrdinalIgnoreCase);
             var row = new Grid { Margin = new Thickness(0, 4, 0, 0) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(28) });
 
             var processBox = new TextBox
             {
-                Text = trigger.ProcessName,
+                Text = isPlaceholderTrigger ? string.Empty : trigger.ProcessName,
                 Margin = new Thickness(0, 0, 4, 0),
+                Style = TryFindResource("LayoutEditorTextBoxStyle") as Style,
                 ToolTip = Loc.Get("Settings.Layout.PropertyApplicationTriggerProcess")
             };
+            var placeholderText = new TextBlock
+            {
+                Text = Loc.Get("Settings.Layout.PropertyApplicationTriggerPlaceholder"),
+                Margin = new Thickness(10, 0, 12, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                FontSize = 11.5,
+                IsHitTestVisible = false,
+                Visibility = string.IsNullOrWhiteSpace(processBox.Text)
+                    ? Visibility.Visible
+                    : Visibility.Collapsed
+            };
+            SetDynamicResource(placeholderText, TextBlock.ForegroundProperty, "MenuSecondaryTextBrush");
+            processBox.TextChanged += (_, _) =>
+            {
+                placeholderText.Visibility = string.IsNullOrWhiteSpace(processBox.Text)
+                    ? Visibility.Visible
+                    : Visibility.Collapsed;
+            };
+            if (focusPendingRow && triggerIndex == triggers.Length - 1)
+            {
+                processBox.Loaded += (_, _) =>
+                {
+                    processBox.Focus();
+                    processBox.SelectAll();
+                };
+            }
 
             void Commit()
             {
@@ -4463,8 +4877,23 @@ public partial class SettingsWindow
                     return;
                 }
 
+                var candidateText = processBox.Text.Trim();
+                if (string.IsNullOrWhiteSpace(candidateText))
+                {
+                    if (isPlaceholderTrigger)
+                    {
+                        return;
+                    }
+
+                    var remainingTriggers = triggers
+                        .Where((_, itemIndex) => itemIndex != triggerIndex)
+                        .ToArray();
+                    UpdateApplicationTriggers(container, _ => remainingTriggers);
+                    return;
+                }
+
                 var updatedTriggers = triggers.ToArray();
-                updatedTriggers[triggerIndex] = new LayoutApplicationTrigger(processBox.Text);
+                updatedTriggers[triggerIndex] = new LayoutApplicationTrigger(candidateText);
                 UpdateApplicationTriggers(container, _ => updatedTriggers);
             }
 
@@ -4478,6 +4907,9 @@ public partial class SettingsWindow
                 }
             };
 
+            var inputHost = new Grid();
+            inputHost.Children.Add(processBox);
+            inputHost.Children.Add(placeholderText);
             var processPanel = new StackPanel();
             processPanel.Children.Add(new TextBlock
             {
@@ -4485,7 +4917,7 @@ public partial class SettingsWindow
                 Opacity = 0.7,
                 FontSize = 10
             });
-            processPanel.Children.Add(processBox);
+            processPanel.Children.Add(inputHost);
             row.Children.Add(processPanel);
 
             var remove = new Button
@@ -4521,9 +4953,13 @@ public partial class SettingsWindow
             Margin = new Thickness(0, 0, 8, 0),
             Style = TryFindResource("SettingsActionButtonStyle") as Style
         };
-        add.Click += (_, _) => UpdateApplicationTriggers(
-            container,
-            current => current.Append(new LayoutApplicationTrigger("process-name")).ToArray());
+        add.Click += (_, _) =>
+        {
+            _focusLastApplicationTriggerRow = true;
+            UpdateApplicationTriggers(
+                container,
+                current => current.Append(new LayoutApplicationTrigger("process-name")).ToArray());
+        };
         actions.Children.Add(add);
 
         var browse = new Button
@@ -4607,6 +5043,7 @@ public partial class SettingsWindow
             Header = Loc.Get("Settings.Layout.EditorAdvancedBehavior"),
             Margin = new Thickness(0, 8, 0, 0),
             IsExpanded = false,
+            Style = TryFindResource("LayoutEditorExpanderStyle") as Style,
             Content = advanced
         });
     }
@@ -4957,6 +5394,7 @@ public partial class SettingsWindow
             Width = 76,
             MinWidth = 0,
             Margin = new Thickness(6, 0, 0, 0),
+            Style = TryFindResource("LayoutEditorTextBoxStyle") as Style,
             Text = (format ?? (current => current.ToString(CultureInfo.InvariantCulture)))(value)
         };
         slider.ValueChanged += (_, _) =>
@@ -5309,6 +5747,14 @@ public partial class SettingsWindow
         var hasSelection = _layoutEditorSelection is not null;
         LayoutRemoveButton.IsEnabled = hasSelection;
         LayoutSaveConfigurationButton.IsEnabled = true;
+        if (LayoutUndoButton is not null)
+        {
+            LayoutUndoButton.IsEnabled = _layoutEditorViewModel?.CanUndo == true;
+        }
+        if (LayoutRedoButton is not null)
+        {
+            LayoutRedoButton.IsEnabled = _layoutEditorViewModel?.CanRedo == true;
+        }
     }
 
     private LayoutEdge? GetUnavailableTaskbarEdge()

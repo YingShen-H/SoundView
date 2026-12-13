@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using AFMedia.Components.Abstractions;
 using AFMedia.Layout.Models;
 
@@ -7,7 +8,7 @@ namespace AFMedia.LayoutEditor.Wpf.ViewModels;
 /// Palette metadata is independent from WPF controls. The host decides how a
 /// token is rendered and the constraint service decides whether placement is valid.
 /// </summary>
-public sealed class ComponentPaletteItemViewModel
+public sealed partial class ComponentPaletteItemViewModel : ObservableObject
 {
     public ComponentPaletteItemViewModel(
         IComponentDefinition definition,
@@ -31,6 +32,10 @@ public sealed class ComponentPaletteItemViewModel
     public string DisplayName { get; }
     public string Description { get; }
     public bool IsContainer => Definition.Kind == ComponentKind.Container;
+
+    [ObservableProperty]
+    private bool isArmed;
+
     public bool IsLong
     {
         get

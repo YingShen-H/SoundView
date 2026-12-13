@@ -17,7 +17,10 @@ public sealed partial class LayoutTreeItemViewModel : ObservableObject
         string displayName,
         LayoutEditorNodeKind kind,
         object? model,
-        LayoutTreeItemViewModel? parent = null)
+        LayoutTreeItemViewModel? parent = null,
+        string? iconGlyph = null,
+        string? tooltipText = null,
+        bool canRemove = true)
     {
         InstanceId = id;
         LabelResourceKey = labelResourceKey;
@@ -25,6 +28,9 @@ public sealed partial class LayoutTreeItemViewModel : ObservableObject
         Kind = kind;
         Model = model;
         Parent = parent;
+        IconGlyph = iconGlyph ?? ResolveDefaultIcon(kind);
+        TooltipText = string.IsNullOrWhiteSpace(tooltipText) ? displayName : tooltipText;
+        CanRemove = canRemove;
     }
 
     public string InstanceId { get; }
@@ -33,6 +39,10 @@ public sealed partial class LayoutTreeItemViewModel : ObservableObject
     public LayoutEditorNodeKind Kind { get; }
     public object? Model { get; }
     public LayoutTreeItemViewModel? Parent { get; }
+    public string IconGlyph { get; }
+    public string TooltipText { get; }
+    public bool CanRemove { get; }
+    public bool IsSlot => Kind == LayoutEditorNodeKind.Slot;
     public ObservableCollection<LayoutTreeItemViewModel> Children { get; } = [];
 
     [ObservableProperty]
@@ -43,6 +53,14 @@ public sealed partial class LayoutTreeItemViewModel : ObservableObject
 
     [ObservableProperty]
     private bool isEnabled = true;
+
+    private static string ResolveDefaultIcon(LayoutEditorNodeKind kind) => kind switch
+    {
+        LayoutEditorNodeKind.Container => "\uE737",
+        LayoutEditorNodeKind.Slot => "\uE8A0",
+        LayoutEditorNodeKind.CollapseContainer => "\uE740",
+        _ => "\uE7C3"
+    };
 }
 
 public enum LayoutEditorNodeKind
