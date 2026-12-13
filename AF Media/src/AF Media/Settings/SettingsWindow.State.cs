@@ -92,7 +92,7 @@ public partial class SettingsWindow
         RebuildSearchIndex();
         UpdateDependencies();
         UpdateFpsPermissionStatus();
-        if (!_layoutEditorResizeInProgress && !_layoutEditorMoveInProgress)
+        if (!_layoutEditorResizeInProgress && !_layoutEditorMoveInProgress && !_isApplyingEditorDocumentChange)
         {
             SyncLayoutEditor();
         }

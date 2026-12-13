@@ -921,15 +921,18 @@ public partial class SettingsWindow
         _layoutEditorSelection = string.IsNullOrWhiteSpace(selectedId)
             ? null
             : ResolveSelection(profile, selectedId);
-        _layoutEditorViewModel.SelectNode(_layoutEditorSelection?.InstanceId);
         DisposeLayoutPreviewSurfaces();
         // 画布重建后旧的幽灵/画布引用随之失效。
         _layoutOverlay.Reset();
         _layoutEditorCanvas = null;
         _layoutViewportState.ResetCentered();
         _layoutEditorHostControl ??= new LayoutEditorControl();
-        _layoutEditorHostControl.DataContext = _layoutEditorViewModel;
-        _layoutEditorHostControl.Session = _layoutEditorSession;
+        _layoutEditorHostControl.RunWithPreviewContentPreserved(() =>
+        {
+            _layoutEditorViewModel.SelectNode(_layoutEditorSelection?.InstanceId);
+            _layoutEditorHostControl.DataContext = _layoutEditorViewModel;
+            _layoutEditorHostControl.Session = _layoutEditorSession;
+        });
         _layoutEditorHostControl.PreviewFactory = previewProfile =>
             BuildVisualEditor(ApplySkinPreview(previewProfile));
         LayoutVisualEditorHost.Child = _layoutEditorHostControl;
@@ -978,7 +981,7 @@ public partial class SettingsWindow
             if (_layoutEditorViewModel.SelectedInstanceId is not null)
             {
                 _layoutEditorSelection = null;
-                _layoutEditorViewModel.SelectNode(null);
+                SelectLayoutViewModelNode(null);
                 RefreshSelectionText();
                 RefreshLayoutProperties();
                 UpdateLayoutEditorButtons();
@@ -1000,7 +1003,7 @@ public partial class SettingsWindow
         }
 
         _layoutEditorSelection = selection;
-        _layoutEditorViewModel.SelectNode(selection.InstanceId);
+        SelectLayoutViewModelNode(selection.InstanceId);
         foreach (var surface in _layoutPreviewSurfaces)
         {
             surface.SetDesignSelection(selection.InstanceId);
@@ -1009,6 +1012,23 @@ public partial class SettingsWindow
         RefreshSelectionText();
         RefreshLayoutProperties();
         UpdateLayoutEditorButtons();
+    }
+
+    private void SelectLayoutViewModelNode(string? instanceId)
+    {
+        if (_layoutEditorViewModel is not { } viewModel)
+        {
+            return;
+        }
+
+        if (_layoutEditorHostControl is { } editorHost)
+        {
+            editorHost.RunWithPreviewContentPreserved(() => viewModel.SelectNode(instanceId));
+        }
+        else
+        {
+            viewModel.SelectNode(instanceId);
+        }
     }
 
     private void PopulateLayoutObjectTree(LayoutProfile profile)
@@ -1212,20 +1232,21 @@ public partial class SettingsWindow
 
     private void DeleteLayoutSelection(LayoutEditorSelection selection)
     {
-        if (TryApplyProfile(profile =>
-            selection.Model is LayoutContainerElement { ContainerKind: LayoutContainerKind.HoverSwitch } &&
-            selection.SlotKind == LayoutSlotKind.Primary
+        TryApplyProfile(profile =>
+        {
+            var updatedProfile = selection.Model is LayoutContainerElement { ContainerKind: LayoutContainerKind.HoverSwitch } &&
+                selection.SlotKind == LayoutSlotKind.Primary
                 ? LayoutPropertyEditService.TryClearPrimaryContent(profile, selection.InstanceId, out var updated)
                     ? updated : null
-                : LayoutGridConstraintService.TryRemove(profile, selection.InstanceId).Updated))
-        {
-            if (_layoutEditorSelection?.InstanceId == selection.InstanceId)
+                : LayoutGridConstraintService.TryRemove(profile, selection.InstanceId).Updated;
+            if (updatedProfile is not null &&
+                _layoutEditorSelection?.InstanceId == selection.InstanceId)
             {
                 _layoutEditorSelection = null;
             }
 
-            RefreshLayoutEditor();
-        }
+            return updatedProfile;
+        });
     }
 
     private FrameworkElement CreateTreeHeader(
@@ -1337,12 +1358,16 @@ public partial class SettingsWindow
                     applicationTriggered: selection.SlotKind == LayoutSlotKind.Triggered);
                 // Restore the exact entry without handling programmatic selection as a new click.
                 _layoutEditorSelection = selection;
-                _layoutEditorViewModel?.SelectNode(selection.InstanceId);
+                SelectLayoutViewModelNode(selection.InstanceId);
             }
             finally
             {
                 _layoutTreeSelectionSyncing = false;
             }
+        }
+        else
+        {
+            SelectLayoutViewModelNode(selection.InstanceId);
         }
         foreach (var surface in _layoutPreviewSurfaces.ToArray())
         {
@@ -1681,7 +1706,7 @@ public partial class SettingsWindow
             var previewSelection = CreatePreviewSlotSelection(hover, slotKind);
 
             _layoutEditorSelection = previewSelection;
-            _layoutEditorViewModel?.SelectNode(
+            SelectLayoutViewModelNode(
                 ResolvePreviewEditorSelectionId(previewSelection, hover.InstanceId));
             foreach (var surface in _layoutPreviewSurfaces.ToArray())
             {
@@ -1803,7 +1828,6 @@ public partial class SettingsWindow
 
     private void AddEdgeStaticContainer(bool leading)
     {
-        string? addedContainerId = null;
         var applied = TryApplyLayoutGeometryEdit(profile =>
         {
             var result = LayoutPlacementService.TryAddEdgeContainer(
@@ -1821,7 +1845,6 @@ public partial class SettingsWindow
                 .ToHashSet(StringComparer.Ordinal);
             if (result.Updated.Containers.FirstOrDefault(item => !existingIds.Contains(item.InstanceId)) is { } added)
             {
-                addedContainerId = added.InstanceId;
                 _layoutEditorSelection = ResolveSelection(result.Updated, added.InstanceId);
             }
 
@@ -1831,15 +1854,7 @@ public partial class SettingsWindow
         if (!applied)
         {
             LayoutEditorMessageText.Text = Loc.Get("Settings.Layout.EditorAddFailed");
-            return;
         }
-
-        if (addedContainerId is not null)
-        {
-            _layoutEditorViewModel?.SelectNode(addedContainerId);
-        }
-
-        RefreshLayoutEditor();
     }
 
     private void LayoutPreviewSurface_OnPreviewStateChanged(
@@ -1869,7 +1884,7 @@ public partial class SettingsWindow
                 ApplyPreviewState(surface, e.PointerNear, applicationTriggered);
             }
         }
-        _layoutEditorViewModel?.SelectNode(
+        SelectLayoutViewModelNode(
             ResolvePreviewEditorSelectionId(selection, e.ContainerId));
         RefreshSlotOptions();
         RefreshSelectionText();
@@ -2611,18 +2626,7 @@ public partial class SettingsWindow
 
     private bool TryApplyProfilePreservingPreview(LayoutProfile profile)
     {
-        var applied = false;
-        if (_layoutEditorHostControl is { } editorHost)
-        {
-            editorHost.RunWithPreviewContentPreserved(() =>
-            {
-                applied = TryApplyProfile(_ => profile);
-            });
-        }
-        else
-        {
-            applied = TryApplyProfile(_ => profile);
-        }
+        var applied = TryApplyProfileCore(_ => profile, refreshEditor: false);
 
         if (applied)
         {
@@ -2930,6 +2934,11 @@ public partial class SettingsWindow
             _layoutPreviewDropOverlay.Visibility = Visibility.Collapsed;
             _layoutPreviewDropOverlay = null;
         }
+        ReleasePreviewOverlayButton(ref _previewLeaveButton);
+        ReleasePreviewOverlayButton(ref _previewNearButton);
+        ReleasePreviewOverlayButton(ref _previewTriggeredButton);
+        ReleasePreviewOverlayButton(ref _previewAddLeadingContainerButton);
+        ReleasePreviewOverlayButton(ref _previewAddTrailingContainerButton);
         foreach (var surface in _layoutPreviewSurfaces)
         {
             surface.Dispose();
@@ -2940,6 +2949,27 @@ public partial class SettingsWindow
         _layoutPreviewCanvasHost = null;
         _layoutInlinePreviewSurface = null;
         _layoutCollapsePreviewSurfaces.Clear();
+    }
+
+    private static void ReleasePreviewOverlayButton(ref System.Windows.Controls.Button? button)
+    {
+        if (button is null)
+        {
+            return;
+        }
+
+        if (button.ToolTip is ToolTip toolTip)
+        {
+            toolTip.IsOpen = false;
+        }
+
+        button.ToolTip = null;
+        if (button.IsMouseCaptured)
+        {
+            button.ReleaseMouseCapture();
+        }
+
+        button = null;
     }
 
     private void DisposeLayoutEditorSurfaces()
@@ -3114,7 +3144,6 @@ public partial class SettingsWindow
 
             return currentResult.Updated;
         });
-        RefreshLayoutEditor();
     }
 
     private void CommitWidgetPlacement(Canvas canvas, Point point, string typeId)
@@ -3157,17 +3186,13 @@ public partial class SettingsWindow
             owner.Value.ContainerId,
             owner.Value.SlotKind,
             widget);
-        if (TryApplyLayoutGeometryEdit(current =>
+        if (!TryApplyLayoutGeometryEdit(current =>
                 LayoutGridConstraintService.TryAddWidget(
                     current,
                     owner.Value.ContainerId,
                     owner.Value.SlotKind,
                     widget,
                     _componentSettingsMapper).Updated))
-        {
-            RefreshLayoutEditor();
-        }
-        else
         {
             LayoutEditorMessageText.Text = Loc.Get("Settings.Layout.EditorAddFailed");
         }
@@ -4127,16 +4152,12 @@ public partial class SettingsWindow
             target.ContainerId,
             target.SlotKind,
             widget);
-        if (TryApplyLayoutGeometryEdit(profile => LayoutGridConstraintService.TryAddWidget(
+        if (!TryApplyLayoutGeometryEdit(profile => LayoutGridConstraintService.TryAddWidget(
                 profile,
                 target.ContainerId,
                 target.SlotKind,
                 widget,
                 _componentSettingsMapper).Updated))
-        {
-            RefreshLayoutEditor();
-        }
-        else
         {
             LayoutEditorMessageText.Text = Loc.Get("Settings.Layout.EditorAddFailed");
         }
@@ -4206,7 +4227,7 @@ public partial class SettingsWindow
             ClearSkinPreview();
         }
         _layoutEditorSelection = selection;
-        _layoutEditorViewModel?.SelectNode(selection.InstanceId);
+        SelectLayoutViewModelNode(selection.InstanceId);
         RefreshLayoutEditor();
     }
 
@@ -4346,12 +4367,11 @@ public partial class SettingsWindow
             return;
         }
 
-        if (TryApplyProfile(_ => defaults))
+        TryApplyProfile(_ =>
         {
             _layoutEditorSelection = null;
-            _layoutEditorViewModel?.SelectNode(null);
-            RefreshLayoutEditor();
-        }
+            return defaults;
+        });
     }
 
     private void LayoutUndoButton_OnClick(object sender, RoutedEventArgs e)
@@ -4361,7 +4381,16 @@ public partial class SettingsWindow
             return;
         }
 
-        _layoutEditorViewModel.UndoCommand.Execute(null);
+        if (_layoutEditorHostControl is { } editorHost)
+        {
+            editorHost.RunWithPreviewContentPreserved(() => _layoutEditorViewModel.UndoCommand.Execute(null));
+        }
+        else
+        {
+            _layoutEditorViewModel.UndoCommand.Execute(null);
+        }
+
+        PopulateLayoutEditorOptions();
         RefreshLayoutEditor();
     }
 
@@ -4372,7 +4401,16 @@ public partial class SettingsWindow
             return;
         }
 
-        _layoutEditorViewModel.RedoCommand.Execute(null);
+        if (_layoutEditorHostControl is { } editorHost)
+        {
+            editorHost.RunWithPreviewContentPreserved(() => _layoutEditorViewModel.RedoCommand.Execute(null));
+        }
+        else
+        {
+            _layoutEditorViewModel.RedoCommand.Execute(null);
+        }
+
+        PopulateLayoutEditorOptions();
         RefreshLayoutEditor();
     }
 
@@ -4435,17 +4473,14 @@ public partial class SettingsWindow
                 Key.Up => (0, -1),
                 _ => (0, 1)
             };
-            if (TryApplyLayoutGeometryEdit(profile =>
-                    LayoutGridConstraintService.TryMove(
-                        profile,
-                        moveSelection.InstanceId,
-                        deltaX,
-                        deltaY,
-                        _componentSettingsMapper,
-                        expandWidgetOwner: true).Updated))
-            {
-                RefreshLayoutEditor();
-            }
+            TryApplyLayoutGeometryEdit(profile =>
+                LayoutGridConstraintService.TryMove(
+                    profile,
+                    moveSelection.InstanceId,
+                    deltaX,
+                    deltaY,
+                    _componentSettingsMapper,
+                    expandWidgetOwner: true).Updated);
             e.Handled = true;
         }
     }
@@ -4465,7 +4500,10 @@ public partial class SettingsWindow
         return false;
     }
 
-    private bool TryApplyProfile(Func<LayoutProfile, LayoutProfile?> edit)
+    private bool TryApplyProfile(Func<LayoutProfile, LayoutProfile?> edit) =>
+        TryApplyProfileCore(edit, refreshEditor: true);
+
+    private bool TryApplyProfileCore(Func<LayoutProfile, LayoutProfile?> edit, bool refreshEditor)
     {
         var current = _coordinator.Current.Layout;
         var profile = current.Get(_layoutEditorProfileKey);
@@ -4490,19 +4528,42 @@ public partial class SettingsWindow
             _layoutEditorSession = _layoutEditorViewModel.Session;
             // Normalization can replace the persisted document after a commit.
             // Rebind the preview too; otherwise a state switch renders the old session.
-            _layoutEditorViewModel.SelectNode(_layoutEditorSelection?.InstanceId);
+            SelectLayoutViewModelNode(_layoutEditorSelection?.InstanceId);
             LayoutEditorPage.DataContext = _layoutEditorViewModel;
             if (_layoutEditorHostControl is { } editorHost)
             {
-                editorHost.DataContext = _layoutEditorViewModel;
-                editorHost.Session = _layoutEditorSession;
+                editorHost.RunWithPreviewContentPreserved(() =>
+                {
+                    editorHost.DataContext = _layoutEditorViewModel;
+                    editorHost.Session = _layoutEditorSession;
+                });
             }
         }
 
-        if (!_layoutEditorViewModel.TryApply(document =>
-                LayoutDocumentNormalizer.Normalize(document.WithProfile(updated))))
+        var applied = false;
+        if (_layoutEditorHostControl is { } hostControl)
+        {
+            hostControl.RunWithPreviewContentPreserved(() =>
+            {
+                applied = _layoutEditorViewModel.TryApply(document =>
+                    LayoutDocumentNormalizer.Normalize(document.WithProfile(updated)));
+            });
+        }
+        else
+        {
+            applied = _layoutEditorViewModel.TryApply(document =>
+                LayoutDocumentNormalizer.Normalize(document.WithProfile(updated)));
+        }
+
+        if (!applied)
         {
             return false;
+        }
+
+        if (refreshEditor)
+        {
+            PopulateLayoutEditorOptions();
+            RefreshLayoutEditor();
         }
 
         return true;

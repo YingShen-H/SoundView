@@ -293,16 +293,22 @@ public sealed class LayoutEditorContentFramesTests
                 Assert.AreEqual("日常", configCombo.ToolTip, "撤销回原布局后已修改标记应恢复。");
 
                 var initialContainerCount = coordinator.Current.Layout.Horizontal.Containers.Count;
+                var editorHostField = typeof(SettingsWindow).GetField("_layoutEditorHostControl", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!;
+                var editorHost = (AFMedia.LayoutEditor.Wpf.Controls.LayoutEditorControl)editorHostField.GetValue(window)!;
                 var addLeadingBtn = (Button)typeof(SettingsWindow).GetField("_previewAddLeadingContainerButton", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(window)!;
                 addLeadingBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var previewAfterLeadingAdd = editorHost.PreviewContent;
                 Layout();
+                Assert.AreSame(previewAfterLeadingAdd, editorHost.PreviewContent);
                 Assert.HasCount(initialContainerCount + 1, coordinator.Current.Layout.Horizontal.Containers, "点击左侧添加预览框应新增一个左侧固定容器。");
                 Assert.AreEqual(LayoutContainerKind.Static, coordinator.Current.Layout.Horizontal.Containers[0].ContainerKind);
                 Assert.AreEqual(0, coordinator.Current.Layout.Horizontal.Containers[0].GridBounds!.X);
 
                 var addTrailingBtn = (Button)typeof(SettingsWindow).GetField("_previewAddTrailingContainerButton", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(window)!;
                 addTrailingBtn.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var previewAfterTrailingAdd = editorHost.PreviewContent;
                 Layout();
+                Assert.AreSame(previewAfterTrailingAdd, editorHost.PreviewContent);
                 Assert.HasCount(initialContainerCount + 2, coordinator.Current.Layout.Horizontal.Containers, "点击右侧添加预览框应新增一个右侧固定容器。");
                 Assert.AreEqual(LayoutContainerKind.Static, coordinator.Current.Layout.Horizontal.Containers[^1].ContainerKind);
 

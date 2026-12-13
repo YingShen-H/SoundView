@@ -77,7 +77,7 @@ public sealed class LayoutEditorControl : Grid, IDisposable
         set
         {
             _previewFactory = value;
-            RenderPreview();
+            RenderPreview(rebuildPreviewContent: _previewContentPreservationDepth == 0);
         }
     }
 

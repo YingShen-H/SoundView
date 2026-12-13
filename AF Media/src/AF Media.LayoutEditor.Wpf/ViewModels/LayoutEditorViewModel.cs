@@ -85,7 +85,16 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
 
     public void SelectNode(string? instanceId)
     {
-        SelectedInstanceId = string.IsNullOrWhiteSpace(instanceId) ? null : instanceId;
+        var normalized = string.IsNullOrWhiteSpace(instanceId) ? null : instanceId;
+        if (string.Equals(SelectedInstanceId, normalized, StringComparison.Ordinal) &&
+            string.Equals(Session.SelectedInstanceId, normalized, StringComparison.Ordinal))
+        {
+            RefreshInspector();
+            MarkSelected(Roots);
+            return;
+        }
+
+        SelectedInstanceId = normalized;
         // Selection is editor-only state. Do not rebuild the bound tree while
         // WPF is generating TreeViewItem containers for the selection event.
         _selectionChanging = true;

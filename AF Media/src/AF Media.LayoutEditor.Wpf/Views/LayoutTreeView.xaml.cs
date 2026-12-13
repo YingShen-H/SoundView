@@ -22,8 +22,14 @@ public partial class LayoutTreeView : UserControl
             (item.Kind != LayoutEditorNodeKind.Slot ||
                 LayoutSlotGeometry.TryParseSelectionId(item.InstanceId, out _, out _)))
         {
-            viewModel.SelectNode(item.InstanceId);
-            ItemSelected?.Invoke(this, item);
+            if (ItemSelected is not null)
+            {
+                ItemSelected.Invoke(this, item);
+            }
+            else
+            {
+                viewModel.SelectNode(item.InstanceId);
+            }
         }
     }
 
@@ -37,8 +43,14 @@ public partial class LayoutTreeView : UserControl
 
         if (DataContext is LayoutEditorViewModel viewModel)
         {
-            viewModel.SelectNode(item.InstanceId);
-            ItemSelected?.Invoke(this, item);
+            if (ItemSelected is not null)
+            {
+                ItemSelected.Invoke(this, item);
+            }
+            else
+            {
+                viewModel.SelectNode(item.InstanceId);
+            }
         }
 
         ItemRemoveRequested?.Invoke(this, new LayoutTreeRemoveRequestedEventArgs(item, element));

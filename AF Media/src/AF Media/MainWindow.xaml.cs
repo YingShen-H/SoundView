@@ -172,7 +172,7 @@ public partial class MainWindow : Window
             DispatcherPriority.Background,
             (_, _) =>
             {
-                if (_isClosed)
+                if (_isClosed || IsSettingsWindowOpen())
                 {
                     return;
                 }
@@ -187,7 +187,7 @@ public partial class MainWindow : Window
             (sender, _) =>
             {
                 ((DispatcherTimer)sender!).Stop();
-                if (_isClosed)
+                if (_isClosed || IsSettingsWindowOpen())
                 {
                     return;
                 }
@@ -293,12 +293,17 @@ public partial class MainWindow : Window
         Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
         {
             _memoryTrimQueued = false;
-            if (!_isClosed && Visibility == Visibility.Collapsed)
+            if (!_isClosed && Visibility == Visibility.Collapsed && !IsSettingsWindowOpen())
             {
                 MemoryCaretaker.CollectAndTrim();
             }
         }));
     }
+
+    private static bool IsSettingsWindowOpen() =>
+        Application.Current?.Windows
+            .OfType<Settings.SettingsWindow>()
+            .Any(window => window.IsVisible) == true;
 
     private void OnSourceInitialized(object? sender, EventArgs e)
     {
