@@ -398,7 +398,7 @@ public partial class SettingsWindow
                 Tag = group.Key,
                 Content = new ScrollViewer
                 {
-                    HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
+                    HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
                     VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
                     Content = panel
                 }
@@ -5003,6 +5003,7 @@ public partial class SettingsWindow
             var processBox = new TextBox
             {
                 Text = isPlaceholderTrigger ? string.Empty : trigger.ProcessName,
+                MinWidth = 0,
                 Margin = new Thickness(0, 0, 4, 0),
                 Style = TryFindResource("LayoutEditorTextBoxStyle") as Style,
                 ToolTip = Loc.Get("Settings.Layout.PropertyApplicationTriggerProcess")
@@ -5013,6 +5014,7 @@ public partial class SettingsWindow
                 Margin = new Thickness(10, 0, 12, 0),
                 VerticalAlignment = VerticalAlignment.Center,
                 FontSize = 11.5,
+                TextTrimming = TextTrimming.CharacterEllipsis,
                 IsHitTestVisible = false,
                 Visibility = string.IsNullOrWhiteSpace(processBox.Text)
                     ? Visibility.Visible
@@ -5090,6 +5092,8 @@ public partial class SettingsWindow
                 Width = 24,
                 Height = 24,
                 Padding = new Thickness(0),
+                Margin = new Thickness(2, 0, 0, 2),
+                VerticalAlignment = VerticalAlignment.Bottom,
                 ToolTip = Loc.Get("Settings.Layout.PropertyApplicationTriggerRemove"),
                 Style = TryFindResource("SettingsActionButtonStyle") as Style
             };
@@ -5105,7 +5109,7 @@ public partial class SettingsWindow
             panel.Children.Add(row);
         }
 
-        var actions = new StackPanel
+        var actions = new WrapPanel
         {
             Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Left,
@@ -5114,7 +5118,7 @@ public partial class SettingsWindow
         var add = new Button
         {
             Content = Loc.Get("Settings.Layout.PropertyApplicationTriggerAdd"),
-            Margin = new Thickness(0, 0, 8, 0),
+            Margin = new Thickness(0, 0, 8, 4),
             Style = TryFindResource("SettingsActionButtonStyle") as Style
         };
         add.Click += (_, _) =>
@@ -5129,6 +5133,7 @@ public partial class SettingsWindow
         var browse = new Button
         {
             Content = Loc.Get("Settings.Layout.PropertyApplicationTriggerBrowse"),
+            Margin = new Thickness(0, 0, 0, 4),
             Style = TryFindResource("SettingsActionButtonStyle") as Style
         };
         browse.Click += (_, _) =>
@@ -5544,18 +5549,19 @@ public partial class SettingsWindow
         {
             Width = new GridLength(1, GridUnitType.Star)
         });
-        controlGroup.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(86) });
+        controlGroup.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(72) });
         var slider = new Slider
         {
             Minimum = minimum,
             Maximum = maximum,
             TickFrequency = Math.Max(1, (maximum - minimum) / 10),
             Value = Math.Clamp(value, minimum, maximum),
+            MinWidth = 0,
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
         var input = new TextBox
         {
-            Width = 76,
+            Width = 66,
             MinWidth = 0,
             Margin = new Thickness(6, 0, 0, 0),
             Style = TryFindResource("LayoutEditorTextBoxStyle") as Style,
@@ -5650,7 +5656,12 @@ public partial class SettingsWindow
     {
         var check = new CheckBox
         {
-            Content = Loc.Get(labelKey),
+            Content = new TextBlock
+            {
+                Text = Loc.Get(labelKey),
+                TextWrapping = TextWrapping.Wrap,
+                VerticalAlignment = VerticalAlignment.Center
+            },
             IsChecked = value,
             Margin = new Thickness(0, 3, 0, 3),
             Style = TryFindResource("SettingsCheckBoxStyle") as Style,
@@ -5689,7 +5700,7 @@ public partial class SettingsWindow
         var row = CreatePropertyRow(labelKey);
         var combo = new ComboBox
         {
-            MinWidth = 160
+            MinWidth = 0
         };
         var selectedIndex = 0;
         foreach (var pair in labels)
@@ -5730,7 +5741,7 @@ public partial class SettingsWindow
             Margin = new Thickness(0, 2, 0, 2),
             VerticalAlignment = VerticalAlignment.Center
         };
-        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(104) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(92) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.Children.Add(new TextBlock
         {

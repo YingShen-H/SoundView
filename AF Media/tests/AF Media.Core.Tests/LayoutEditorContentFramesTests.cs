@@ -312,6 +312,44 @@ public sealed class LayoutEditorContentFramesTests
                 Assert.HasCount(initialContainerCount + 2, coordinator.Current.Layout.Horizontal.Containers, "点击右侧添加预览框应新增一个右侧固定容器。");
                 Assert.AreEqual(LayoutContainerKind.Static, coordinator.Current.Layout.Horizontal.Containers[^1].ContainerKind);
 
+                var propertyHost = (Border)window.FindName("LayoutPropertyHost");
+                var propertyScrollViewer = Descendants(window).OfType<ScrollViewer>()
+                    .Last(sv => Descendants(sv).Contains(propertyHost));
+                Assert.AreEqual(ScrollBarVisibility.Disabled, propertyScrollViewer.HorizontalScrollBarVisibility);
+                foreach (var testWidth in new[] { 1080d, 900d })
+                {
+                    window.Width = testWidth;
+                    Layout();
+                    var treeView = Descendants(window).OfType<LayoutTreeView>().Single();
+                    var tree = (TreeView)treeView.Content;
+                    foreach (var rootNode in model.Roots.ToArray())
+                    {
+                        tree.UpdateLayout();
+                        if (tree.ItemContainerGenerator.ContainerFromItem(rootNode) is TreeViewItem rootItem)
+                        {
+                            rootItem.IsSelected = true;
+                            Layout();
+                            Assert.IsLessThanOrEqualTo(
+                                propertyScrollViewer.ViewportWidth + 1,
+                                propertyHost.ActualWidth,
+                                $"width={testWidth}, node={rootNode.InstanceId}");
+                            foreach (var childNode in rootNode.Children.ToArray())
+                            {
+                                rootItem.UpdateLayout();
+                                if (rootItem.ItemContainerGenerator.ContainerFromItem(childNode) is TreeViewItem childItem)
+                                {
+                                    childItem.IsSelected = true;
+                                    Layout();
+                                    Assert.IsLessThanOrEqualTo(
+                                        propertyScrollViewer.ViewportWidth + 1,
+                                        propertyHost.ActualWidth,
+                                        $"width={testWidth}, child={childNode.InstanceId}");
+                                }
+                            }
+                        }
+                    }
+                }
+
                 void Layout()
                 {
                     var size = new Size(window.Width, window.Height);

@@ -6,7 +6,7 @@
             SelectedItemChanged="Tree_OnSelectedItemChanged"
             Background="Transparent"
             BorderThickness="0"
-            ScrollViewer.HorizontalScrollBarVisibility="Hidden"
+            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
             ScrollViewer.VerticalScrollBarVisibility="Hidden">
     <TreeView.Resources>
       <Style x:Key="LayoutTreeItemContainerStyle" TargetType="TreeViewItem">
@@ -91,21 +91,25 @@
       <Style TargetType="TreeViewItem" BasedOn="{StaticResource LayoutTreeItemContainerStyle}" />
       <HierarchicalDataTemplate DataType="{x:Type vm:LayoutTreeItemViewModel}"
                                 ItemsSource="{Binding Children}">
-        <StackPanel Orientation="Horizontal"
-                    Background="Transparent"
-                    ToolTip="{Binding TooltipText}"
-                    MouseRightButtonUp="TreeNode_OnMouseRightButtonUp">
+        <Grid Background="Transparent"
+              ToolTip="{Binding TooltipText}"
+              MouseRightButtonUp="TreeNode_OnMouseRightButtonUp">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="18" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
           <TextBlock Width="18"
                      Text="{Binding IconGlyph}"
                      FontFamily="{DynamicResource AppIconFontFamily}"
                      FontSize="11.5"
                      VerticalAlignment="Center"
                      Foreground="{DynamicResource MenuSecondaryTextBrush}" />
-          <TextBlock Text="{Binding DisplayName}"
+          <TextBlock Grid.Column="1"
+                     Text="{Binding DisplayName}"
                      FontWeight="SemiBold"
                      VerticalAlignment="Center"
                      TextTrimming="CharacterEllipsis" />
-        </StackPanel>
+        </Grid>
       </HierarchicalDataTemplate>
     </TreeView.Resources>
     <TreeView.ItemContainerStyle>
