@@ -48,7 +48,7 @@ public partial class SettingsWindow
     // leave/near toggle floats ~30px above the container, so the zone keeps the
     // buttons fully visible without touching the preview frame border.
     private const double PreviewOverlayZoneHeight = 32;
-    private const double PreviewEdgeAddButtonsReservedWidth = 96;
+    private const double PreviewEdgeAddStripTotalWidth = 34;
     private const string NewWidgetDragFormat = LayoutEditorDragFormats.NewWidget;
     private const string NewContainerDragFormat = LayoutEditorDragFormats.NewContainer;
     private const string ExistingWidgetDragFormat = LayoutEditorDragFormats.ExistingWidget;
@@ -272,7 +272,7 @@ public partial class SettingsWindow
         var maxPreviewHeight = pageHeight > 0
             ? Math.Clamp(pageHeight * 0.45, 220, 560)
             : 340;
-        var effectiveWidth = Math.Max(160, stageWidth - 16 - PreviewEdgeAddButtonsReservedWidth);
+        var effectiveWidth = Math.Max(160, stageWidth - 16);
         var desired = Math.Clamp(
             (effectiveWidth / _previewCompositionAspect) + PreviewOverlayZoneHeight + 16,
             136,
@@ -1550,35 +1550,37 @@ public partial class SettingsWindow
         previewRoot.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         Grid.SetRow(toggleBar, 0);
         previewRoot.Children.Add(toggleBar);
+        _previewAddLeadingContainerButton = CreatePreviewEdgeAddContainerButton(
+            Loc.Get("Settings.Layout.EditorAddLeadingContainer"),
+            new Thickness(0, 0, 3, 0));
+        _previewAddTrailingContainerButton = CreatePreviewEdgeAddContainerButton(
+            Loc.Get("Settings.Layout.EditorAddTrailingContainer"),
+            new Thickness(3, 0, 0, 0));
+        _previewAddLeadingContainerButton.Click += (_, _) => AddEdgeStaticContainer(leading: true);
+        _previewAddTrailingContainerButton.Click += (_, _) => AddEdgeStaticContainer(leading: false);
+
+        var previewStageGrid = new Grid();
+        previewStageGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        previewStageGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        previewStageGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        Grid.SetColumn(_previewAddLeadingContainerButton, 0);
+        Grid.SetColumn(composition, 1);
+        Grid.SetColumn(_previewAddTrailingContainerButton, 2);
+        previewStageGrid.Children.Add(_previewAddLeadingContainerButton);
+        previewStageGrid.Children.Add(composition);
+        previewStageGrid.Children.Add(_previewAddTrailingContainerButton);
+        ApplyLayoutPreviewGeometry(preview, scale);
+
         var viewbox = new Viewbox
         {
             Stretch = Stretch.Uniform,
             StretchDirection = StretchDirection.Both,
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch,
-            Child = composition
+            Child = previewStageGrid
         };
-        _previewAddLeadingContainerButton = CreatePreviewEdgeAddContainerButton(
-            Loc.Get("Settings.Layout.EditorAddLeadingContainer"),
-            new Thickness(4, 0, 8, 0));
-        _previewAddTrailingContainerButton = CreatePreviewEdgeAddContainerButton(
-            Loc.Get("Settings.Layout.EditorAddTrailingContainer"),
-            new Thickness(8, 0, 4, 0));
-        _previewAddLeadingContainerButton.Click += (_, _) => AddEdgeStaticContainer(leading: true);
-        _previewAddTrailingContainerButton.Click += (_, _) => AddEdgeStaticContainer(leading: false);
-
-        var previewStageGrid = new Grid();
-        previewStageGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        previewStageGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        previewStageGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        Grid.SetColumn(_previewAddLeadingContainerButton, 0);
-        Grid.SetColumn(viewbox, 1);
-        Grid.SetColumn(_previewAddTrailingContainerButton, 2);
-        previewStageGrid.Children.Add(_previewAddLeadingContainerButton);
-        previewStageGrid.Children.Add(viewbox);
-        previewStageGrid.Children.Add(_previewAddTrailingContainerButton);
-        Grid.SetRow(previewStageGrid, 1);
-        previewRoot.Children.Add(previewStageGrid);
+        Grid.SetRow(viewbox, 1);
+        previewRoot.Children.Add(viewbox);
 
         var previewHost = new Border
         {
@@ -1775,16 +1777,16 @@ public partial class SettingsWindow
         var button = new System.Windows.Controls.Button
         {
             Margin = margin,
-            VerticalAlignment = VerticalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Top,
             ToolTip = toolTip,
             Style = TryFindResource("LayoutEditorPreviewEdgeAddButtonStyle") as Style
         };
         var plusIcon = new System.Windows.Shapes.Path
         {
-            Width = 14,
-            Height = 14,
+            Width = 8,
+            Height = 8,
             Stretch = Stretch.Uniform,
-            StrokeThickness = 1.8,
+            StrokeThickness = 1.5,
             StrokeStartLineCap = PenLineCap.Round,
             StrokeEndLineCap = PenLineCap.Round,
             Data = Geometry.Parse("M 7,1 L 7,13 M 1,7 L 13,7")
@@ -2714,7 +2716,21 @@ public partial class SettingsWindow
         // Crop once at the host. Children use absolute grid coordinates.
         Canvas.SetLeft(canvasHost, -(visible.X + LayoutEditorPaddingCells) * cell * scale);
         Canvas.SetTop(canvasHost, -(visible.Y + LayoutEditorPaddingCells) * cell * scale);
-        _previewCompositionAspect = composition.Width / composition.Height;
+        _previewCompositionAspect = (composition.Width + PreviewEdgeAddStripTotalWidth) / composition.Height;
+
+        var stripTop = Math.Max(0, (body.Y - visible.Y) * cell * scale);
+        var stripHeight = Math.Max(24, body.Height * cell * scale);
+        if (_previewAddLeadingContainerButton is not null)
+        {
+            _previewAddLeadingContainerButton.Height = stripHeight;
+            _previewAddLeadingContainerButton.Margin = new Thickness(0, stripTop, 3, 0);
+        }
+
+        if (_previewAddTrailingContainerButton is not null)
+        {
+            _previewAddTrailingContainerButton.Height = stripHeight;
+            _previewAddTrailingContainerButton.Margin = new Thickness(3, stripTop, 0, 0);
+        }
 
         if (_layoutInlinePreviewSurface is { } inline)
         {
