@@ -357,6 +357,17 @@ public sealed class RouteAppRowViewModelTests : IDisposable
     public void BackdropMaterialSelectionKeepsSelectedOptionAndModeInSync()
     {
         var settings = new SettingsViewModel(CreateLiveRouter("exe:settings-material"));
+        Assert.Equal(BackdropMaterialMode.FrostedGlass, settings.BackdropMaterialMode);
+        Assert.Equal(20, settings.PanelBlurRadius);
+        Assert.Equal("磨砂玻璃", settings.SelectedBackdropMaterialOption.DisplayName);
+
+        var acrylic = settings.BackdropMaterialOptions.Single(
+            option => option.Mode == BackdropMaterialMode.Acrylic);
+        settings.SelectedBackdropMaterialOption = acrylic;
+        Assert.Equal(BackdropMaterialMode.Acrylic, settings.BackdropMaterialMode);
+        Assert.Same(acrylic, settings.SelectedBackdropMaterialOption);
+        Assert.Equal("亚克力模糊", settings.SelectedBackdropMaterialOption.DisplayName);
+
         var frostedGlass = settings.BackdropMaterialOptions.Single(
             option => option.Mode == BackdropMaterialMode.FrostedGlass);
 

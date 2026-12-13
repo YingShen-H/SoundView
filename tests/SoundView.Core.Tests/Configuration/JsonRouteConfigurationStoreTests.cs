@@ -85,10 +85,10 @@ public sealed class JsonRouteConfigurationStoreTests
         var loaded = await store.LoadAsync(CancellationToken.None);
 
         Assert.True(loaded.IsWindowBackdropEnabled);
-        Assert.Equal(28, loaded.PanelBlurRadius);
+        Assert.Equal(20, loaded.PanelBlurRadius);
         Assert.Equal(520, loaded.PanelWidth);
         Assert.False(loaded.IsRouteHeaderHidden);
-        Assert.Equal(BackdropMaterialMode.Acrylic, loaded.BackdropMaterialMode);
+        Assert.Equal(BackdropMaterialMode.FrostedGlass, loaded.BackdropMaterialMode);
         Assert.True(loaded.IsMediaPlayerFeatureEnabled);
     }
 
@@ -103,6 +103,8 @@ public sealed class JsonRouteConfigurationStoreTests
         Assert.Equal(TimeSpan.FromMilliseconds(200), loaded.DefaultSwitchDelay);
         Assert.True(loaded.IsMediaPlayerFeatureEnabled);
         Assert.True(loaded.IsAutoCollapseEnabled);
+        Assert.Equal(20, loaded.PanelBlurRadius);
+        Assert.Equal(BackdropMaterialMode.FrostedGlass, loaded.BackdropMaterialMode);
         Assert.Equal(VolumeTrackStyle.MicroMeter, loaded.VolumeTrackStyle);
     }
 

@@ -106,7 +106,7 @@ public sealed class SettingsViewModel : INotifyPropertyChanged
         {
             var normalized = Enum.IsDefined(value)
                 ? value
-                : BackdropMaterialMode.Acrylic;
+                : RouteConfiguration.DefaultBackdropMaterialMode;
             if (_backdropMaterialMode == normalized)
             {
                 return;

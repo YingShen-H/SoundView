@@ -21,9 +21,9 @@ internal static class LiveRouteState
     private static long _routingStateVersion;
     private static bool _isAutoCollapseEnabled;
     private static bool _isWindowBackdropEnabled = true;
-    private static int _panelBlurRadius = 28;
+    private static int _panelBlurRadius = RouteConfiguration.DefaultPanelBlurRadius;
     private static int _panelWidth;
-    private static BackdropMaterialMode _backdropMaterialMode = BackdropMaterialMode.Acrylic;
+    private static BackdropMaterialMode _backdropMaterialMode = RouteConfiguration.DefaultBackdropMaterialMode;
     private static VolumeTrackStyle _volumeTrackStyle;
     private static bool _isLoaded;
     private static bool _isMediaPlayerFeatureEnabled;
@@ -376,7 +376,7 @@ internal static class LiveRouteState
             EnsureLoadedCore();
             if (!Enum.IsDefined(mode))
             {
-                mode = BackdropMaterialMode.Acrylic;
+                mode = RouteConfiguration.DefaultBackdropMaterialMode;
             }
 
             if (_backdropMaterialMode == mode)
@@ -547,8 +547,8 @@ internal static class LiveRouteState
             _monitors = [];
             _routingStateVersion = 0;
             _isWindowBackdropEnabled = true;
-            _panelBlurRadius = 28;
-            _backdropMaterialMode = BackdropMaterialMode.Acrylic;
+            _panelBlurRadius = RouteConfiguration.DefaultPanelBlurRadius;
+            _backdropMaterialMode = RouteConfiguration.DefaultBackdropMaterialMode;
             _isRouteHeaderHidden = false;
             AppSettings.Clear();
             DeviceGroupExpansionStates.Clear();
@@ -591,7 +591,7 @@ internal static class LiveRouteState
             MaximumPanelBlurRadius);
         _backdropMaterialMode = Enum.IsDefined(configuration.BackdropMaterialMode)
             ? configuration.BackdropMaterialMode
-            : BackdropMaterialMode.Acrylic;
+            : RouteConfiguration.DefaultBackdropMaterialMode;
         _volumeTrackStyle = Enum.IsDefined(configuration.VolumeTrackStyle)
             ? configuration.VolumeTrackStyle
             : RouteConfiguration.DefaultVolumeTrackStyle;
