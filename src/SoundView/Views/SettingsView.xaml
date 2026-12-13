@@ -14,24 +14,24 @@
                     <CornerRadius x:Key="OverlayCornerRadius">13</CornerRadius>
                     <Thickness x:Key="ComboBoxDropdownBorderPadding">4</Thickness>
                     <Thickness x:Key="ComboBoxDropdownContentMargin">0,2</Thickness>
-                    <SolidColorBrush x:Key="CardBrush" Color="#0DFFFFFF" />
-                    <SolidColorBrush x:Key="CardBorderBrush" Color="#08FFFFFF" />
+                    <SolidColorBrush x:Key="CardBrush" Color="#14FFFFFF" />
+                    <SolidColorBrush x:Key="CardBorderBrush" Color="#10FFFFFF" />
                     <SolidColorBrush x:Key="PrimaryBrush" Color="#FFFFFFFF" />
                     <SolidColorBrush x:Key="SecondaryBrush" Color="#FFCBD5E1" />
-                    <SolidColorBrush x:Key="WellBrush" Color="#12050B14" />
-                    <SolidColorBrush x:Key="RaisedBrush" Color="#06FFFFFF" />
-                    <SolidColorBrush x:Key="ControlStrokeBrush" Color="#06FFFFFF" />
+                    <SolidColorBrush x:Key="WellBrush" Color="#2C050B14" />
+                    <SolidColorBrush x:Key="RaisedBrush" Color="#18FFFFFF" />
+                    <SolidColorBrush x:Key="ControlStrokeBrush" Color="#14FFFFFF" />
                     <SolidColorBrush x:Key="ThumbBrush" Color="#CCF8FAFC" />
-                    <SolidColorBrush x:Key="DividerBrush" Color="#0BFFFFFF" />
+                    <SolidColorBrush x:Key="DividerBrush" Color="#14FFFFFF" />
                     <LinearGradientBrush x:Key="NeumorphicWellBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#14050B14" Offset="0" />
-                        <GradientStop Color="#0E101B2B" Offset="0.48" />
-                        <GradientStop Color="#091C2A3E" Offset="1" />
+                        <GradientStop Color="#3C050B14" Offset="0" />
+                        <GradientStop Color="#2C101B2B" Offset="0.48" />
+                        <GradientStop Color="#201C2A3E" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicWellBorderBrush" StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#10000000" Offset="0" />
-                        <GradientStop Color="#08000000" Offset="0.55" />
-                        <GradientStop Color="#05FFFFFF" Offset="1" />
+                        <GradientStop Color="#2C000000" Offset="0" />
+                        <GradientStop Color="#16000000" Offset="0.55" />
+                        <GradientStop Color="#0EFFFFFF" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicActiveWellBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
                         <GradientStop Color="#990369A1" Offset="0" />
@@ -43,51 +43,51 @@
                         <GradientStop Color="#3838BDF8" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonFaceBrush" StartPoint="0.15,0" EndPoint="0.85,1">
-                        <GradientStop Color="#06FFFFFF" Offset="0" />
-                        <GradientStop Color="#04FFFFFF" Offset="0.5" />
-                        <GradientStop Color="#02FFFFFF" Offset="1" />
+                        <GradientStop Color="#1EFFFFFF" Offset="0" />
+                        <GradientStop Color="#16FFFFFF" Offset="0.5" />
+                        <GradientStop Color="#0FFFFFFF" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonHoverBrush" StartPoint="0.15,0" EndPoint="0.85,1">
-                        <GradientStop Color="#0EFFFFFF" Offset="0" />
-                        <GradientStop Color="#0AFFFFFF" Offset="0.5" />
-                        <GradientStop Color="#06FFFFFF" Offset="1" />
+                        <GradientStop Color="#2AFFFFFF" Offset="0" />
+                        <GradientStop Color="#20FFFFFF" Offset="0.5" />
+                        <GradientStop Color="#16FFFFFF" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonPressedBrush" StartPoint="0.15,0" EndPoint="0.85,1">
-                        <GradientStop Color="#04000000" Offset="0" />
-                        <GradientStop Color="#05FFFFFF" Offset="1" />
+                        <GradientStop Color="#0C000000" Offset="0" />
+                        <GradientStop Color="#14FFFFFF" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonBorderBrush" StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#06FFFFFF" Offset="0" />
-                        <GradientStop Color="#04FFFFFF" Offset="0.5" />
-                        <GradientStop Color="#0A000000" Offset="1" />
+                        <GradientStop Color="#16FFFFFF" Offset="0" />
+                        <GradientStop Color="#10FFFFFF" Offset="0.5" />
+                        <GradientStop Color="#22000000" Offset="1" />
                     </LinearGradientBrush>
                     <RadialGradientBrush x:Key="NeumorphicStepButtonShadowBrush" RadiusX="0.5" RadiusY="0.5">
-                        <GradientStop Color="#16000000" Offset="0" />
-                        <GradientStop Color="#0A000000" Offset="0.55" />
+                        <GradientStop Color="#30000000" Offset="0" />
+                        <GradientStop Color="#18000000" Offset="0.55" />
                         <GradientStop Color="#00000000" Offset="1" />
                     </RadialGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicPillShadowBrush" StartPoint="0,0" EndPoint="0,1">
                         <GradientStop Color="#00000000" Offset="0" />
-                        <GradientStop Color="#0C000000" Offset="0.55" />
-                        <GradientStop Color="#04000000" Offset="1" />
+                        <GradientStop Color="#1E000000" Offset="0.55" />
+                        <GradientStop Color="#0A000000" Offset="1" />
                     </LinearGradientBrush>
                     <SolidColorBrush x:Key="NeumorphicSoftShadowBrush" Color="#FF000000" />
                     <SolidColorBrush x:Key="NeumorphicToggleLabelOnBrush" Color="#FFE2E8F0" />
                     <SolidColorBrush x:Key="NeumorphicToggleLabelOffBrush" Color="#FF94A3B8" />
                     <SolidColorBrush x:Key="NeumorphicToggleGrooveBrush" Color="#70CBD5E1" />
-                    <SolidColorBrush x:Key="NeumorphicRecessedRowBrush" Color="#06050B14" />
-                    <SolidColorBrush x:Key="NeumorphicRecessedRowBorderBrush" Color="#05FFFFFF" />
+                    <SolidColorBrush x:Key="NeumorphicRecessedRowBrush" Color="#16050B14" />
+                    <SolidColorBrush x:Key="NeumorphicRecessedRowBorderBrush" Color="#0CFFFFFF" />
                     <SolidColorBrush x:Key="NeumorphicTagWellBrush" Color="#220EA5E9" />
                     <SolidColorBrush x:Key="NeumorphicTagWellHoverBrush" Color="#340EA5E9" />
                     <SolidColorBrush x:Key="NeumorphicTagWellBorderBrush" Color="#3838BDF8" />
                     <SolidColorBrush x:Key="NeumorphicStepGlyphBrush" Color="#FFE2E8F0" />
                     <SolidColorBrush x:Key="NeumorphicStepGlyphEtchBrush" Color="#38000000" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#98182538" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#16FFFFFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#14FFFFFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#22FFFFFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedUnfocused" Color="#22FFFFFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#2EFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#B0182538" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#1EFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#1AFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#2CFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedUnfocused" Color="#2CFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#38FFFFFF" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="#FF38BDF8" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedUnfocused" Color="#FF38BDF8" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPointerOver" Color="#FF7DD3FC" />
@@ -96,24 +96,24 @@
                     <CornerRadius x:Key="OverlayCornerRadius">13</CornerRadius>
                     <Thickness x:Key="ComboBoxDropdownBorderPadding">4</Thickness>
                     <Thickness x:Key="ComboBoxDropdownContentMargin">0,2</Thickness>
-                    <SolidColorBrush x:Key="CardBrush" Color="#52EEF3F9" />
-                    <SolidColorBrush x:Key="CardBorderBrush" Color="#0864748B" />
+                    <SolidColorBrush x:Key="CardBrush" Color="#64EFF4FA" />
+                    <SolidColorBrush x:Key="CardBorderBrush" Color="#1064748B" />
                     <SolidColorBrush x:Key="PrimaryBrush" Color="#FF0F172A" />
                     <SolidColorBrush x:Key="SecondaryBrush" Color="#FF334155" />
-                    <SolidColorBrush x:Key="WellBrush" Color="#12D5E0EC" />
-                    <SolidColorBrush x:Key="RaisedBrush" Color="#12FAFCFF" />
-                    <SolidColorBrush x:Key="ControlStrokeBrush" Color="#0664748B" />
+                    <SolidColorBrush x:Key="WellBrush" Color="#38C8D4E3" />
+                    <SolidColorBrush x:Key="RaisedBrush" Color="#54F5F8FC" />
+                    <SolidColorBrush x:Key="ControlStrokeBrush" Color="#1264748B" />
                     <SolidColorBrush x:Key="ThumbBrush" Color="#CCFAFCFF" />
-                    <SolidColorBrush x:Key="DividerBrush" Color="#0864748B" />
+                    <SolidColorBrush x:Key="DividerBrush" Color="#1064748B" />
                     <LinearGradientBrush x:Key="NeumorphicWellBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#12D5E0EC" Offset="0" />
-                        <GradientStop Color="#0CDCE5F0" Offset="0.48" />
-                        <GradientStop Color="#08E6EEF7" Offset="1" />
+                        <GradientStop Color="#3EC4D1E0" Offset="0" />
+                        <GradientStop Color="#30CFDCE9" Offset="0.48" />
+                        <GradientStop Color="#24DCE6F2" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicWellBorderBrush" StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#0864748B" Offset="0" />
-                        <GradientStop Color="#0664748B" Offset="0.52" />
-                        <GradientStop Color="#0464748B" Offset="1" />
+                        <GradientStop Color="#1C64748B" Offset="0" />
+                        <GradientStop Color="#1264748B" Offset="0.52" />
+                        <GradientStop Color="#0A64748B" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicActiveWellBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
                         <GradientStop Color="#880284C7" Offset="0" />
@@ -125,53 +125,53 @@
                         <GradientStop Color="#260284C7" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonFaceBrush" StartPoint="0.15,0" EndPoint="0.85,1">
-                        <GradientStop Color="#16EBF1F8" Offset="0" />
-                        <GradientStop Color="#10E3EBF4" Offset="0.5" />
-                        <GradientStop Color="#0ADCE5F0" Offset="1" />
+                        <GradientStop Color="#58F5F8FC" Offset="0" />
+                        <GradientStop Color="#48EBF1F8" Offset="0.5" />
+                        <GradientStop Color="#38DEE7F2" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonHoverBrush" StartPoint="0.15,0" EndPoint="0.85,1">
-                        <GradientStop Color="#24F0F5FB" Offset="0" />
-                        <GradientStop Color="#1AE8EEF7" Offset="0.5" />
-                        <GradientStop Color="#12E0E8F2" Offset="1" />
+                        <GradientStop Color="#6CF8FAFE" Offset="0" />
+                        <GradientStop Color="#5CEFF4FA" Offset="0.5" />
+                        <GradientStop Color="#4CE4ECF6" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonPressedBrush" StartPoint="0.15,0" EndPoint="0.85,1">
-                        <GradientStop Color="#0AE2E8F0" Offset="0" />
-                        <GradientStop Color="#0EEBF1F7" Offset="0.55" />
-                        <GradientStop Color="#12F4F8FC" Offset="1" />
+                        <GradientStop Color="#32D8E2EE" Offset="0" />
+                        <GradientStop Color="#3CE2EAF4" Offset="0.55" />
+                        <GradientStop Color="#46EDF3FA" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonBorderBrush" StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#0464748B" Offset="0" />
-                        <GradientStop Color="#0664748B" Offset="0.5" />
-                        <GradientStop Color="#0964748B" Offset="1" />
+                        <GradientStop Color="#0E64748B" Offset="0" />
+                        <GradientStop Color="#1464748B" Offset="0.5" />
+                        <GradientStop Color="#1E64748B" Offset="1" />
                     </LinearGradientBrush>
                     <RadialGradientBrush x:Key="NeumorphicStepButtonShadowBrush" RadiusX="0.5" RadiusY="0.5">
-                        <GradientStop Color="#10526277" Offset="0" />
-                        <GradientStop Color="#0858687E" Offset="0.5" />
-                        <GradientStop Color="#0364788E" Offset="0.76" />
+                        <GradientStop Color="#24526277" Offset="0" />
+                        <GradientStop Color="#1258687E" Offset="0.5" />
+                        <GradientStop Color="#0664788E" Offset="0.76" />
                         <GradientStop Color="#0064788E" Offset="1" />
                     </RadialGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicPillShadowBrush" StartPoint="0,0" EndPoint="0,1">
                         <GradientStop Color="#00526277" Offset="0" />
-                        <GradientStop Color="#0858687E" Offset="0.55" />
-                        <GradientStop Color="#0364788E" Offset="1" />
+                        <GradientStop Color="#1458687E" Offset="0.55" />
+                        <GradientStop Color="#0664788E" Offset="1" />
                     </LinearGradientBrush>
                     <SolidColorBrush x:Key="NeumorphicSoftShadowBrush" Color="#FF58687E" />
                     <SolidColorBrush x:Key="NeumorphicToggleLabelOnBrush" Color="#FF526071" />
                     <SolidColorBrush x:Key="NeumorphicToggleLabelOffBrush" Color="#FF8492A6" />
                     <SolidColorBrush x:Key="NeumorphicToggleGrooveBrush" Color="#5264748B" />
-                    <SolidColorBrush x:Key="NeumorphicRecessedRowBrush" Color="#08E8EEF5" />
-                    <SolidColorBrush x:Key="NeumorphicRecessedRowBorderBrush" Color="#0564748B" />
+                    <SolidColorBrush x:Key="NeumorphicRecessedRowBrush" Color="#24DAE3EE" />
+                    <SolidColorBrush x:Key="NeumorphicRecessedRowBorderBrush" Color="#1064748B" />
                     <SolidColorBrush x:Key="NeumorphicTagWellBrush" Color="#1F0EA5E9" />
                     <SolidColorBrush x:Key="NeumorphicTagWellHoverBrush" Color="#300EA5E9" />
                     <SolidColorBrush x:Key="NeumorphicTagWellBorderBrush" Color="#330284C7" />
                     <SolidColorBrush x:Key="NeumorphicStepGlyphBrush" Color="#FF475569" />
                     <SolidColorBrush x:Key="NeumorphicStepGlyphEtchBrush" Color="#2494A3B8" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#98F5F8FC" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#1664748B" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#34FAFCFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#52FAFCFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedUnfocused" Color="#52FAFCFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#68FAFCFF" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#B0DCE5F0" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#1E64748B" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#30F6FAFE" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#48F6FAFE" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedUnfocused" Color="#48F6FAFE" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#5CF6FAFE" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="#FF0284C7" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedUnfocused" Color="#FF0284C7" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPointerOver" Color="#FF0369A1" />
@@ -180,24 +180,24 @@
                     <CornerRadius x:Key="OverlayCornerRadius">13</CornerRadius>
                     <Thickness x:Key="ComboBoxDropdownBorderPadding">4</Thickness>
                     <Thickness x:Key="ComboBoxDropdownContentMargin">0,2</Thickness>
-                    <SolidColorBrush x:Key="CardBrush" Color="#0DFFFFFF" />
-                    <SolidColorBrush x:Key="CardBorderBrush" Color="#08FFFFFF" />
+                    <SolidColorBrush x:Key="CardBrush" Color="#14FFFFFF" />
+                    <SolidColorBrush x:Key="CardBorderBrush" Color="#10FFFFFF" />
                     <SolidColorBrush x:Key="PrimaryBrush" Color="#FFFFFFFF" />
                     <SolidColorBrush x:Key="SecondaryBrush" Color="#FFCBD5E1" />
-                    <SolidColorBrush x:Key="WellBrush" Color="#12050B14" />
-                    <SolidColorBrush x:Key="RaisedBrush" Color="#06FFFFFF" />
-                    <SolidColorBrush x:Key="ControlStrokeBrush" Color="#06FFFFFF" />
+                    <SolidColorBrush x:Key="WellBrush" Color="#2C050B14" />
+                    <SolidColorBrush x:Key="RaisedBrush" Color="#18FFFFFF" />
+                    <SolidColorBrush x:Key="ControlStrokeBrush" Color="#14FFFFFF" />
                     <SolidColorBrush x:Key="ThumbBrush" Color="#CCF8FAFC" />
-                    <SolidColorBrush x:Key="DividerBrush" Color="#0BFFFFFF" />
+                    <SolidColorBrush x:Key="DividerBrush" Color="#14FFFFFF" />
                     <LinearGradientBrush x:Key="NeumorphicWellBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
-                        <GradientStop Color="#14050B14" Offset="0" />
-                        <GradientStop Color="#0E101B2B" Offset="0.48" />
-                        <GradientStop Color="#091C2A3E" Offset="1" />
+                        <GradientStop Color="#3C050B14" Offset="0" />
+                        <GradientStop Color="#2C101B2B" Offset="0.48" />
+                        <GradientStop Color="#201C2A3E" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicWellBorderBrush" StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#10000000" Offset="0" />
-                        <GradientStop Color="#08000000" Offset="0.55" />
-                        <GradientStop Color="#05FFFFFF" Offset="1" />
+                        <GradientStop Color="#2C000000" Offset="0" />
+                        <GradientStop Color="#16000000" Offset="0.55" />
+                        <GradientStop Color="#0EFFFFFF" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicActiveWellBackgroundBrush" StartPoint="0,0" EndPoint="0,1">
                         <GradientStop Color="#990369A1" Offset="0" />
@@ -209,51 +209,51 @@
                         <GradientStop Color="#3838BDF8" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonFaceBrush" StartPoint="0.15,0" EndPoint="0.85,1">
-                        <GradientStop Color="#06FFFFFF" Offset="0" />
-                        <GradientStop Color="#04FFFFFF" Offset="0.5" />
-                        <GradientStop Color="#02FFFFFF" Offset="1" />
+                        <GradientStop Color="#1EFFFFFF" Offset="0" />
+                        <GradientStop Color="#16FFFFFF" Offset="0.5" />
+                        <GradientStop Color="#0FFFFFFF" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonHoverBrush" StartPoint="0.15,0" EndPoint="0.85,1">
-                        <GradientStop Color="#0EFFFFFF" Offset="0" />
-                        <GradientStop Color="#0AFFFFFF" Offset="0.5" />
-                        <GradientStop Color="#06FFFFFF" Offset="1" />
+                        <GradientStop Color="#2AFFFFFF" Offset="0" />
+                        <GradientStop Color="#20FFFFFF" Offset="0.5" />
+                        <GradientStop Color="#16FFFFFF" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonPressedBrush" StartPoint="0.15,0" EndPoint="0.85,1">
-                        <GradientStop Color="#04000000" Offset="0" />
-                        <GradientStop Color="#05FFFFFF" Offset="1" />
+                        <GradientStop Color="#0C000000" Offset="0" />
+                        <GradientStop Color="#14FFFFFF" Offset="1" />
                     </LinearGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicStepButtonBorderBrush" StartPoint="0,0" EndPoint="1,1">
-                        <GradientStop Color="#06FFFFFF" Offset="0" />
-                        <GradientStop Color="#04FFFFFF" Offset="0.5" />
-                        <GradientStop Color="#0A000000" Offset="1" />
+                        <GradientStop Color="#16FFFFFF" Offset="0" />
+                        <GradientStop Color="#10FFFFFF" Offset="0.5" />
+                        <GradientStop Color="#22000000" Offset="1" />
                     </LinearGradientBrush>
                     <RadialGradientBrush x:Key="NeumorphicStepButtonShadowBrush" RadiusX="0.5" RadiusY="0.5">
-                        <GradientStop Color="#16000000" Offset="0" />
-                        <GradientStop Color="#0A000000" Offset="0.55" />
+                        <GradientStop Color="#30000000" Offset="0" />
+                        <GradientStop Color="#18000000" Offset="0.55" />
                         <GradientStop Color="#00000000" Offset="1" />
                     </RadialGradientBrush>
                     <LinearGradientBrush x:Key="NeumorphicPillShadowBrush" StartPoint="0,0" EndPoint="0,1">
                         <GradientStop Color="#00000000" Offset="0" />
-                        <GradientStop Color="#0C000000" Offset="0.55" />
-                        <GradientStop Color="#04000000" Offset="1" />
+                        <GradientStop Color="#1E000000" Offset="0.55" />
+                        <GradientStop Color="#0A000000" Offset="1" />
                     </LinearGradientBrush>
                     <SolidColorBrush x:Key="NeumorphicSoftShadowBrush" Color="#FF000000" />
                     <SolidColorBrush x:Key="NeumorphicToggleLabelOnBrush" Color="#FFE2E8F0" />
                     <SolidColorBrush x:Key="NeumorphicToggleLabelOffBrush" Color="#FF94A3B8" />
                     <SolidColorBrush x:Key="NeumorphicToggleGrooveBrush" Color="#70CBD5E1" />
-                    <SolidColorBrush x:Key="NeumorphicRecessedRowBrush" Color="#06050B14" />
-                    <SolidColorBrush x:Key="NeumorphicRecessedRowBorderBrush" Color="#05FFFFFF" />
+                    <SolidColorBrush x:Key="NeumorphicRecessedRowBrush" Color="#16050B14" />
+                    <SolidColorBrush x:Key="NeumorphicRecessedRowBorderBrush" Color="#0CFFFFFF" />
                     <SolidColorBrush x:Key="NeumorphicTagWellBrush" Color="#220EA5E9" />
                     <SolidColorBrush x:Key="NeumorphicTagWellHoverBrush" Color="#340EA5E9" />
                     <SolidColorBrush x:Key="NeumorphicTagWellBorderBrush" Color="#3838BDF8" />
                     <SolidColorBrush x:Key="NeumorphicStepGlyphBrush" Color="#FFE2E8F0" />
                     <SolidColorBrush x:Key="NeumorphicStepGlyphEtchBrush" Color="#38000000" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#98182538" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#16FFFFFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#14FFFFFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#22FFFFFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedUnfocused" Color="#22FFFFFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#2EFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#B0182538" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#1EFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#1AFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#2CFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedUnfocused" Color="#2CFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#38FFFFFF" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="#FF38BDF8" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedUnfocused" Color="#FF38BDF8" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPointerOver" Color="#FF7DD3FC" />
@@ -347,7 +347,7 @@
                                             BorderBrush="{ThemeResource NeumorphicSoftShadowBrush}"
                                             BorderThickness="0,0,1,1.2"
                                             CornerRadius="6"
-                                            Opacity="0.045"
+                                            Opacity="0.10"
                                             IsHitTestVisible="False" />
                                     <Border x:Name="Knob"
                                             Width="18"
@@ -386,14 +386,14 @@
                                         <VisualState x:Name="PointerOver">
                                             <VisualState.Setters>
                                                 <Setter Target="Knob.Background" Value="{ThemeResource NeumorphicStepButtonHoverBrush}" />
-                                                <Setter Target="KnobShadow.Opacity" Value="0.08" />
+                                                <Setter Target="KnobShadow.Opacity" Value="0.16" />
                                                 <Setter Target="KnobCoreDot.Fill" Value="#FF0EA5E9" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Pressed">
                                             <VisualState.Setters>
                                                 <Setter Target="Knob.Background" Value="{ThemeResource NeumorphicStepButtonPressedBrush}" />
-                                                <Setter Target="KnobShadow.Opacity" Value="0.02" />
+                                                <Setter Target="KnobShadow.Opacity" Value="0.04" />
                                                 <Setter Target="KnobOffset.Y" Value="0.5" />
                                             </VisualState.Setters>
                                         </VisualState>
@@ -470,7 +470,7 @@
                                         BorderBrush="{ThemeResource NeumorphicSoftShadowBrush}"
                                         BorderThickness="0,0,1.2,1.4"
                                         CornerRadius="7.5"
-                                        Opacity="0.02"
+                                        Opacity="0.055"
                                         IsHitTestVisible="False" />
                                 <Border x:Name="ShadowLayer"
                                         Margin="0,0.5,-1,-1"
@@ -478,7 +478,7 @@
                                         BorderBrush="{ThemeResource NeumorphicSoftShadowBrush}"
                                         BorderThickness="0,0,1,1.2"
                                         CornerRadius="{TemplateBinding CornerRadius}"
-                                        Opacity="0.038"
+                                        Opacity="0.105"
                                         IsHitTestVisible="False" />
                                 <Border x:Name="FaceBorder"
                                         Padding="{TemplateBinding Padding}"
@@ -489,14 +489,27 @@
                                     <Border.RenderTransform>
                                         <TranslateTransform x:Name="FaceOffset" X="0" Y="0" />
                                     </Border.RenderTransform>
-                                    <ContentPresenter x:Name="ContentPresenter"
-                                                      Content="{TemplateBinding Content}"
-                                                      ContentTemplate="{TemplateBinding ContentTemplate}"
-                                                      Foreground="{TemplateBinding Foreground}"
-                                                      FontSize="{TemplateBinding FontSize}"
-                                                      FontWeight="{TemplateBinding FontWeight}"
-                                                      HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                    <Grid>
+                                        <Border Margin="-8,0,-8,0"
+                                                CornerRadius="6"
+                                                IsHitTestVisible="False">
+                                            <Border.Background>
+                                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                    <GradientStop Color="#24FAFCFF" Offset="0" />
+                                                    <GradientStop Color="#14EBF1F8" Offset="0.55" />
+                                                    <GradientStop Color="#1CCFD9E6" Offset="1" />
+                                                </LinearGradientBrush>
+                                            </Border.Background>
+                                        </Border>
+                                        <ContentPresenter x:Name="ContentPresenter"
+                                                          Content="{TemplateBinding Content}"
+                                                          ContentTemplate="{TemplateBinding ContentTemplate}"
+                                                          Foreground="{TemplateBinding Foreground}"
+                                                          FontSize="{TemplateBinding FontSize}"
+                                                          FontWeight="{TemplateBinding FontWeight}"
+                                                          HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+                                    </Grid>
                                 </Border>
                                 <VisualStateManager.VisualStateGroups>
                                     <VisualStateGroup x:Name="CommonStates">
@@ -506,14 +519,14 @@
                                         <VisualState x:Name="Normal" />
                                         <VisualState x:Name="PointerOver">
                                             <VisualState.Setters>
-                                                <Setter Target="ShadowLayer.Opacity" Value="0.07" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.15" />
                                                 <Setter Target="FaceBorder.Background" Value="{ThemeResource NeumorphicStepButtonHoverBrush}" />
                                                 <Setter Target="ContentPresenter.Foreground" Value="#FF0EA5E9" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Pressed">
                                             <VisualState.Setters>
-                                                <Setter Target="ShadowLayer.Opacity" Value="0.015" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.04" />
                                                 <Setter Target="FaceOffset.Y" Value="0.6" />
                                                 <Setter Target="FaceBorder.Background" Value="{ThemeResource NeumorphicStepButtonPressedBrush}" />
                                                 <Setter Target="ContentPresenter.Foreground" Value="#FF0284C7" />
@@ -718,7 +731,7 @@
                                         BorderBrush="{ThemeResource NeumorphicSoftShadowBrush}"
                                         BorderThickness="0,0,1.2,1.5"
                                         CornerRadius="8"
-                                        Opacity="0.02"
+                                        Opacity="0.055"
                                         IsHitTestVisible="False" />
                                 <Border x:Name="ShadowLayer"
                                         Margin="0,0.5,-1,-1"
@@ -726,7 +739,7 @@
                                         BorderBrush="{ThemeResource NeumorphicSoftShadowBrush}"
                                         BorderThickness="0,0,1,1.2"
                                         CornerRadius="{TemplateBinding CornerRadius}"
-                                        Opacity="0.038"
+                                        Opacity="0.105"
                                         IsHitTestVisible="False" />
                                 <Border x:Name="Background"
                                         Padding="{TemplateBinding Padding}"
@@ -745,9 +758,9 @@
                                                 IsHitTestVisible="False">
                                             <Border.Background>
                                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                    <GradientStop Color="#0CF8FAFC" Offset="0" />
-                                                    <GradientStop Color="#04E2E8F0" Offset="0.55" />
-                                                    <GradientStop Color="#08CBD5E1" Offset="1" />
+                                                    <GradientStop Color="#24FAFCFF" Offset="0" />
+                                                    <GradientStop Color="#14EBF1F8" Offset="0.55" />
+                                                    <GradientStop Color="#1CCFD9E6" Offset="1" />
                                                 </LinearGradientBrush>
                                             </Border.Background>
                                         </Border>
@@ -814,14 +827,14 @@
                                         <VisualState x:Name="Normal" />
                                         <VisualState x:Name="PointerOver">
                                             <VisualState.Setters>
-                                                <Setter Target="ShadowLayer.Opacity" Value="0.07" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.15" />
                                                 <Setter Target="Background.Background" Value="{ThemeResource NeumorphicStepButtonHoverBrush}" />
                                                 <Setter Target="DropDownGlyph.Stroke" Value="#FF0EA5E9" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Pressed">
                                             <VisualState.Setters>
-                                                <Setter Target="ShadowLayer.Opacity" Value="0.015" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.04" />
                                                 <Setter Target="FaceOffset.Y" Value="0.6" />
                                                 <Setter Target="Background.Background" Value="{ThemeResource NeumorphicStepButtonPressedBrush}" />
                                                 <Setter Target="DropDownGlyph.Stroke" Value="#FF0284C7" />

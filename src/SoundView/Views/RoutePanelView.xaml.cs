@@ -232,13 +232,13 @@ public sealed partial class RoutePanelView : UserControl
         Brush popupBrush = new AcrylicBrush
         {
             TintColor = lightTheme
-                ? Color.FromArgb(0xFF, 0xD2, 0xDB, 0xE6)
-                : Color.FromArgb(0xFF, 0x16, 0x20, 0x30),
-            TintOpacity = lightTheme ? 0.50 : 0.56,
-            TintLuminosityOpacity = lightTheme ? 0.56 : 0.62,
+                ? Color.FromArgb(0xFF, 0xDC, 0xE5, 0xF0)
+                : Color.FromArgb(0xFF, 0x18, 0x24, 0x36),
+            TintOpacity = lightTheme ? 0.64 : 0.66,
+            TintLuminosityOpacity = lightTheme ? 0.68 : 0.70,
             FallbackColor = lightTheme
-                ? Color.FromArgb(0xC8, 0xD5, 0xDE, 0xE8)
-                : Color.FromArgb(0xC8, 0x16, 0x20, 0x30),
+                ? Color.FromArgb(0xD8, 0xDC, 0xE5, 0xF0)
+                : Color.FromArgb(0xD8, 0x18, 0x24, 0x36),
         };
         var mistOverlayBrush = new LinearGradientBrush
         {
@@ -248,23 +248,23 @@ public sealed partial class RoutePanelView : UserControl
         mistOverlayBrush.GradientStops.Add(new GradientStop
         {
             Color = lightTheme
-                ? Color.FromArgb(0x24, 0xF8, 0xFA, 0xFC)
-                : Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF),
+                ? Color.FromArgb(0x38, 0xFA, 0xFC, 0xFF)
+                : Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF),
             Offset = 0,
         });
         mistOverlayBrush.GradientStops.Add(new GradientStop
         {
             Color = lightTheme
-                ? Color.FromArgb(0x12, 0xE2, 0xEA, 0xF3)
-                : Color.FromArgb(0x06, 0xFF, 0xFF, 0xFF),
+                ? Color.FromArgb(0x20, 0xE2, 0xEA, 0xF4)
+                : Color.FromArgb(0x0A, 0xFF, 0xFF, 0xFF),
             Offset = 1,
         });
         var popupBorderBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0x14, 0x64, 0x74, 0x8B)
-            : Color.FromArgb(0x14, 0xFF, 0xFF, 0xFF));
+            ? Color.FromArgb(0x1C, 0x64, 0x74, 0x8B)
+            : Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF));
         var selectedBorderBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0x12, 0x64, 0x74, 0x8B)
-            : Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF));
+            ? Color.FromArgb(0x1C, 0x64, 0x74, 0x8B)
+            : Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF));
         var normalForeground = new SolidColorBrush(lightTheme
             ? Color.FromArgb(0xFF, 0x33, 0x41, 0x55)
             : Color.FromArgb(0xFF, 0xE2, 0xE8, 0xF0));
@@ -277,20 +277,20 @@ public sealed partial class RoutePanelView : UserControl
         selectedBrush.GradientStops.Add(new GradientStop
         {
             Color = lightTheme
-                ? Color.FromArgb(0x2C, 0xF4, 0xF8, 0xFC)
-                : Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF),
+                ? Color.FromArgb(0x52, 0xF6, 0xFA, 0xFE)
+                : Color.FromArgb(0x2C, 0xFF, 0xFF, 0xFF),
             Offset = 0,
         });
         selectedBrush.GradientStops.Add(new GradientStop
         {
             Color = lightTheme
-                ? Color.FromArgb(0x1C, 0xE6, 0xEE, 0xF7)
-                : Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF),
+                ? Color.FromArgb(0x38, 0xE6, 0xEE, 0xF7)
+                : Color.FromArgb(0x1C, 0xFF, 0xFF, 0xFF),
             Offset = 1,
         });
         var hoverBrush = new SolidColorBrush(lightTheme
-            ? Color.FromArgb(0x1A, 0xF4, 0xF8, 0xFC)
-            : Color.FromArgb(0x10, 0xFF, 0xFF, 0xFF));
+            ? Color.FromArgb(0x30, 0xF6, 0xFA, 0xFE)
+            : Color.FromArgb(0x18, 0xFF, 0xFF, 0xFF));
         var transparentBrush = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0));
 
         var flyoutPresenterStyle = new Style(typeof(FlyoutPresenter));

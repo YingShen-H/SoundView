@@ -17,23 +17,23 @@
                     <SolidColorBrush x:Key="RoutePrimaryBrush" Color="#FFFFFFFF" />
                     <SolidColorBrush x:Key="RouteSecondaryBrush" Color="#FFCBD5E1" />
                     <SolidColorBrush x:Key="RouteTertiaryBrush" Color="#FF94A3B8" />
-                    <SolidColorBrush x:Key="RouteCardBrush" Color="#18000000" />
-                    <SolidColorBrush x:Key="RouteCardBorderBrush" Color="#08FFFFFF" />
-                    <SolidColorBrush x:Key="RouteRowBrush" Color="#04FFFFFF" />
-                    <SolidColorBrush x:Key="RouteControlBrush" Color="#04FFFFFF" />
-                    <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#08FFFFFF" />
-                    <SolidColorBrush x:Key="RoutePillWellBrush" Color="#16000000" />
-                    <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#08FFFFFF" />
+                    <SolidColorBrush x:Key="RouteCardBrush" Color="#24000000" />
+                    <SolidColorBrush x:Key="RouteCardBorderBrush" Color="#10FFFFFF" />
+                    <SolidColorBrush x:Key="RouteRowBrush" Color="#0AFFFFFF" />
+                    <SolidColorBrush x:Key="RouteControlBrush" Color="#18FFFFFF" />
+                    <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#14FFFFFF" />
+                    <SolidColorBrush x:Key="RoutePillWellBrush" Color="#34000000" />
+                    <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#12FFFFFF" />
                     <SolidColorBrush x:Key="RoutePillTextBrush" Color="#73FFFFFF" />
                     <SolidColorBrush x:Key="RoutePillHoverTextBrush" Color="#FFFFFFFF" />
                     <SolidColorBrush x:Key="RoutePillSelectedTextBrush" Color="#FF082F49" />
                     <SolidColorBrush x:Key="RouteSoftShadowBrush" Color="#FF000000" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#98182538" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#16FFFFFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#14FFFFFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#22FFFFFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedUnfocused" Color="#22FFFFFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#2EFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#B0182538" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#1EFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#1AFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#2CFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedUnfocused" Color="#2CFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#38FFFFFF" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="#FF38BDF8" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedUnfocused" Color="#FF38BDF8" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPointerOver" Color="#FF7DD3FC" />
@@ -46,27 +46,27 @@
                     <SolidColorBrush x:Key="RoutePrimaryBrush" Color="#FF0F172A" />
                     <SolidColorBrush x:Key="RouteSecondaryBrush" Color="#FF334155" />
                     <SolidColorBrush x:Key="RouteTertiaryBrush" Color="#FF64748B" />
-                    <SolidColorBrush x:Key="RouteCardBrush" Color="#52EEF3F9" />
-                    <SolidColorBrush x:Key="RouteCardBorderBrush" Color="#0864748B" />
-                    <SolidColorBrush x:Key="RouteRowBrush" Color="#09E8EEF5" />
-                    <SolidColorBrush x:Key="RouteControlBrush" Color="#14EBF1F8" />
-                    <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#0764748B" />
-                    <SolidColorBrush x:Key="RoutePillWellBrush" Color="#14D5E0EC" />
-                    <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#0864748B" />
+                    <SolidColorBrush x:Key="RouteCardBrush" Color="#64EFF4FA" />
+                    <SolidColorBrush x:Key="RouteCardBorderBrush" Color="#1064748B" />
+                    <SolidColorBrush x:Key="RouteRowBrush" Color="#24DAE3EE" />
+                    <SolidColorBrush x:Key="RouteControlBrush" Color="#54F3F7FC" />
+                    <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#1464748B" />
+                    <SolidColorBrush x:Key="RoutePillWellBrush" Color="#3AC5D3E2" />
+                    <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#1464748B" />
                     <SolidColorBrush x:Key="RoutePillTextBrush" Color="#FF64748B" />
                     <SolidColorBrush x:Key="RoutePillHoverTextBrush" Color="#FF0F172A" />
                     <SolidColorBrush x:Key="RoutePillSelectedTextBrush" Color="#FF0369A1" />
                     <SolidColorBrush x:Key="RouteSoftShadowBrush" Color="#FF58687E" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#98F5F8FC" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#1664748B" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#34FAFCFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#52FAFCFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedUnfocused" Color="#52FAFCFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#68FAFCFF" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#B0DCE5F0" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#1E64748B" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#30F6FAFE" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#48F6FAFE" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedUnfocused" Color="#48F6FAFE" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#5CF6FAFE" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="#FF0284C7" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedUnfocused" Color="#FF0284C7" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPointerOver" Color="#FF0369A1" />
-                    <LinearGradientBrush x:Key="RoutePillSelectedBrush" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#78E0F2FE" Offset="0" /><GradientStop Color="#68BAE6FD" Offset="1" /></LinearGradientBrush>
+                    <LinearGradientBrush x:Key="RoutePillSelectedBrush" StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#96E0F2FE" Offset="0" /><GradientStop Color="#84BAE6FD" Offset="1" /></LinearGradientBrush>
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Default">
                     <CornerRadius x:Key="OverlayCornerRadius">13</CornerRadius>
@@ -75,23 +75,23 @@
                     <SolidColorBrush x:Key="RoutePrimaryBrush" Color="#FFFFFFFF" />
                     <SolidColorBrush x:Key="RouteSecondaryBrush" Color="#FFCBD5E1" />
                     <SolidColorBrush x:Key="RouteTertiaryBrush" Color="#FF94A3B8" />
-                    <SolidColorBrush x:Key="RouteCardBrush" Color="#18000000" />
-                    <SolidColorBrush x:Key="RouteCardBorderBrush" Color="#08FFFFFF" />
-                    <SolidColorBrush x:Key="RouteRowBrush" Color="#04FFFFFF" />
-                    <SolidColorBrush x:Key="RouteControlBrush" Color="#04FFFFFF" />
-                    <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#08FFFFFF" />
-                    <SolidColorBrush x:Key="RoutePillWellBrush" Color="#16000000" />
-                    <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#08FFFFFF" />
+                    <SolidColorBrush x:Key="RouteCardBrush" Color="#24000000" />
+                    <SolidColorBrush x:Key="RouteCardBorderBrush" Color="#10FFFFFF" />
+                    <SolidColorBrush x:Key="RouteRowBrush" Color="#0AFFFFFF" />
+                    <SolidColorBrush x:Key="RouteControlBrush" Color="#18FFFFFF" />
+                    <SolidColorBrush x:Key="RouteControlBorderBrush" Color="#14FFFFFF" />
+                    <SolidColorBrush x:Key="RoutePillWellBrush" Color="#34000000" />
+                    <SolidColorBrush x:Key="RoutePillBorderBrush" Color="#12FFFFFF" />
                     <SolidColorBrush x:Key="RoutePillTextBrush" Color="#73FFFFFF" />
                     <SolidColorBrush x:Key="RoutePillHoverTextBrush" Color="#FFFFFFFF" />
                     <SolidColorBrush x:Key="RoutePillSelectedTextBrush" Color="#FF082F49" />
                     <SolidColorBrush x:Key="RouteSoftShadowBrush" Color="#FF000000" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#98182538" />
-                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#16FFFFFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#14FFFFFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#22FFFFFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedUnfocused" Color="#22FFFFFF" />
-                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#2EFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#B0182538" />
+                    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#1EFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundPointerOver" Color="#1AFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#2CFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedUnfocused" Color="#2CFFFFFF" />
+                    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelectedPointerOver" Color="#38FFFFFF" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="#FF38BDF8" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedUnfocused" Color="#FF38BDF8" />
                     <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPointerOver" Color="#FF7DD3FC" />
@@ -124,7 +124,7 @@
                 <Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Stretch" />
                 <Setter Property="VerticalContentAlignment" Value="Center" />
                 <Setter Property="ItemContainerStyle" Value="{StaticResource NeumorphicComboBoxItemStyle}" />
-                <Setter Property="Background" Value="{ThemeResource RouteCardBrush}" /><Setter Property="BorderBrush" Value="{ThemeResource RouteCardBorderBrush}" /><Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Background" Value="{ThemeResource RouteControlBrush}" /><Setter Property="BorderBrush" Value="{ThemeResource RouteControlBorderBrush}" /><Setter Property="BorderThickness" Value="1" />
                 <Setter Property="Foreground" Value="{ThemeResource RoutePrimaryBrush}" /><Setter Property="FontFamily" Value="Segoe UI Variable Text" /><Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="CornerRadius" Value="7.5" />
                 <Setter Property="Template">
                     <Setter.Value>
@@ -135,7 +135,7 @@
                                         BorderBrush="{ThemeResource RouteSoftShadowBrush}"
                                         BorderThickness="0,0,1.2,1.5"
                                         CornerRadius="8"
-                                        Opacity="0.02"
+                                        Opacity="0.055"
                                         IsHitTestVisible="False" />
                                 <Border x:Name="ShadowLayer"
                                         Margin="0,0.5,-1,-1"
@@ -143,7 +143,7 @@
                                         BorderBrush="{ThemeResource RouteSoftShadowBrush}"
                                         BorderThickness="0,0,1,1.2"
                                         CornerRadius="{TemplateBinding CornerRadius}"
-                                        Opacity="0.038"
+                                        Opacity="0.105"
                                         IsHitTestVisible="False" />
                                 <Border x:Name="Background"
                                         Padding="{TemplateBinding Padding}"
@@ -162,9 +162,9 @@
                                                 IsHitTestVisible="False">
                                             <Border.Background>
                                                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                    <GradientStop Color="#0CF8FAFC" Offset="0" />
-                                                    <GradientStop Color="#04E2E8F0" Offset="0.55" />
-                                                    <GradientStop Color="#08CBD5E1" Offset="1" />
+                                                    <GradientStop Color="#24FAFCFF" Offset="0" />
+                                                    <GradientStop Color="#14EBF1F8" Offset="0.55" />
+                                                    <GradientStop Color="#1CCFD9E6" Offset="1" />
                                                 </LinearGradientBrush>
                                             </Border.Background>
                                         </Border>
@@ -199,13 +199,13 @@
                                         <VisualState x:Name="Normal" />
                                         <VisualState x:Name="PointerOver">
                                             <VisualState.Setters>
-                                                <Setter Target="ShadowLayer.Opacity" Value="0.07" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.15" />
                                                 <Setter Target="DropDownGlyph.Stroke" Value="#FF0EA5E9" />
                                             </VisualState.Setters>
                                         </VisualState>
                                         <VisualState x:Name="Pressed">
                                             <VisualState.Setters>
-                                                <Setter Target="ShadowLayer.Opacity" Value="0.015" />
+                                                <Setter Target="ShadowLayer.Opacity" Value="0.04" />
                                                 <Setter Target="FaceOffset.Y" Value="0.6" />
                                                 <Setter Target="DropDownGlyph.Stroke" Value="#FF0284C7" />
                                             </VisualState.Setters>
