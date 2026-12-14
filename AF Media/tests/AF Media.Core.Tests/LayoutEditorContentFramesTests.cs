@@ -558,7 +558,14 @@ public sealed class LayoutEditorContentFramesTests
                                 foreach (var slider in sliders)
                                 {
                                     var controlGroup = (Grid)VisualTreeHelper.GetParent(slider);
-                                    var input = controlGroup.Children.OfType<TextBox>().Single();
+                                    Assert.AreEqual(0, controlGroup.Children.OfType<TextBox>().Count(),
+                                        $"Slider row value display should not use editable/selectable TextBox (lang={languageUri}, item={item.Header}).");
+                                    var badge = controlGroup.Children.OfType<Border>().Single();
+                                    var valueText = (TextBlock)badge.Child;
+                                    Assert.IsFalse(badge.Focusable);
+                                    Assert.IsFalse(badge.IsHitTestVisible);
+                                    Assert.IsFalse(valueText.Focusable);
+                                    Assert.IsFalse(valueText.IsHitTestVisible);
                                     totalSliderRowsChecked++;
 
                                     var samples = new List<double> { slider.Minimum, slider.Maximum };
@@ -573,29 +580,31 @@ public sealed class LayoutEditorContentFramesTests
                                         Layout();
 
                                         Assert.IsFalse(
-                                            int.TryParse(input.Text.Trim(), out _),
-                                            $"Slider input '{input.Text}' is missing a unit (lang={languageUri}, item={item.Header}).");
+                                            int.TryParse(valueText.Text.Trim(), out _),
+                                            $"Slider value '{valueText.Text}' is missing a unit (lang={languageUri}, item={item.Header}).");
 
-                                        var contentHost = (ScrollViewer)input.Template.FindName("PART_ContentHost", input);
                                         var typeface = new Typeface(
-                                            input.FontFamily,
-                                            input.FontStyle,
-                                            input.FontWeight,
-                                            input.FontStretch);
+                                            valueText.FontFamily,
+                                            valueText.FontStyle,
+                                            valueText.FontWeight,
+                                            valueText.FontStretch);
                                         var dpi = VisualTreeHelper.GetDpi(window).PixelsPerDip;
                                         var formatted = new FormattedText(
-                                            input.Text,
+                                            valueText.Text,
                                             System.Globalization.CultureInfo.CurrentUICulture,
-                                            input.FlowDirection,
+                                            valueText.FlowDirection,
                                             typeface,
-                                            input.FontSize,
+                                            valueText.FontSize,
                                             Brushes.Black,
                                             dpi);
 
+                                        var innerAvailableWidth = badge.ActualWidth
+                                            - badge.Padding.Left - badge.Padding.Right
+                                            - badge.BorderThickness.Left - badge.BorderThickness.Right;
                                         Assert.IsLessThanOrEqualTo(
-                                            contentHost.ViewportWidth + 0.5,
+                                            innerAvailableWidth + 0.5,
                                             formatted.WidthIncludingTrailingWhitespace,
-                                            $"Text '{input.Text}' clipped in TextBox (text={formatted.WidthIncludingTrailingWhitespace:F1}, viewport={contentHost.ViewportWidth:F1}, inputWidth={input.Width:F1}, lang={languageUri}, width={testWidth}).");
+                                            $"Text '{valueText.Text}' clipped in badge (text={formatted.WidthIncludingTrailingWhitespace:F1}, inner={innerAvailableWidth:F1}, badgeWidth={badge.Width:F1}, lang={languageUri}, width={testWidth}).");
                                     }
                                 }
                             }
@@ -627,38 +636,6 @@ public sealed class LayoutEditorContentFramesTests
         {
             ConfigurationDataPathService.Configure(originalRoot);
             root.Delete(recursive: true);
-        }
-    }
-
-    [TestMethod]
-    public void TryParseNumericInputSupportsAllFormattedUnits()
-    {
-        var validCases = new (string Input, int Expected)[]
-        {
-            ("10", 10),
-            ("12 DIP", 12),
-            ("12DIP", 12),
-            ("-10000 ms", -10000),
-            ("30000 毫秒", 30000),
-            ("400 · 轻", 400),
-            ("700 · Semi Bold", 700),
-            ("2 行", 2),
-            ("2 lines", 2),
-            ("20 柱", 20),
-            ("20 bands", 20),
-            ("30 Hz", 30),
-            ("100%", 100)
-        };
-
-        foreach (var (input, expected) in validCases)
-        {
-            Assert.IsTrue(SettingsWindow.TryParseNumericInput(input, out var parsed), $"Should parse '{input}'.");
-            Assert.AreEqual(expected, parsed, $"Input '{input}' parsed wrong value.");
-        }
-
-        foreach (var invalid in new[] { "", "   ", "abc", "12.5", "DIP 12" })
-        {
-            Assert.IsFalse(SettingsWindow.TryParseNumericInput(invalid, out _), $"Should reject '{invalid}'.");
         }
     }
 }

@@ -54,7 +54,7 @@ public partial class SettingsWindow
     private const string ExistingWidgetDragFormat = LayoutEditorDragFormats.ExistingWidget;
     private const string ExistingWidgetGrabOffsetFormat = "AFMedia.Layout.ExistingWidgetGrabOffset";
     private static readonly int[] FontWeightMeasurementSamples = [300, 400, 500, 600, 700, 800, 900];
-    private List<(TextBox Input, double RequiredWidth)>? _activeSliderInputRows;
+    private List<(Border Badge, double RequiredWidth)>? _activeSliderBadgeRows;
     private const string ExistingContainerDragFormat = LayoutEditorDragFormats.ExistingContainer;
     private static readonly float[] DesignPreviewSpectrumValues =
     [
@@ -4698,7 +4698,7 @@ public partial class SettingsWindow
         }
 
         _layoutPropertySyncing = true;
-        _activeSliderInputRows = [];
+        _activeSliderBadgeRows = [];
         try
         {
             var panel = new StackPanel();
@@ -4721,12 +4721,12 @@ public partial class SettingsWindow
                     break;
             }
 
-            if (_activeSliderInputRows.Count > 0)
+            if (_activeSliderBadgeRows.Count > 0)
             {
-                var uniformWidth = _activeSliderInputRows.Max(entry => entry.RequiredWidth);
-                foreach (var entry in _activeSliderInputRows)
+                var uniformWidth = _activeSliderBadgeRows.Max(entry => entry.RequiredWidth);
+                foreach (var entry in _activeSliderBadgeRows)
                 {
-                    entry.Input.Width = uniformWidth;
+                    entry.Badge.Width = uniformWidth;
                 }
             }
 
@@ -4734,7 +4734,7 @@ public partial class SettingsWindow
         }
         finally
         {
-            _activeSliderInputRows = null;
+            _activeSliderBadgeRows = null;
             _layoutPropertySyncing = false;
         }
     }
@@ -5645,23 +5645,37 @@ public partial class SettingsWindow
             MinWidth = 0,
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
-        var input = new TextBox
+        var valueText = new TextBlock
         {
-            MinWidth = 0,
-            Margin = new Thickness(6, 0, 0, 0),
-            Padding = new Thickness(6, 4, 6, 4),
+            Text = formatter(value),
             FontSize = 12,
             TextAlignment = TextAlignment.Center,
-            HorizontalContentAlignment = HorizontalAlignment.Center,
-            Style = TryFindResource("LayoutEditorTextBoxStyle") as Style,
-            Text = formatter(value)
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Focusable = false,
+            IsHitTestVisible = false
         };
-        var requiredWidth = MeasureSliderInputWidth(input, formatter, value, minimum, maximum, sampleValues);
-        input.Width = requiredWidth;
-        _activeSliderInputRows?.Add((input, requiredWidth));
+        SetDynamicResource(valueText, TextBlock.ForegroundProperty, "MenuPrimaryTextBrush");
+        var valueBadge = new Border
+        {
+            MinWidth = 0,
+            MinHeight = 28,
+            Margin = new Thickness(6, 0, 0, 0),
+            Padding = new Thickness(6, 4, 6, 4),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(6),
+            Focusable = false,
+            IsHitTestVisible = false,
+            Child = valueText
+        };
+        SetDynamicResource(valueBadge, Border.BackgroundProperty, "MenuBackdropSurfaceBrush");
+        SetDynamicResource(valueBadge, Border.BorderBrushProperty, "MenuBorderBrush");
+        var requiredWidth = MeasureSliderBadgeWidth(valueBadge, valueText, formatter, value, minimum, maximum, sampleValues);
+        valueBadge.Width = requiredWidth;
+        _activeSliderBadgeRows?.Add((valueBadge, requiredWidth));
         slider.ValueChanged += (_, _) =>
         {
-            input.Text = formatter(
+            valueText.Text = formatter(
                 Math.Clamp((int)Math.Round(slider.Value), minimum, maximum));
         };
         var sliderDragInProgress = false;
@@ -5708,32 +5722,9 @@ public partial class SettingsWindow
                 new Action(CommitSlider));
         };
         slider.KeyUp += (_, _) => CommitSlider();
-        void CommitInput()
-        {
-            if (!TryParseNumericInput(input.Text, out var parsed))
-            {
-                input.Text = formatter(value);
-                return;
-            }
-
-            parsed = Math.Clamp(parsed, minimum, maximum);
-            slider.Value = parsed;
-            input.Text = formatter(parsed);
-            update(parsed);
-        }
-
-        input.LostFocus += (_, _) => CommitInput();
-        input.KeyDown += (_, e) =>
-        {
-            if (e.Key == Key.Enter)
-            {
-                CommitInput();
-                e.Handled = true;
-            }
-        };
         controlGroup.Children.Add(slider);
-        controlGroup.Children.Add(input);
-        Grid.SetColumn(input, 1);
+        controlGroup.Children.Add(valueBadge);
+        Grid.SetColumn(valueBadge, 1);
         row.Children.Add(controlGroup);
         Grid.SetColumn(controlGroup, 1);
         panel.Children.Add(row);
@@ -5855,18 +5846,19 @@ public partial class SettingsWindow
     private static string FormatBandCount(int value) =>
         Loc.Get(value == 1 ? "Settings.Layout.UnitBand" : "Settings.Layout.UnitBands", value);
 
-    private double MeasureSliderInputWidth(
-        TextBox input,
+    private double MeasureSliderBadgeWidth(
+        Border badge,
+        TextBlock valueText,
         Func<int, string> formatter,
         int value,
         int minimum,
         int maximum,
         IReadOnlyList<int>? sampleValues)
     {
-        var fontFamily = input.ReadLocalValue(Control.FontFamilyProperty) == DependencyProperty.UnsetValue
+        var fontFamily = valueText.ReadLocalValue(TextBlock.FontFamilyProperty) == DependencyProperty.UnsetValue
             ? FontFamily
-            : input.FontFamily;
-        var typeface = new Typeface(fontFamily, input.FontStyle, input.FontWeight, input.FontStretch);
+            : valueText.FontFamily;
+        var typeface = new Typeface(fontFamily, valueText.FontStyle, valueText.FontWeight, valueText.FontStretch);
         var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         if (pixelsPerDip <= 0)
         {
@@ -5898,54 +5890,16 @@ public partial class SettingsWindow
                 CultureInfo.CurrentUICulture,
                 FlowDirection,
                 typeface,
-                input.FontSize,
+                valueText.FontSize,
                 Brushes.Black,
                 pixelsPerDip);
             maxTextWidth = Math.Max(maxTextWidth, formatted.WidthIncludingTrailingWhitespace);
         }
 
-        const double horizontalBorderWidth = 2.0;
-        const double textViewSafetyBuffer = 10.0;
-        var horizontalPadding = input.Padding.Left + input.Padding.Right;
-        return Math.Max(66.0, Math.Ceiling(maxTextWidth + horizontalPadding + horizontalBorderWidth + textViewSafetyBuffer));
-    }
-
-    internal static bool TryParseNumericInput(string text, out int value)
-    {
-        value = 0;
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            return false;
-        }
-
-        var trimmed = text.Trim();
-        var index = 0;
-        if (trimmed[0] is '+' or '-')
-        {
-            index++;
-        }
-
-        var digitStart = index;
-        while (index < trimmed.Length && char.IsAsciiDigit(trimmed[index]))
-        {
-            index++;
-        }
-
-        if (index == digitStart)
-        {
-            return false;
-        }
-
-        if (index < trimmed.Length && trimmed[index] is '.' or ',')
-        {
-            return false;
-        }
-
-        return int.TryParse(
-            trimmed[..index],
-            NumberStyles.Integer,
-            CultureInfo.InvariantCulture,
-            out value);
+        const double textSafetyBuffer = 8.0;
+        var horizontalBorderWidth = badge.BorderThickness.Left + badge.BorderThickness.Right;
+        var horizontalPadding = badge.Padding.Left + badge.Padding.Right;
+        return Math.Max(66.0, Math.Ceiling(maxTextWidth + horizontalPadding + horizontalBorderWidth + textSafetyBuffer));
     }
 
     private LayoutDropTarget? ResolveAddTarget()
