@@ -315,7 +315,7 @@
               }
             },
             "gridBounds": {
-              "x": 1,
+              "x": 0,
               "y": 1,
               "width": 7,
               "height": 3
@@ -342,7 +342,7 @@
               }
             },
             "gridBounds": {
-              "x": 8,
+              "x": 7,
               "y": 1,
               "width": 7,
               "height": 3
@@ -369,9 +369,9 @@
               }
             },
             "gridBounds": {
-              "x": 15,
+              "x": 14,
               "y": 1,
-              "width": 7,
+              "width": 8,
               "height": 3
             }
           },
@@ -398,7 +398,7 @@
             "gridBounds": {
               "x": 22,
               "y": 1,
-              "width": 7,
+              "width": 8,
               "height": 3
             }
           }
@@ -564,7 +564,7 @@
       "gridBounds": {
         "x": 40,
         "y": 0,
-        "width": 19,
+        "width": 18,
         "height": 5
       }
     }
