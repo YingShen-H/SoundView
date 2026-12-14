@@ -129,10 +129,21 @@ public partial class App : Application
             return;
         }
 
+        PrepareForShutdown();
+        Shutdown();
+    }
+
+    private void PrepareForShutdown()
+    {
         _shutdownRequested = true;
         _serviceHost?.MainWindowCoordinator.InvalidateRecovery();
+        // Release popup capture before WPF tears down its tablet input worker.
+        (MainWindow as MainWindow)?.CloseInteractiveOverlays();
+        if (System.Windows.Input.Mouse.Captured is not null)
+        {
+            System.Windows.Input.Mouse.Capture(null);
+        }
         _serviceHost?.CancelShutdown();
-        Shutdown();
     }
 
     internal void RecreateMainWindow()
@@ -140,14 +151,14 @@ public partial class App : Application
         _serviceHost?.MainWindowCoordinator.Recreate();
     }
 
-    internal void ShowSettingsWindow()
+    internal void ShowSettingsWindow(string? sectionTag = null)
     {
         if (_shutdownRequested || Dispatcher.HasShutdownStarted)
         {
             return;
         }
 
-        _serviceHost?.SettingsWindowCoordinator.Show();
+        _serviceHost?.SettingsWindowCoordinator.Show(sectionTag);
     }
 
     internal void RequestMediaReconnect()
@@ -248,9 +259,7 @@ public partial class App : Application
 
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
-        _shutdownRequested = true;
-        _serviceHost?.MainWindowCoordinator.InvalidateRecovery();
-        _serviceHost?.CancelShutdown();
+        PrepareForShutdown();
         base.OnSessionEnding(e);
     }
 
@@ -299,7 +308,7 @@ public partial class App : Application
             $"SoundView.AFMedia.Settings.{parentProcessId}");
         _managedSettingsRegistration = ThreadPool.RegisterWaitForSingleObject(
             _managedSettingsEvent,
-            (_, _) => Dispatcher.BeginInvoke(ShowSettingsWindow),
+            (_, _) => Dispatcher.BeginInvoke(() => ShowSettingsWindow()),
             null,
             Timeout.Infinite,
             executeOnlyOnce: false);

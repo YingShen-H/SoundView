@@ -22,5 +22,6 @@ public static class ComponentTypeIds
     public const string GameFps = "builtin.game-fps";
     public const string CpuTemperature = "builtin.cpu-temperature";
     public const string GpuTemperature = "builtin.gpu-temperature";
+    public const string WirelessBattery = "plugin.wireless-battery";
     public const string Separator = "builtin.separator";
 }

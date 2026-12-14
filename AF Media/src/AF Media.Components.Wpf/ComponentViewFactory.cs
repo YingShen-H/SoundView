@@ -4,6 +4,7 @@ using AFMedia.Components.BuiltIn.Layout;
 using AFMedia.Components.BuiltIn.Media;
 using AFMedia.Components.BuiltIn.Playback;
 using AFMedia.Components.BuiltIn.System;
+using AFMedia.Components.Plugins;
 using AFMedia.Components.Wpf.BuiltIn.Artwork;
 using AFMedia.Components.Wpf.BuiltIn.MediaSource;
 using AFMedia.Components.Wpf.BuiltIn.MediaText;
@@ -15,6 +16,7 @@ using AFMedia.Components.Wpf.BuiltIn.PlaybackCommand;
 using AFMedia.Components.Wpf.BuiltIn.Separator;
 using AFMedia.Components.Wpf.BuiltIn.Spectrum;
 using AFMedia.Components.Wpf.BuiltIn.Volume;
+using AFMedia.Components.Wpf.Plugins.WirelessBattery;
 
 namespace AFMedia.Components.Wpf;
 
@@ -34,7 +36,10 @@ public interface IComponentViewFactory
         Action? metricsRequested = null,
         Action<object?>? inputDeviceRequested = null,
         Action<int, object?>? inputDeviceWheelRequested = null,
-        Action<bool, object?>? inputDeviceHoverRequested = null);
+        Action<bool, object?>? inputDeviceHoverRequested = null,
+        Action<object?>? wirelessBatteryRequested = null,
+        Action<bool, object?>? wirelessBatteryHoverRequested = null,
+        Action<string, object?>? wirelessBatteryContextMenuRequested = null);
 }
 
 public sealed class DefaultComponentViewFactory : IComponentViewFactory
@@ -52,7 +57,10 @@ public sealed class DefaultComponentViewFactory : IComponentViewFactory
         Action? metricsRequested = null,
         Action<object?>? inputDeviceRequested = null,
         Action<int, object?>? inputDeviceWheelRequested = null,
-        Action<bool, object?>? inputDeviceHoverRequested = null)
+        Action<bool, object?>? inputDeviceHoverRequested = null,
+        Action<object?>? wirelessBatteryRequested = null,
+        Action<bool, object?>? wirelessBatteryHoverRequested = null,
+        Action<string, object?>? wirelessBatteryContextMenuRequested = null)
     {
         return settings switch
         {
@@ -67,6 +75,7 @@ public sealed class DefaultComponentViewFactory : IComponentViewFactory
             SpectrumSettings spectrum => new SpectrumViewModel(instanceId, spectrum),
             MetricsSettings metrics => new MetricsViewModel(instanceId, metrics, metricsRequested),
             DedicatedMetricSettings metrics => new MetricsViewModel(instanceId, metrics, metricsRequested),
+            WirelessBatterySettings battery => new WirelessBatteryViewModel(instanceId, battery, wirelessBatteryRequested, wirelessBatteryHoverRequested, wirelessBatteryContextMenuRequested),
             SeparatorSettings separator => new SeparatorViewModel(instanceId, separator),
             _ => null
         };
@@ -93,7 +102,10 @@ public static class ComponentViewFactory
         Action? metricsRequested = null,
         Action<object?>? inputDeviceRequested = null,
         Action<int, object?>? inputDeviceWheelRequested = null,
-        Action<bool, object?>? inputDeviceHoverRequested = null) =>
+        Action<bool, object?>? inputDeviceHoverRequested = null,
+        Action<object?>? wirelessBatteryRequested = null,
+        Action<bool, object?>? wirelessBatteryHoverRequested = null,
+        Action<string, object?>? wirelessBatteryContextMenuRequested = null) =>
         Default.Create(
             instanceId,
             settings,
@@ -107,5 +119,8 @@ public static class ComponentViewFactory
             metricsRequested,
             inputDeviceRequested,
             inputDeviceWheelRequested,
-            inputDeviceHoverRequested);
+            inputDeviceHoverRequested,
+            wirelessBatteryRequested,
+            wirelessBatteryHoverRequested,
+            wirelessBatteryContextMenuRequested);
 }

@@ -39,7 +39,7 @@ public sealed class SettingsNavigationVisibilityTests
                 StringComparison.Ordinal) == true)
             .ToArray();
 
-        Assert.HasCount(5, labels);
+        Assert.HasCount(7, labels);
         Assert.IsTrue(labels.All(element =>
                 (string?)element.Attribute("Style") == "{StaticResource SettingsNavigationLabelStyle}"),
             "Every settings navigation label must use the collapse-aware style.");
@@ -92,8 +92,12 @@ public sealed class SettingsNavigationVisibilityTests
             .Select(item => (string?)item.Attribute("Tag"))
             .ToArray();
         CollectionAssert.AreEqual(
-            new[] { "General", "Layout", "LayoutEditor", "Appearance", "Performance" },
+            new[] { "General", "Layout", "LayoutEditor", "Appearance", "Performance", "Plugins", "WirelessBattery" },
             navTags);
+        var wirelessBatteryNavItem = navigationList
+            .Elements(PresentationNamespace + "ListBoxItem")
+            .Single(item => (string?)item.Attribute("Tag") == "WirelessBattery");
+        Assert.AreEqual("Collapsed", (string?)wirelessBatteryNavItem.Attribute("Visibility"));
 
         AssertPageContainsControls(settingsWindow, "GeneralPage",
             "LanguageFollowSystemRadioButton",
@@ -124,6 +128,12 @@ public sealed class SettingsNavigationVisibilityTests
             "ImportConfigurationButton",
             "ExportConfigurationButton",
             "ResetDefaultsButton");
+        AssertPageContainsControls(settingsWindow, "PluginsPage",
+            "ImportPluginZipButton",
+            "ImportPluginFolderButton",
+            "OpenPluginsFolderButton");
+        AssertPageContainsControls(settingsWindow, "WirelessBatteryPage",
+            "WirelessBatterySettingsPanel");
     }
 
     private static void AssertPageContainsControls(

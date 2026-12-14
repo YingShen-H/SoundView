@@ -490,8 +490,8 @@ public sealed class ComponentViewModelTests
         var document = LayoutDefaultTemplates.LoadDocument();
         using var viewModel = new LayoutEditorViewModel(document, localize: key => key);
 
-        Assert.HasCount(27, viewModel.Palette);
-        Assert.HasCount(5, viewModel.PaletteGroups);
+        Assert.HasCount(36, viewModel.Palette);
+        Assert.HasCount(6, viewModel.PaletteGroups);
         Assert.IsTrue(viewModel.Palette.Select(x => x.Token).ToHashSet(StringComparer.Ordinal).IsSupersetOf(
         [
             "container:static",
@@ -516,7 +516,9 @@ public sealed class ComponentViewModelTests
              AFMedia.Components.Abstractions.ComponentTypeIds.ProcessMemory,
              AFMedia.Components.Abstractions.ComponentTypeIds.GameFps,
              AFMedia.Components.Abstractions.ComponentTypeIds.CpuTemperature,
-             AFMedia.Components.Abstractions.ComponentTypeIds.GpuTemperature
+             AFMedia.Components.Abstractions.ComponentTypeIds.GpuTemperature,
+             .. Enum.GetValues<AFMedia.Components.Plugins.WirelessDeviceCategory>()
+                 .Select(c => $"{AFMedia.Components.Abstractions.ComponentTypeIds.WirelessBattery}|{(int)c}")
          ]));
         Assert.DoesNotContain(
             AFMedia.Components.Abstractions.ComponentTypeIds.Metrics,
@@ -528,6 +530,12 @@ public sealed class ComponentViewModelTests
         Assert.AreEqual("Settings.Layout.CategoryAudio", groupNames[ComponentCategory.Audio]);
         Assert.AreEqual("Settings.Layout.CategorySystem", groupNames[ComponentCategory.System]);
         Assert.AreEqual("Settings.Layout.CategoryLayout", groupNames[ComponentCategory.Layout]);
+        Assert.AreEqual("Settings.Layout.CategoryPlugins", groupNames[ComponentCategory.Plugin]);
+
+        var systemGroup = viewModel.PaletteGroups.Single(x => x.Category == ComponentCategory.System);
+        var pluginGroup = viewModel.PaletteGroups.Single(x => x.Category == ComponentCategory.Plugin);
+        Assert.IsFalse(systemGroup.Items.Any(x => x.Token.StartsWith(AFMedia.Components.Abstractions.ComponentTypeIds.WirelessBattery, StringComparison.Ordinal)));
+        Assert.HasCount(9, pluginGroup.Items);
     }
 
     [TestMethod]
@@ -713,7 +721,10 @@ public sealed class ComponentViewModelTests
             Action? metricsRequested = null,
             Action<object?>? inputDeviceRequested = null,
             Action<int, object?>? inputDeviceWheelRequested = null,
-            Action<bool, object?>? inputDeviceHoverRequested = null)
+            Action<bool, object?>? inputDeviceHoverRequested = null,
+            Action<object?>? wirelessBatteryRequested = null,
+            Action<bool, object?>? wirelessBatteryHoverRequested = null,
+            Action<string, object?>? wirelessBatteryContextMenuRequested = null)
         {
             CreateCount++;
             return ComponentViewFactory.Create(
@@ -729,7 +740,10 @@ public sealed class ComponentViewModelTests
                 metricsRequested,
                 inputDeviceRequested,
                 inputDeviceWheelRequested,
-                inputDeviceHoverRequested);
+                inputDeviceHoverRequested,
+                wirelessBatteryRequested,
+                wirelessBatteryHoverRequested,
+                wirelessBatteryContextMenuRequested);
         }
     }
 }

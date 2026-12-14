@@ -7,12 +7,14 @@ using AFMedia.Layout.Serialization;
 using AFMedia.Models;
 using AFMedia.Services;
 using AFMedia.Components.Abstractions;
+using AFMedia.Components;
 using AFMedia.Components.BuiltIn;
 using AFMedia.Components.BuiltIn.Audio;
 using AFMedia.Components.BuiltIn.Layout;
 using AFMedia.Components.BuiltIn.Media;
 using AFMedia.Components.BuiltIn.Playback;
 using AFMedia.Components.BuiltIn.System;
+using AFMedia.Components.Plugins;
 using ComponentMetricKind = AFMedia.Components.BuiltIn.System.MetricKind;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -234,7 +236,7 @@ public sealed class ComponentArchitectureBaselineTests
     [TestMethod]
     public void SchemaMapperHasCodecForEveryRegisteredFunctionalComponent()
     {
-        var registry = new BuiltInComponentRegistry();
+        var registry = CompositeComponentRegistry.CreateDefault();
         var mapper = new Schema5ComponentSettingsMapper(registry);
 
         foreach (var definition in registry.Items.Where(item => item.Kind == ComponentKind.Functional))
@@ -343,12 +345,19 @@ public sealed class ComponentArchitectureBaselineTests
                     ComponentTypeIds.CpuTemperature or
                     ComponentTypeIds.GpuTemperature or
                     ComponentTypeIds.Spectrum or
+                    ComponentTypeIds.WirelessBattery or
                     ComponentTypeIds.Separator);
         Assert.HasCount(expectedCount, catalog.Items);
         Assert.IsTrue(catalog.TryGet(ComponentTypeIds.MediaText, out _));
         Assert.IsTrue(catalog.TryGet(ComponentTypeIds.Lyrics, out _));
         Assert.IsTrue(catalog.TryGet(ComponentTypeIds.CpuTemperature, out _));
         Assert.IsTrue(catalog.TryGet(ComponentTypeIds.GpuTemperature, out _));
+        Assert.IsFalse(catalog.TryGet(ComponentTypeIds.WirelessBattery, out _));
+
+        var pluginCatalog = new PluginWidgetCatalog();
+        Assert.HasCount(1, pluginCatalog.Items);
+        Assert.IsTrue(pluginCatalog.TryGet(ComponentTypeIds.WirelessBattery, out var wirelessBattery));
+        Assert.AreEqual(AFMedia.Layout.Ports.LayoutComponentCategory.Plugin, wirelessBattery.Category);
     }
 
     [TestMethod]

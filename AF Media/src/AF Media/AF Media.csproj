@@ -26,6 +26,9 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release' and '$(RuntimeIdentifier)' == 'win-x64'">
+    <!-- The .NET 10.0.11 single-file host can fail in the background tiered JIT
+         (Compiler::fgComputeLifeLIR). Recheck this workaround on the next runtime update. -->
+    <TieredCompilation>false</TieredCompilation>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>

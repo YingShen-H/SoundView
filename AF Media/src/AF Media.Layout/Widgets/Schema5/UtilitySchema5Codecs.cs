@@ -2,6 +2,7 @@ using AFMedia.Components.Abstractions;
 using AFMedia.Components.BuiltIn.Audio;
 using AFMedia.Components.BuiltIn.Layout;
 using AFMedia.Components.BuiltIn.System;
+using AFMedia.Components.Plugins;
 using AFMedia.Layout.Models;
 using ComponentMetricKind = AFMedia.Components.BuiltIn.System.MetricKind;
 using LayoutMetricKind = AFMedia.Layout.Models.MetricKind;
@@ -55,4 +56,32 @@ internal sealed class SeparatorSchema5Codec : Schema5ComponentCodec<SeparatorSet
         new(settings.ThicknessDip, settings.LengthDip);
     protected override SeparatorSettings FromSchema5(SeparatorWidgetSettings settings) =>
         new(settings.ThicknessDip, settings.LengthDip);
+}
+
+internal sealed class WirelessBatterySchema5Codec :
+    Schema5ComponentCodec<WirelessBatterySettings, WirelessBatteryWidgetSettings>
+{
+    public override string TypeId => ComponentTypeIds.WirelessBattery;
+
+    protected override WirelessBatteryWidgetSettings ToSchema5(WirelessBatterySettings settings) =>
+        new(
+            settings.MatchMode,
+            settings.DeviceCategory,
+            settings.TargetDeviceKey,
+            settings.TargetDeviceName,
+            settings.DisplayMode,
+            settings.FontSizeDip,
+            settings.FontWeight,
+            settings.IconStyle);
+
+    protected override WirelessBatterySettings FromSchema5(WirelessBatteryWidgetSettings settings) =>
+        new(
+            Enum.IsDefined(settings.MatchMode) ? settings.MatchMode : WirelessBatteryMatchMode.ByCategory,
+            Enum.IsDefined(settings.DeviceCategory) ? settings.DeviceCategory : WirelessDeviceCategory.Any,
+            string.IsNullOrWhiteSpace(settings.TargetDeviceKey) ? null : settings.TargetDeviceKey.Trim(),
+            string.IsNullOrWhiteSpace(settings.TargetDeviceName) ? null : settings.TargetDeviceName.Trim(),
+            Enum.IsDefined(settings.DisplayMode) ? settings.DisplayMode : WirelessBatteryDisplayMode.IconAndPercent,
+            MetricDisplaySettings.NormalizeFontSizeDip(settings.FontSizeDip),
+            MetricDisplaySettings.NormalizeFontWeight(settings.FontWeight),
+            Enum.IsDefined(settings.IconStyle) ? settings.IconStyle : WirelessBatteryIconStyle.Plain);
 }

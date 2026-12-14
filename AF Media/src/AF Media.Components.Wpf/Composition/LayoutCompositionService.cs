@@ -86,7 +86,10 @@ public sealed class LayoutCompositionService(
                 callbacks.MetricsRequested,
                 callbacks.InputDeviceRequested,
                 callbacks.InputDeviceWheelRequested,
-                callbacks.InputDeviceHoverRequested);
+                callbacks.InputDeviceHoverRequested,
+                callbacks.WirelessBatteryRequested,
+                callbacks.WirelessBatteryHoverRequested,
+                callbacks.WirelessBatteryContextMenuRequested);
             if (viewModel is null) continue;
             components[widget.InstanceId] = viewModel;
             result.Add(viewModel);

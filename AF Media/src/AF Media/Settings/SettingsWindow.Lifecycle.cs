@@ -174,6 +174,13 @@ public partial class SettingsWindow
         DiagnosticsLogService.Write("settings-closed");
         _isInitialized = false;
         _monitorCatalog.Changed -= MonitorCatalog_OnChanged;
+        _pluginCatalogService.CatalogChanged -= PluginCatalog_OnCatalogChanged;
+        _wirelessBatteryPluginService.SnapshotChanged -= WirelessBatteryPlugin_OnSnapshotChanged;
+        _wirelessBatteryPluginService.SettingsChanged -= WirelessBatteryPlugin_OnSettingsChanged;
+        if (_ownsWirelessBatteryPluginService)
+        {
+            _wirelessBatteryPluginService.Dispose();
+        }
         CloseLayoutPreviewConfigurationDeletePopup();
         ClearSkinPreview();
         DisposeLayoutEditorSurfaces();

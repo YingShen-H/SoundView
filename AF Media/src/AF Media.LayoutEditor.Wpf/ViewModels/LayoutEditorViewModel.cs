@@ -1,8 +1,9 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using AFMedia.Components;
 using AFMedia.Components.Abstractions;
-using AFMedia.Components.BuiltIn;
+using AFMedia.Components.Plugins;
 using AFMedia.Layout.Editing;
 using AFMedia.Layout.Models;
 using AFMedia.Layout.Widgets;
@@ -19,6 +20,7 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
     private readonly IComponentRegistry _registry;
     private readonly IComponentSettingsMapper _settingsMapper;
     private readonly Func<string, string> _localize;
+    private readonly Func<string, bool>? _isComponentAvailable;
     private LayoutDocument _lastDocument;
     private bool _selectionChanging;
     private bool _disposed;
@@ -28,11 +30,13 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
         IComponentRegistry? registry = null,
         Func<string, string>? localize = null,
         LayoutProfileKey profileKey = LayoutProfileKey.Horizontal,
-        IComponentSettingsMapper? settingsMapper = null)
+        IComponentSettingsMapper? settingsMapper = null,
+        Func<string, bool>? isComponentAvailable = null)
     {
-        _registry = registry ?? new BuiltInComponentRegistry();
+        _registry = registry ?? CompositeComponentRegistry.CreateDefault();
         _settingsMapper = settingsMapper ?? new Schema5ComponentSettingsMapper(_registry);
         _localize = localize ?? (key => key);
+        _isComponentAvailable = isComponentAvailable;
         Inspector = new LayoutInspectorViewModel(_localize);
         Session = new LayoutEditorSession(document, profileKey);
         _lastDocument = document;
@@ -41,6 +45,8 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
         RebuildPalette();
         RebuildTree();
     }
+
+    public void RefreshPaletteAvailability() => RebuildPalette();
 
     public LayoutEditorSession Session { get; }
     public ObservableCollection<LayoutTreeItemViewModel> Roots { get; } = [];
@@ -171,6 +177,12 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
                 continue;
             }
 
+            if (_isComponentAvailable is not null &&
+                !_isComponentAvailable(definition.Metadata.TypeId))
+            {
+                continue;
+            }
+
             if (definition.Metadata.TypeId == ComponentTypeIds.PlaybackCommand)
             {
                 foreach (var command in new[]
@@ -218,6 +230,18 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
                 continue;
             }
 
+            if (definition.Metadata.TypeId == ComponentTypeIds.WirelessBattery)
+            {
+                foreach (var category in Enum.GetValues<WirelessDeviceCategory>())
+                {
+                    AddPaletteItem(
+                        definition,
+                        $"{ComponentTypeIds.WirelessBattery}|{(int)category}",
+                        GetWirelessDeviceCategoryResourceKey(category));
+                }
+                continue;
+            }
+
             var token = definition.Metadata.TypeId switch
             {
                 ComponentTypeIds.StaticContainer => "container:static",
@@ -239,14 +263,15 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
             .ToDictionary(group => group.Key);
         // Keep the fixed two-row palette aligned with the visual order used by
         // the settings preview: controls, audio, system on top; layout and
-        // media information on the second row.
+        // media information, plus an independent plugin library tab, on the second row.
         foreach (var category in new[]
         {
             ComponentCategory.Playback,
             ComponentCategory.Audio,
             ComponentCategory.System,
             ComponentCategory.Layout,
-            ComponentCategory.Media
+            ComponentCategory.Media,
+            ComponentCategory.Plugin
         })
         {
             if (groupsByCategory.TryGetValue(category, out var group))
@@ -306,6 +331,19 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
         _ => "Settings.Layout.PropertyTextTitle"
     };
 
+    private static string GetWirelessDeviceCategoryResourceKey(WirelessDeviceCategory category) => category switch
+    {
+        WirelessDeviceCategory.Mouse => "Settings.Layout.PropertyBatteryCategoryMouse",
+        WirelessDeviceCategory.Headset => "Settings.Layout.PropertyBatteryCategoryHeadset",
+        WirelessDeviceCategory.Earbuds => "Settings.Layout.PropertyBatteryCategoryEarbuds",
+        WirelessDeviceCategory.Keyboard => "Settings.Layout.PropertyBatteryCategoryKeyboard",
+        WirelessDeviceCategory.Gamepad => "Settings.Layout.PropertyBatteryCategoryGamepad",
+        WirelessDeviceCategory.Speaker => "Settings.Layout.PropertyBatteryCategorySpeaker",
+        WirelessDeviceCategory.Microphone => "Settings.Layout.PropertyBatteryCategoryMicrophone",
+        WirelessDeviceCategory.Phone => "Settings.Layout.PropertyBatteryCategoryPhone",
+        _ => "Settings.Layout.PropertyBatteryCategoryAny"
+    };
+
     private static string GetCategoryResourceKey(ComponentCategory category) => category switch
     {
         ComponentCategory.Container => "Settings.Layout.CategoryLayout",
@@ -313,6 +351,7 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
         ComponentCategory.Playback => "Settings.Layout.CategoryControls",
         ComponentCategory.Audio => "Settings.Layout.CategoryAudio",
         ComponentCategory.System => "Settings.Layout.CategorySystem",
+        ComponentCategory.Plugin => "Settings.Layout.CategoryPlugins",
         _ => "Settings.Layout.CategoryLayout"
     };
 
@@ -453,11 +492,27 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
                 _localize(GetMediaTextResourceKey(text.TextKind)),
             LyricsWidgetSettings lyrics when widget.TypeId == ComponentTypeIds.Lyrics =>
                 _localize(GetLyricsDisplayResourceKey(lyrics.DisplayMode)),
+            WirelessBatteryWidgetSettings battery when widget.TypeId == ComponentTypeIds.WirelessBattery =>
+                FormatWirelessBatteryWidgetName(battery),
             _ when _settingsMapper.TryMapSettings(widget, out var settings) &&
                    _registry.TryGet(settings.TypeId, out var definition) =>
                 _localize(definition.Metadata.NameResourceKey),
             _ => widget.TypeId
         };
+    }
+
+    private string FormatWirelessBatteryWidgetName(WirelessBatteryWidgetSettings battery)
+    {
+        var baseTitle = _localize("Settings.LayoutWidget.WirelessBatteryTitle");
+        if (battery.MatchMode == WirelessBatteryMatchMode.SpecificDevice &&
+            !string.IsNullOrWhiteSpace(battery.TargetDeviceName))
+        {
+            return $"{baseTitle} · {battery.TargetDeviceName}";
+        }
+
+        return battery.DeviceCategory == WirelessDeviceCategory.Any
+            ? baseTitle
+            : $"{baseTitle} · {_localize(GetWirelessDeviceCategoryResourceKey(battery.DeviceCategory))}";
     }
 
     private void RefreshInspector()

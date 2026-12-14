@@ -1,3 +1,4 @@
+using System.Windows.Threading;
 using System.Windows.Interop;
 using AFMedia.Interop;
 
@@ -115,6 +116,66 @@ internal sealed class TrayIconService : IDisposable
         NativeMethods.ShellNotifyIcon(NativeMethods.NotifyIconModify, ref data);
     }
 
+    internal void ShowNotification(string title, string message, bool isWarning = false)
+    {
+        if (!_isAdded || string.IsNullOrWhiteSpace(message))
+        {
+            return;
+        }
+
+        var data = CreateIconData();
+        data.Flags = NativeMethods.NotifyIconInfo | NativeMethods.NotifyIconShowTip;
+        data.InfoTitle = TrimLength(title, 63);
+        data.Info = TrimLength(message, 255);
+        data.InfoFlags = isWarning ? NativeMethods.NiifWarning : NativeMethods.NiifInfo;
+        NativeMethods.ShellNotifyIcon(NativeMethods.NotifyIconModify, ref data);
+    }
+
+    internal static void ShowTransientNotification(
+        Dispatcher dispatcher,
+        string title,
+        string message,
+        bool isWarning = false)
+    {
+        if (string.IsNullOrWhiteSpace(message))
+        {
+            return;
+        }
+
+        void ShowCore()
+        {
+            var transient = new TrayIconService();
+            if (!transient._isAdded)
+            {
+                transient.Dispose();
+                return;
+            }
+
+            transient.UpdateTooltip("SoundView");
+            transient.ShowNotification(title, message, isWarning);
+            var timer = new DispatcherTimer(
+                TimeSpan.FromSeconds(10),
+                DispatcherPriority.Background,
+                (_, _) => { },
+                dispatcher);
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                transient.Dispose();
+            };
+            timer.Start();
+        }
+
+        if (dispatcher.CheckAccess())
+        {
+            ShowCore();
+        }
+        else
+        {
+            dispatcher.BeginInvoke(ShowCore);
+        }
+    }
+
     private void AddIcon()
     {
         var data = CreateIconData();
@@ -146,6 +207,16 @@ internal sealed class TrayIconService : IDisposable
     private static string TrimTooltip(string value)
     {
         return value.Length < 128 ? value : value[..127];
+    }
+
+    private static string TrimLength(string value, int maxLength)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return string.Empty;
+        }
+
+        return value.Length <= maxLength ? value : value[..maxLength];
     }
 
     public void Dispose()

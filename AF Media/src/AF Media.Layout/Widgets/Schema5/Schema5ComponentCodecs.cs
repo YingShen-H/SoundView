@@ -1,5 +1,6 @@
 using AFMedia.Components.Abstractions;
 using AFMedia.Components.BuiltIn.System;
+using AFMedia.Components.Plugins;
 
 namespace AFMedia.Layout.Widgets.Schema5;
 
@@ -24,6 +25,7 @@ internal static class Schema5ComponentCodecs
         new DedicatedMetricSchema5Codec(ComponentTypeIds.GameFps, MetricKind.GameFps),
         new DedicatedMetricSchema5Codec(ComponentTypeIds.CpuTemperature, MetricKind.CpuTemperature),
         new DedicatedMetricSchema5Codec(ComponentTypeIds.GpuTemperature, MetricKind.GpuTemperature),
+        new WirelessBatterySchema5Codec(),
         new SeparatorSchema5Codec()
     ];
 }

@@ -15,7 +15,7 @@ internal sealed class SettingsWindowCoordinator(IServiceProvider services) : IDi
 
     internal SettingsWindow? Current => _window;
 
-    internal void Show()
+    internal void Show(string? sectionTag = null)
     {
         if (_disposed)
         {
@@ -38,6 +38,11 @@ internal sealed class SettingsWindowCoordinator(IServiceProvider services) : IDi
                 }
 
                 _window.Show();
+            }
+
+            if (!string.IsNullOrWhiteSpace(sectionTag))
+            {
+                _window.NavigateToSection(sectionTag);
             }
 
             _window.Activate();

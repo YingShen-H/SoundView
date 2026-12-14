@@ -1,0 +1,61 @@
+# Builds the external plugin from a pinned BatteryHub checkout. Does not install it.
+[CmdletBinding()]
+param([Parameter(Mandatory)][string]$BatteryHubRepository)
+$ErrorActionPreference = 'Stop'
+$revision = '2137a340ff11eed3028332d1a55cd2fdfa0ade3e'
+$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
+$upstream = (Resolve-Path -LiteralPath $BatteryHubRepository).Path
+$manifest = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'plugin.json') -Raw | ConvertFrom-Json
+$build = Join-Path $root ('artifacts/battery-plugin-' + [guid]::NewGuid().ToString('N').Substring(0,8))
+$src = Join-Path $build 'src'
+$package = Join-Path $build 'package'
+$cargo = (Get-Command cargo -ErrorAction SilentlyContinue).Source
+if (!$cargo) { $cargo = Join-Path $env:USERPROFILE '.cargo/bin/cargo.exe' }
+if (!(Test-Path -LiteralPath $cargo)) { throw 'Rust with Cargo is required.' }
+New-Item -ItemType Directory -Path $package -Force | Out-Null
+$archive = Join-Path $build 'upstream.zip'
+& git -C $upstream archive --format=zip --output=$archive $revision
+if ($LASTEXITCODE) { throw "Cannot export BatteryHub $revision" }
+Expand-Archive -LiteralPath $archive -DestinationPath $src
+function Replace-SourceText([string]$File, [string]$Before, [string]$After) {
+    $path = Join-Path $src $File
+    $text = [IO.File]::ReadAllText($path).ReplaceLineEndings([string][char]10)
+    $marker = $Before.ReplaceLineEndings([string][char]10)
+    if (!$text.Contains($marker)) { throw "Missing BatteryHub source marker: $File" }
+    [IO.File]::WriteAllText($path, $text.Replace($marker, $After))
+}
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'soundview_plugin.rs') -Destination (Join-Path $src 'src/bin/soundview_plugin.rs')
+Add-Content -LiteralPath (Join-Path $src 'Cargo.toml') -Value @'
+
+[[bin]]
+name = "SoundView"
+path = "src/bin/soundview_plugin.rs"
+'@
+# A sleeping receiver slot reports the paired serial, even when the mouse does not reply.
+# The standalone taskbar app deliberately uses a slot key. Only the plugin uses the unit key here.
+Replace-SourceText 'src/drivers/logitech.rs' @'
+            // It keeps the slot key: under the unit key the app would remove the device instead of
+            // showing it asleep (issue #586).
+'@ @'
+            if let Some(serial) = slot.and_then(|sl| sl.serial) {
+                s.key = format!("logi:unit:{serial:08X}");
+            }
+'@
+Replace-SourceText 'build.rs' '"BatteryHub - battery levels of wireless devices", None' '"SoundView Wireless Battery Plugin", Some("SoundView.exe")'
+Replace-SourceText 'res/resources.rs' '"BatteryHub"' '"SoundView"'
+Copy-Item -LiteralPath (Join-Path $root 'src/SoundView/icon.ico') -Destination (Join-Path $src 'res/batteryhub.ico') -Force
+[IO.File]::WriteAllText((Join-Path $src 'VERSION'), $manifest.version)
+Push-Location -LiteralPath $src
+try {
+    & $cargo test --locked --release --bin SoundView
+    if ($LASTEXITCODE) { throw 'Battery plugin tests failed.' }
+    & $cargo build --locked --release --bin SoundView
+    if ($LASTEXITCODE) { throw 'Battery plugin build failed.' }
+    Copy-Item -LiteralPath 'target/release/SoundView.exe' -Destination $package
+} finally { Pop-Location }
+foreach ($name in 'plugin.json','LICENSE-GPL-3.0.txt','README.md') {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $package
+}
+$zip = Join-Path $build 'wireless-device-battery-plugin.zip'
+Compress-Archive -LiteralPath (Get-ChildItem -LiteralPath $package -File).FullName -DestinationPath $zip
+Write-Output $zip

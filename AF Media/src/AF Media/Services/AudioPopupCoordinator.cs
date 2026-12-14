@@ -17,6 +17,7 @@ internal sealed class AudioPopupCoordinator : IDisposable
     private readonly Popup _volumeStatusPopup;
     private readonly Popup? _inputDevicePopup;
     private readonly Popup? _inputDeviceStatusPopup;
+    private readonly Popup? _wirelessBatteryPopup;
     private readonly Action _volumeInteractionClosed;
     private readonly DispatcherTimer _volumeCloseTimer;
     private bool _disposed;
@@ -24,7 +25,8 @@ internal sealed class AudioPopupCoordinator : IDisposable
     internal AudioPopupCoordinator(Popup outputDevicePopup, Popup outputDeviceStatusPopup,
         Popup volumeControlPopup, Popup volumeStatusPopup, Dispatcher dispatcher,
         Action volumeInteractionClosed,
-        Popup? inputDevicePopup = null, Popup? inputDeviceStatusPopup = null)
+        Popup? inputDevicePopup = null, Popup? inputDeviceStatusPopup = null,
+        Popup? wirelessBatteryPopup = null)
     {
         _outputDevicePopup = outputDevicePopup;
         _outputDeviceStatusPopup = outputDeviceStatusPopup;
@@ -32,6 +34,7 @@ internal sealed class AudioPopupCoordinator : IDisposable
         _volumeStatusPopup = volumeStatusPopup;
         _inputDevicePopup = inputDevicePopup;
         _inputDeviceStatusPopup = inputDeviceStatusPopup;
+        _wirelessBatteryPopup = wirelessBatteryPopup;
         _volumeInteractionClosed = volumeInteractionClosed;
         _volumeCloseTimer = new DispatcherTimer(TimeSpan.FromSeconds(1), DispatcherPriority.Background,
             OnVolumeCloseTimerTick, dispatcher);
@@ -43,7 +46,8 @@ internal sealed class AudioPopupCoordinator : IDisposable
     internal bool IsInputDeviceStatusOpen => _inputDeviceStatusPopup?.IsOpen == true;
     internal bool IsVolumeControlOpen => _volumeControlPopup.IsOpen;
     internal bool IsVolumeStatusOpen => _volumeStatusPopup.IsOpen;
-    internal bool IsAnyPrimaryOpen => IsOutputDeviceOpen || IsInputDeviceOpen || IsVolumeControlOpen;
+    internal bool IsWirelessBatteryOpen => _wirelessBatteryPopup?.IsOpen == true;
+    internal bool IsAnyPrimaryOpen => IsOutputDeviceOpen || IsInputDeviceOpen || IsVolumeControlOpen || IsWirelessBatteryOpen;
     internal bool IsVolumeClosePending => _volumeCloseTimer.IsEnabled;
 
     internal void StartVolumeInteractionClose()
@@ -61,6 +65,7 @@ internal sealed class AudioPopupCoordinator : IDisposable
         _outputDeviceStatusPopup.IsOpen = false;
         if (_inputDevicePopup is not null) _inputDevicePopup.IsOpen = false;
         if (_inputDeviceStatusPopup is not null) _inputDeviceStatusPopup.IsOpen = false;
+        if (_wirelessBatteryPopup is not null) _wirelessBatteryPopup.IsOpen = false;
         _volumeControlPopup.IsOpen = false;
         _volumeStatusPopup.IsOpen = false;
         _volumeCloseTimer.Stop();
@@ -77,6 +82,17 @@ internal sealed class AudioPopupCoordinator : IDisposable
     {
         if (_inputDevicePopup is not null) _inputDevicePopup.IsOpen = false;
         if (_inputDeviceStatusPopup is not null) _inputDeviceStatusPopup.IsOpen = false;
+    }
+
+    internal void CloseWirelessBatteryPopups()
+    {
+        if (_wirelessBatteryPopup is not null) _wirelessBatteryPopup.IsOpen = false;
+    }
+
+    internal void SetWirelessBatteryPlacementTarget(FrameworkElement target)
+    {
+        if (_disposed || _wirelessBatteryPopup is null) return;
+        _wirelessBatteryPopup.PlacementTarget = target;
     }
 
     internal void CloseVolumePopups()
@@ -104,6 +120,7 @@ internal sealed class AudioPopupCoordinator : IDisposable
             _outputDeviceStatusPopup,
             _inputDevicePopup,
             _inputDeviceStatusPopup,
+            _wirelessBatteryPopup,
             _volumeStatusPopup
         })
         {

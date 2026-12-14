@@ -1,0 +1,135 @@
+<UserControl x:Class="AFMedia.Components.Wpf.Plugins.WirelessBattery.WirelessBatteryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AFMedia.Components.Wpf.Controls"
+             HorizontalContentAlignment="Stretch"
+             VerticalContentAlignment="Stretch">
+  <Button x:Name="BatteryButton"
+          MinHeight="24"
+          Padding="5,0"
+          BorderThickness="0"
+          Background="Transparent"
+          HorizontalContentAlignment="Center"
+          VerticalContentAlignment="Center"
+          FocusVisualStyle="{x:Null}"
+          Cursor="Hand"
+          AutomationProperties.Name="{Binding DeviceName}"
+          AutomationProperties.ItemStatus="{Binding DisplayText}"
+          Command="{Binding OpenPopupCommand}"
+          CommandParameter="{Binding RelativeSource={RelativeSource Self}}"
+          MouseEnter="BatteryButton_OnMouseEnter"
+          MouseLeave="BatteryButton_OnMouseLeave"
+          PreviewMouseRightButtonUp="BatteryButton_OnPreviewMouseRightButtonUp"
+          ContextMenuOpening="BatteryButton_OnContextMenuOpening"
+          IsEnabled="{Binding IsEnabled}">
+    <Button.Template>
+      <ControlTemplate TargetType="Button">
+        <Border x:Name="HostBorder"
+                Background="Transparent"
+                CornerRadius="5"
+                Padding="{TemplateBinding Padding}">
+          <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                            VerticalAlignment="{TemplateBinding VerticalContentAlignment}" />
+        </Border>
+        <ControlTemplate.Triggers>
+          <Trigger Property="IsMouseOver" Value="True">
+            <Setter TargetName="HostBorder" Property="Background" Value="{DynamicResource MenuHoverBrush}" />
+          </Trigger>
+          <Trigger Property="IsEnabled" Value="False">
+            <Setter Property="Opacity" Value="0.35" />
+          </Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate>
+    </Button.Template>
+    <Viewbox Stretch="Uniform" StretchDirection="DownOnly">
+      <StackPanel Orientation="Horizontal"
+                  Opacity="{Binding DisplayOpacity}">
+        <Grid VerticalAlignment="Center">
+          <Grid.Style>
+            <Style TargetType="Grid">
+              <Setter Property="Visibility" Value="Visible" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding ShowIcon}" Value="False">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Grid.Style>
+          <controls:WirelessDeviceIcon Width="{Binding IconBoxSizeDip}"
+                                       Height="{Binding IconBoxSizeDip}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center"
+                                       FontFamily="{DynamicResource AppIconFontFamily}"
+                                       FontSize="{Binding IconFontSizeDip}"
+                                       IconStyle="{Binding Settings.IconStyle}"
+                                       Percent="{Binding BatteryPercent}"
+                                       IsEarbuds="{Binding IsEarbuds}"
+                                       Glyph="{Binding IconGlyph}">
+            <controls:WirelessDeviceIcon.Style>
+              <Style TargetType="controls:WirelessDeviceIcon">
+                <Setter Property="Foreground" Value="{DynamicResource TaskbarPrimaryTextBrush}" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding BatteryTone}" Value="1">
+                    <Setter Property="Foreground" Value="#22C55E" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding BatteryTone}" Value="2">
+                    <Setter Property="Foreground" Value="#F59E0B" />
+                  </DataTrigger>
+                  <DataTrigger Binding="{Binding BatteryTone}" Value="3">
+                    <Setter Property="Foreground" Value="#EF4444" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </controls:WirelessDeviceIcon.Style>
+          </controls:WirelessDeviceIcon>
+        </Grid>
+        <TextBlock Text="&#xE945;"
+                   Margin="2,0,0,0"
+                   VerticalAlignment="Center"
+                   FontFamily="{DynamicResource AppIconFontFamily}"
+                   FontSize="9.5"
+                   Foreground="#22C55E">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock">
+              <Setter Property="Visibility" Value="Collapsed" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding ShowChargingBolt}" Value="True">
+                  <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+        <TextBlock Text="{Binding DisplayText}"
+                   Margin="{Binding TextMargin}"
+                   FontSize="{Binding FontSizeDip}"
+                   FontFamily="{DynamicResource AppTextFontFamily}"
+                   FontWeight="{Binding TextFontWeight}"
+                   VerticalAlignment="Center"
+                   TextTrimming="CharacterEllipsis"
+                   TextWrapping="NoWrap">
+          <TextBlock.Style>
+            <Style TargetType="TextBlock">
+              <Setter Property="Visibility" Value="Visible" />
+              <Setter Property="Foreground" Value="{DynamicResource TaskbarSecondaryTextBrush}" />
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding ShowText}" Value="False">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BatteryTone}" Value="1">
+                  <Setter Property="Foreground" Value="#22C55E" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BatteryTone}" Value="2">
+                  <Setter Property="Foreground" Value="#F59E0B" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding BatteryTone}" Value="3">
+                  <Setter Property="Foreground" Value="#EF4444" />
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </TextBlock.Style>
+        </TextBlock>
+      </StackPanel>
+    </Viewbox>
+  </Button>
+</UserControl>

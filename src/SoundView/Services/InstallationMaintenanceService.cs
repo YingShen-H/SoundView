@@ -30,10 +30,11 @@ internal static class InstallationMaintenanceService
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(timeout, TimeSpan.Zero);
         var installationPaths = GetInstallationExecutablePaths(executablePath);
+        var pluginRoots = GetPluginRoots(executablePath);
         var signaled = TrySignalShutdown(GetExitEventName(executablePath));
         var elapsed = Stopwatch.StartNew();
 
-        while (HasRunningInstallationProcess(installationPaths))
+        while (HasRunningInstallationProcess(installationPaths, pluginRoots))
         {
             // A missing exit listener must never cause setup to terminate a process forcibly.
             if (!signaled)
@@ -57,7 +58,21 @@ internal static class InstallationMaintenanceService
 
     internal static bool IsInstallationProcessPath(string? candidatePath, string executablePath) =>
         !string.IsNullOrWhiteSpace(candidatePath) &&
-        GetInstallationExecutablePaths(executablePath).Contains(Path.GetFullPath(candidatePath));
+        IsInstallationProcessPath(Path.GetFullPath(candidatePath), GetInstallationExecutablePaths(executablePath), GetPluginRoots(executablePath));
+
+    private static bool IsInstallationProcessPath(string path, HashSet<string> installationPaths, string[] pluginRoots)
+    {
+        if (installationPaths.Contains(path))
+        {
+            return true;
+        }
+
+        // PluginCatalogService installs one host directly under each plugin ID.
+        var directory = Path.GetDirectoryName(path);
+        return directory is not null &&
+            string.Equals(Path.GetFileName(path), "SoundView.exe", StringComparison.OrdinalIgnoreCase) &&
+            pluginRoots.Contains(Path.GetDirectoryName(directory), StringComparer.OrdinalIgnoreCase);
+    }
 
     private static HashSet<string> GetInstallationExecutablePaths(string executablePath)
     {
@@ -76,6 +91,16 @@ internal static class InstallationMaintenanceService
         return paths;
     }
 
+    private static string[] GetPluginRoots(string executablePath)
+    {
+        var installationDirectory = Path.GetDirectoryName(Path.GetFullPath(executablePath))!;
+        return
+        [
+            Path.Combine(installationDirectory, "data", "AF Media", "plugins"),
+            Path.Combine(installationDirectory, "app", "data", "AF Media", "plugins")
+        ];
+    }
+
     private static bool TrySignalShutdown(string eventName)
     {
         try
@@ -90,7 +115,7 @@ internal static class InstallationMaintenanceService
         }
     }
 
-    private static bool HasRunningInstallationProcess(HashSet<string> installationPaths)
+    private static bool HasRunningInstallationProcess(HashSet<string> installationPaths, string[] pluginRoots)
     {
         var candidateNames = installationPaths
             .Select(Path.GetFileNameWithoutExtension)
@@ -109,7 +134,7 @@ internal static class InstallationMaintenanceService
                     }
 
                     var path = GetProcessExecutablePath(process.Id);
-                    found = path is not null && installationPaths.Contains(path);
+                    found = path is not null && IsInstallationProcessPath(path, installationPaths, pluginRoots);
                 }
                 catch (Exception exception) when (
                     exception is Win32Exception or InvalidOperationException or NotSupportedException)

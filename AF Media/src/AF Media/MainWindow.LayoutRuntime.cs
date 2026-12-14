@@ -54,6 +54,9 @@ public partial class MainWindow
         _componentSurface.WheelRequested += ComponentSurface_OnWheelRequested;
         _componentSurface.VolumeHoverChanged += ComponentSurface_OnVolumeHoverChanged;
         _componentSurface.InputDeviceHoverChanged += ComponentSurface_OnInputDeviceHoverChanged;
+        _componentSurface.WirelessBatteryRequested += ComponentSurface_OnWirelessBatteryRequested;
+        _componentSurface.WirelessBatteryHoverChanged += ComponentSurface_OnWirelessBatteryHoverChanged;
+        _componentSurface.WirelessBatteryContextMenuRequested += ComponentSurface_OnWirelessBatteryContextMenuRequested;
         _componentSurface.SourceRequested += ComponentSurface_OnSourceRequested;
         ComponentSurfaceHost.Child = _componentSurface;
 
@@ -203,6 +206,9 @@ public partial class MainWindow
             surface.WheelRequested += ComponentSurface_OnWheelRequested;
             surface.VolumeHoverChanged += ComponentSurface_OnVolumeHoverChanged;
             surface.InputDeviceHoverChanged += ComponentSurface_OnInputDeviceHoverChanged;
+            surface.WirelessBatteryRequested += ComponentSurface_OnWirelessBatteryRequested;
+            surface.WirelessBatteryHoverChanged += ComponentSurface_OnWirelessBatteryHoverChanged;
+            surface.WirelessBatteryContextMenuRequested += ComponentSurface_OnWirelessBatteryContextMenuRequested;
             surface.SourceRequested += ComponentSurface_OnSourceRequested;
             surface.ApplyEdge(profile, model);
             surface.SetNoMediaTriggered(
@@ -216,6 +222,8 @@ public partial class MainWindow
                 surface.SetMetricsSnapshot(metricsSnapshot);
             }
             surface.SetSpectrum(_audioSpectrum);
+            surface.SetWirelessBatterySnapshot(_lastWirelessBatterySnapshot);
+            surface.SetWirelessBatterySettings(_wirelessBatteryPluginService.CurrentSettings);
             surface.RefreshPointerNearFromMouse();
             var host = new Border
             {
@@ -894,6 +902,9 @@ public partial class MainWindow
             state.Surface.WheelRequested -= ComponentSurface_OnWheelRequested;
             state.Surface.VolumeHoverChanged -= ComponentSurface_OnVolumeHoverChanged;
             state.Surface.InputDeviceHoverChanged -= ComponentSurface_OnInputDeviceHoverChanged;
+            state.Surface.WirelessBatteryRequested -= ComponentSurface_OnWirelessBatteryRequested;
+            state.Surface.WirelessBatteryHoverChanged -= ComponentSurface_OnWirelessBatteryHoverChanged;
+            state.Surface.WirelessBatteryContextMenuRequested -= ComponentSurface_OnWirelessBatteryContextMenuRequested;
             state.Surface.SourceRequested -= ComponentSurface_OnSourceRequested;
             state.Surface.Dispose();
         }
@@ -905,6 +916,7 @@ public partial class MainWindow
         object? sender,
         LayoutCommandEventArgs e)
     {
+        _audioPopupCoordinator.CloseWirelessBatteryPopups();
         switch (e.Command)
         {
             case MediaCommandKind.Previous:

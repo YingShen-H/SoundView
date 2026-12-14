@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using AFMedia.Components.BuiltIn.Audio;
 using AFMedia.Components.BuiltIn.System;
+using AFMedia.Components.Plugins;
 using ArtworkPlaceholderIconStyle = AFMedia.Components.BuiltIn.Media.ArtworkPlaceholderIconStyle;
 
 namespace AFMedia.Layout.Models;
@@ -18,6 +19,7 @@ namespace AFMedia.Layout.Models;
 [JsonDerivedType(typeof(DedicatedMetricWidgetSettings), "dedicated-metric")]
 [JsonDerivedType(typeof(SpectrumWidgetSettings), "spectrum")]
 [JsonDerivedType(typeof(SeparatorWidgetSettings), "separator")]
+[JsonDerivedType(typeof(WirelessBatteryWidgetSettings), "wireless-battery")]
 public abstract record WidgetSettings;
 
 public sealed record ArtworkWidgetSettings(
@@ -85,3 +87,13 @@ public sealed record SpectrumWidgetSettings(
 public sealed record SeparatorWidgetSettings(
     int ThicknessDip,
     int LengthDip) : WidgetSettings;
+
+public sealed record WirelessBatteryWidgetSettings(
+    WirelessBatteryMatchMode MatchMode = WirelessBatteryMatchMode.ByCategory,
+    WirelessDeviceCategory DeviceCategory = WirelessDeviceCategory.Any,
+    string? TargetDeviceKey = null,
+    string? TargetDeviceName = null,
+    WirelessBatteryDisplayMode DisplayMode = WirelessBatteryDisplayMode.IconAndPercent,
+    int FontSizeDip = MetricDisplaySettings.DefaultFontSizeDip,
+    int FontWeight = MetricDisplaySettings.DefaultFontWeight,
+    WirelessBatteryIconStyle IconStyle = WirelessBatteryIconStyle.Plain) : WidgetSettings;

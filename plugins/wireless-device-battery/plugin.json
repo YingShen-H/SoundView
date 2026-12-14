@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "wireless-device-battery",
+  "name": "Wireless Device Battery Monitor",
+  "displayName": "无线外设电量",
+  "version": "1.1.1",
+  "description": "Monitors battery percentage, charging status, dual-earbuds/case levels, DPI stages, and 12h/7-day battery history for Bluetooth and wireless HID peripherals.",
+  "author": "ferloom (upstream) / SoundView Plugin Packaging",
+  "license": "GPL-3.0-or-later",
+  "licenseFile": "LICENSE-GPL-3.0.txt",
+  "sourceUrl": "https://github.com/ferloom/Wireless-Device-Battery-Monitor",
+  "entryExecutable": "SoundView.exe",
+  "protocol": "jsonl-stdio-v1",
+  "capabilities": [
+    "widget:plugin.wireless-battery"
+  ],
+  "pollIntervalMs": 15000,
+  "args": [
+    "--daemon",
+    "--parent-pid",
+    "{parentPid}",
+    "--interval-ms",
+    "{intervalMs}"
+  ]
+}

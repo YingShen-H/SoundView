@@ -1,0 +1,138 @@
+using System.Windows;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using AFMedia.Components.BuiltIn.System;
+using AFMedia.Components.Plugins;
+
+namespace AFMedia.Components.Wpf.Plugins.WirelessBattery;
+
+public partial class WirelessBatteryViewModel : ComponentViewModelBase
+{
+    private readonly Action<object?>? _popupRequested;
+    private readonly Action<bool, object?>? _hoverRequested;
+    private readonly Action<string, object?>? _contextMenuRequested;
+
+    public WirelessBatteryViewModel(
+        string instanceId,
+        WirelessBatterySettings settings,
+        Action<object?>? popupRequested = null,
+        Action<bool, object?>? hoverRequested = null,
+        Action<string, object?>? contextMenuRequested = null) : base(instanceId)
+    {
+        Settings = settings;
+        _popupRequested = popupRequested;
+        _hoverRequested = hoverRequested;
+        _contextMenuRequested = contextMenuRequested;
+        iconGlyph = ResolveDefaultGlyph(settings.DeviceCategory);
+        isEarbuds = settings.DeviceCategory == WirelessDeviceCategory.Earbuds;
+    }
+
+    public WirelessBatterySettings Settings { get; }
+
+    [ObservableProperty] private string displayText = "--%";
+    [ObservableProperty] private string iconGlyph = "\uE83F";
+    [ObservableProperty] private bool isEarbuds;
+    [ObservableProperty] private bool isCharging;
+    [ObservableProperty] private bool isConnected;
+    [ObservableProperty] private bool isAsleep;
+    [ObservableProperty] private string? deviceKey;
+    [ObservableProperty] private string? deviceName;
+    [ObservableProperty] private int? batteryPercent;
+    [ObservableProperty] private int lowBatteryThreshold = 15;
+    [ObservableProperty] private bool colorByBatteryLevel = true;
+    [ObservableProperty] private bool showChargingIndicator = true;
+
+    public bool ShowIcon => Settings.DisplayMode != WirelessBatteryDisplayMode.PercentOnly;
+    public bool ShowText => Settings.DisplayMode != WirelessBatteryDisplayMode.IconOnly;
+    public double FontSizeDip => MetricDisplaySettings.NormalizeFontSizeDip(Settings.FontSizeDip);
+    public FontWeight TextFontWeight =>
+        FontWeight.FromOpenTypeWeight(MetricDisplaySettings.NormalizeFontWeight(Settings.FontWeight));
+    public double IconBoxSizeDip => Settings.IconStyle == WirelessBatteryIconStyle.Plain
+        ? Math.Clamp(Math.Round(FontSizeDip * 1.27, 1), 14, 30)
+        : Math.Clamp(Math.Round(FontSizeDip * 1.65, 1), 18, 30);
+    public double IconFontSizeDip => Math.Clamp(Math.Round(FontSizeDip * 1.15, 1), 12, 26);
+    public Thickness TextMargin => ShowIcon ? new Thickness(4, 0, 0, 0) : new Thickness(0);
+    public double DisplayOpacity => !IsConnected ? 0.42 : IsAsleep ? 0.65 : 1.0;
+    public bool ShowChargingBolt => IsCharging && ShowChargingIndicator;
+    public int BatteryTone
+    {
+        get
+        {
+            if (!ColorByBatteryLevel || !IsConnected)
+            {
+                return 0;
+            }
+
+            if (IsCharging)
+            {
+                return 1;
+            }
+
+            if (BatteryPercent is not { } pct || pct < 0)
+            {
+                return 0;
+            }
+
+            var threshold = Math.Clamp(LowBatteryThreshold, 5, 50);
+            if (pct <= threshold)
+            {
+                return 3;
+            }
+
+            if (pct <= Math.Min(100, threshold + 12))
+            {
+                return 2;
+            }
+
+            return 1;
+        }
+    }
+
+    partial void OnIsConnectedChanged(bool value)
+    {
+        OnPropertyChanged(nameof(DisplayOpacity));
+        OnPropertyChanged(nameof(BatteryTone));
+    }
+    partial void OnIsAsleepChanged(bool value) => OnPropertyChanged(nameof(DisplayOpacity));
+    partial void OnIsChargingChanged(bool value)
+    {
+        OnPropertyChanged(nameof(ShowChargingBolt));
+        OnPropertyChanged(nameof(BatteryTone));
+    }
+    partial void OnBatteryPercentChanged(int? value) => OnPropertyChanged(nameof(BatteryTone));
+    partial void OnLowBatteryThresholdChanged(int value) => OnPropertyChanged(nameof(BatteryTone));
+    partial void OnColorByBatteryLevelChanged(bool value) => OnPropertyChanged(nameof(BatteryTone));
+    partial void OnShowChargingIndicatorChanged(bool value) => OnPropertyChanged(nameof(ShowChargingBolt));
+
+    [RelayCommand]
+    private void OpenPopup(object? anchor) => _popupRequested?.Invoke(anchor);
+
+    public void RequestHover(bool isHovered, object? anchor) => _hoverRequested?.Invoke(isHovered, anchor);
+    public void RequestContextMenu(object? anchor) => _contextMenuRequested?.Invoke(InstanceId, anchor);
+
+    public static string ResolveGlyphForKind(string? kind) => kind?.Trim().ToLowerInvariant() switch
+    {
+        "mouse" => "\uE962",
+        "headset" => "\uE7F6",
+        "earbuds" => "\uE7F6",
+        "keyboard" => "\uE765",
+        "gamepad" => "\uE7FC",
+        "speaker" => "\uE7F5",
+        "microphone" => "\uE720",
+        "phone" => "\uE8EA",
+        _ => "\uE83F"
+    };
+
+    public static string ResolveDefaultGlyph(WirelessDeviceCategory category) => category switch
+    {
+        WirelessDeviceCategory.Mouse => "\uE962",
+        WirelessDeviceCategory.Headset => "\uE7F6",
+        WirelessDeviceCategory.Earbuds => "\uE7F6",
+        WirelessDeviceCategory.Keyboard => "\uE765",
+        WirelessDeviceCategory.Gamepad => "\uE7FC",
+        WirelessDeviceCategory.Speaker => "\uE7F5",
+        WirelessDeviceCategory.Microphone => "\uE720",
+        WirelessDeviceCategory.Phone => "\uE8EA",
+        _ => "\uE83F"
+    };
+}

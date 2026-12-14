@@ -137,6 +137,23 @@
                            Style="{StaticResource SettingsNavigationLabelStyle}" />
               </StackPanel>
             </ListBoxItem>
+            <ListBoxItem Tag="Plugins" ToolTip="{DynamicResource Settings.Nav.Plugins}">
+              <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon Width="32" Symbol="PlugConnected24" />
+                <TextBlock Text="{DynamicResource Settings.Nav.Plugins}"
+                           Style="{StaticResource SettingsNavigationLabelStyle}" />
+              </StackPanel>
+            </ListBoxItem>
+            <ListBoxItem x:Name="NavWirelessBatteryItem"
+                         Tag="WirelessBattery"
+                         Visibility="Collapsed"
+                         ToolTip="{DynamicResource Settings.Nav.WirelessBattery}">
+              <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon Width="32" Symbol="BatteryCharge24" />
+                <TextBlock Text="{DynamicResource Settings.Nav.WirelessBattery}"
+                           Style="{StaticResource SettingsNavigationLabelStyle}" />
+              </StackPanel>
+            </ListBoxItem>
           </ListBox>
         </Grid>
       </Border>
@@ -818,6 +835,73 @@
                         Checked="MenuBackdropCheckBox_OnChanged"
                         Unchecked="MenuBackdropCheckBox_OnChanged" />
             </ui:CardControl>
+          </StackPanel>
+
+          <StackPanel x:Name="PluginsPage" Visibility="Collapsed">
+            <TextBlock Text="{DynamicResource Settings.Nav.Plugins}" Style="{StaticResource SettingsPageTitleStyle}" />
+            <TextBlock Text="{DynamicResource Settings.Plugins.Description}"
+                       Margin="0,6,0,20"
+                       Style="{StaticResource SettingsRowDescriptionStyle}" />
+
+            <ui:CardControl Margin="0,0,0,12" Icon="{ui:SymbolIcon PlugConnected24}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.Plugins.ImportTitle}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock Text="{DynamicResource Settings.Plugins.ImportDescription}"
+                             MaxWidth="460"
+                             TextWrapping="Wrap"
+                             HorizontalAlignment="Left"
+                             Style="{StaticResource SettingsRowDescriptionStyle}" />
+                  <TextBlock x:Name="PluginStatusText"
+                             Margin="0,6,0,0"
+                             MaxWidth="460"
+                             TextWrapping="Wrap"
+                             HorizontalAlignment="Left"
+                             Visibility="Collapsed"
+                             Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+              <WrapPanel VerticalAlignment="Center">
+                <Button x:Name="ImportPluginZipButton"
+                        Content="{DynamicResource Settings.Plugins.ImportZip}"
+                        Style="{StaticResource SettingsActionButtonStyle}"
+                        Click="ImportPluginZip_OnClick" />
+                <Button x:Name="ImportPluginFolderButton"
+                        Content="{DynamicResource Settings.Plugins.ImportFolder}"
+                        Style="{StaticResource SettingsActionButtonStyle}"
+                        Click="ImportPluginFolder_OnClick" />
+                <Button x:Name="OpenPluginsFolderButton"
+                        Content="{DynamicResource Settings.Plugins.OpenFolder}"
+                        Margin="0"
+                        Style="{StaticResource SettingsActionButtonStyle}"
+                        Click="OpenPluginsFolder_OnClick" />
+              </WrapPanel>
+            </ui:CardControl>
+
+            <TextBlock Text="{DynamicResource Settings.Plugins.InstalledTitle}" Style="{StaticResource SettingsSectionTitleStyle}" />
+            <ui:CardControl x:Name="PluginsEmptyCard"
+                            Margin="0,0,0,3"
+                            Icon="{ui:SymbolIcon PlugDisconnected24}">
+              <ui:CardControl.Header>
+                <StackPanel>
+                  <TextBlock Text="{DynamicResource Settings.Plugins.EmptyTitle}" Style="{StaticResource SettingsRowTitleStyle}" />
+                  <TextBlock Text="{DynamicResource Settings.Plugins.EmptyHint}"
+                             MaxWidth="520"
+                             TextWrapping="Wrap"
+                             HorizontalAlignment="Left"
+                             Style="{StaticResource SettingsRowDescriptionStyle}" />
+                </StackPanel>
+              </ui:CardControl.Header>
+            </ui:CardControl>
+            <StackPanel x:Name="InstalledPluginsPanel" />
+          </StackPanel>
+
+          <StackPanel x:Name="WirelessBatteryPage" Visibility="Collapsed">
+            <TextBlock Text="{DynamicResource Settings.Nav.WirelessBattery}" Style="{StaticResource SettingsPageTitleStyle}" />
+            <TextBlock Text="{DynamicResource Settings.Plugins.BatteryPageDescription}"
+                       Margin="0,6,0,20"
+                       Style="{StaticResource SettingsRowDescriptionStyle}" />
+            <StackPanel x:Name="WirelessBatterySettingsPanel" />
           </StackPanel>
         </Grid>
       </ScrollViewer>

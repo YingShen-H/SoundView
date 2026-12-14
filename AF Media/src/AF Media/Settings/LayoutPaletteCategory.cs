@@ -11,5 +11,6 @@ internal enum ComponentCategory
     Controls = 1,
     Audio = 2,
     System = 3,
-    Layout = 4
+    Layout = 4,
+    Plugin = 5
 }

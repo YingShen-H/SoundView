@@ -12,6 +12,7 @@ using AFMedia.Components.BuiltIn.Audio;
 using AFMedia.Components.BuiltIn.Media;
 using AFMedia.Components.BuiltIn.Playback;
 using AFMedia.Components.BuiltIn.System;
+using AFMedia.Components.Plugins;
 using AFMedia.Components.Wpf;
 using AFMedia.Components.Wpf.BuiltIn.Artwork;
 using AFMedia.Components.Wpf.BuiltIn.MediaSource;
@@ -24,6 +25,7 @@ using AFMedia.Components.Wpf.BuiltIn.PlaybackCommand;
 using AFMedia.Components.Wpf.BuiltIn.Separator;
 using AFMedia.Components.Wpf.BuiltIn.Spectrum;
 using AFMedia.Components.Wpf.BuiltIn.Volume;
+using AFMedia.Components.Wpf.Plugins.WirelessBattery;
 using AFMedia.Components.Wpf.Composition;
 using AFMedia.LayoutEditor.Wpf.Preview;
 using AFMedia.Layout.Widgets;
@@ -75,6 +77,28 @@ internal sealed class LayoutInputDeviceHoverEventArgs(
 {
     internal bool IsHovered { get; } = isHovered;
     internal FrameworkElement PlacementTarget { get; } = placementTarget;
+}
+
+internal sealed class LayoutWirelessBatteryEventArgs(
+    FrameworkElement? placementTarget) : EventArgs
+{
+    internal FrameworkElement? PlacementTarget { get; } = placementTarget;
+}
+
+internal sealed class LayoutWirelessBatteryHoverEventArgs(
+    bool isHovered,
+    FrameworkElement placementTarget) : EventArgs
+{
+    internal bool IsHovered { get; } = isHovered;
+    internal FrameworkElement PlacementTarget { get; } = placementTarget;
+}
+
+internal sealed class LayoutWirelessBatteryContextMenuEventArgs(
+    string widgetInstanceId,
+    FrameworkElement? placementTarget) : EventArgs
+{
+    internal string WidgetInstanceId { get; } = widgetInstanceId;
+    internal FrameworkElement? PlacementTarget { get; } = placementTarget;
 }
 
 /// <summary>
@@ -155,6 +179,8 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
     private readonly DispatcherTimer _pointerStateTimer;
     private LayoutProfile? _profile;
     private MediaSnapshot _mediaSnapshot = MediaSnapshot.Disconnected;
+    private WirelessDeviceBatterySnapshot _wirelessBatterySnapshot = WirelessDeviceBatterySnapshot.Empty;
+    private WirelessBatteryPluginSettings _wirelessBatterySettings = WirelessBatteryPluginSettings.Default;
     private long _mediaSnapshotReceivedTick;
     private bool _advancePlaybackPosition = true;
     // 图标气泡用的音频侧状态：当前输出设备名 / 当前媒体应用音量（本地化文本）。
@@ -198,7 +224,10 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
             MetricsRequested: RaiseMetricsRequested,
             InputDeviceRequested: anchor => RaiseCommandRequested(MediaCommandKind.SelectInputDevice, anchor),
             InputDeviceWheelRequested: (delta, anchor) => RaiseWheelRequested(MediaCommandKind.SelectInputDevice, delta, anchor),
-            InputDeviceHoverRequested: (isHovered, anchor) => RaiseInputDeviceHoverChanged(isHovered, anchor)),
+            InputDeviceHoverRequested: (isHovered, anchor) => RaiseInputDeviceHoverChanged(isHovered, anchor),
+            WirelessBatteryRequested: anchor => RaiseWirelessBatteryRequested(anchor),
+            WirelessBatteryHoverRequested: (isHovered, anchor) => RaiseWirelessBatteryHoverChanged(isHovered, anchor),
+            WirelessBatteryContextMenuRequested: (widgetInstanceId, anchor) => RaiseWirelessBatteryContextMenuRequested(widgetInstanceId, anchor)),
             resolvedSettingsMapper,
             viewFactory);
         _componentSkinService = new ComponentSkinService(resolvedSettingsMapper);
@@ -264,6 +293,32 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
         }
     }
 
+    private void RaiseWirelessBatteryRequested(object? anchor)
+    {
+        if (!_designMode)
+        {
+            WirelessBatteryRequested?.Invoke(this, new LayoutWirelessBatteryEventArgs(anchor as FrameworkElement));
+        }
+    }
+
+    private void RaiseWirelessBatteryHoverChanged(bool isHovered, object? anchor)
+    {
+        if (!_designMode && anchor is FrameworkElement placementTarget)
+        {
+            WirelessBatteryHoverChanged?.Invoke(this, new LayoutWirelessBatteryHoverEventArgs(isHovered, placementTarget));
+        }
+    }
+
+    private void RaiseWirelessBatteryContextMenuRequested(string widgetInstanceId, object? anchor)
+    {
+        if (!_designMode)
+        {
+            WirelessBatteryContextMenuRequested?.Invoke(
+                this,
+                new LayoutWirelessBatteryContextMenuEventArgs(widgetInstanceId, anchor as FrameworkElement));
+        }
+    }
+
     private void RaiseSourceRequested()
     {
         if (!_designMode) SourceRequested?.Invoke(this, EventArgs.Empty);
@@ -298,6 +353,9 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
     internal event EventHandler<LayoutWheelEventArgs>? WheelRequested;
     internal event EventHandler<LayoutVolumeHoverEventArgs>? VolumeHoverChanged;
     internal event EventHandler<LayoutInputDeviceHoverEventArgs>? InputDeviceHoverChanged;
+    internal event EventHandler<LayoutWirelessBatteryEventArgs>? WirelessBatteryRequested;
+    internal event EventHandler<LayoutWirelessBatteryHoverEventArgs>? WirelessBatteryHoverChanged;
+    internal event EventHandler<LayoutWirelessBatteryContextMenuEventArgs>? WirelessBatteryContextMenuRequested;
     internal event EventHandler? SourceRequested;
     internal event EventHandler<LayoutDesignElementEventArgs>? DesignElementSelected;
     internal event EventHandler<LayoutDesignPreviewStateEventArgs>? DesignPreviewStateChanged;
@@ -865,6 +923,18 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
             viewModel.SetValues(_spectrum);
         }
 
+    }
+
+    internal void SetWirelessBatterySnapshot(WirelessDeviceBatterySnapshot snapshot)
+    {
+        _wirelessBatterySnapshot = snapshot;
+        RefreshWirelessBatteryViews();
+    }
+
+    internal void SetWirelessBatterySettings(WirelessBatteryPluginSettings settings)
+    {
+        _wirelessBatterySettings = (settings ?? WirelessBatteryPluginSettings.Default).Normalize();
+        RefreshWirelessBatteryViews();
     }
 
     private FrameworkElement BuildContainer(LayoutContainerElement container)
@@ -1655,6 +1725,7 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
     {
         ArtworkViewModel artwork => artwork.Settings.OpenSourceOnClick,
         MetricsViewModel metrics => metrics.Settings.OpenTaskManagerOnClick,
+        WirelessBatteryViewModel => true,
         MediaSourceViewModel or PlaybackCommandViewModel or OutputDeviceViewModel or InputDeviceViewModel or VolumeViewModel => true,
         _ => false
     };
@@ -1714,8 +1785,93 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
         RefreshMediaViews();
         SetMetricsText(_metricsText);
         SetSpectrum(_spectrum);
+        RefreshWirelessBatteryViews();
     }
 
+    private void RefreshWirelessBatteryViews()
+    {
+        var devices = _wirelessBatterySnapshot.Devices;
+        foreach (var battery in _componentViewModels.Values.OfType<WirelessBatteryViewModel>())
+        {
+            battery.ColorByBatteryLevel = _wirelessBatterySettings.ColorByBatteryLevel;
+            battery.ShowChargingIndicator = _wirelessBatterySettings.ShowChargingIndicator;
+            var matched = MatchWirelessDevice(battery.Settings, devices);
+            if (matched is null)
+            {
+                battery.DeviceKey = null;
+                battery.DeviceName = null;
+                battery.BatteryPercent = null;
+                battery.LowBatteryThreshold = _wirelessBatterySettings.DefaultLowThreshold;
+                battery.IsCharging = false;
+                battery.IsConnected = false;
+                battery.IsAsleep = false;
+                battery.IconGlyph = battery.Settings.MatchMode == WirelessBatteryMatchMode.ByCategory
+                    ? WirelessBatteryViewModel.ResolveDefaultGlyph(battery.Settings.DeviceCategory)
+                    : "\uE83F";
+                battery.IsEarbuds = battery.Settings.MatchMode == WirelessBatteryMatchMode.ByCategory &&
+                    battery.Settings.DeviceCategory == WirelessDeviceCategory.Earbuds;
+                battery.DisplayText = "--%";
+                continue;
+            }
+
+            battery.DeviceKey = matched.Key;
+            battery.DeviceName = _wirelessBatterySettings.ResolveDisplayName(matched);
+            battery.BatteryPercent = matched.Percent;
+            battery.LowBatteryThreshold = _wirelessBatterySettings.ResolveLowThreshold(matched.Key);
+            battery.IsCharging = matched.Charging;
+            battery.IsConnected = matched.Connected;
+            battery.IsAsleep = matched.Asleep;
+            battery.IconGlyph = WirelessBatteryViewModel.ResolveGlyphForKind(matched.Kind);
+            battery.IsEarbuds = string.Equals(matched.Kind, "earbuds", StringComparison.OrdinalIgnoreCase);
+            battery.DisplayText = matched.Percent is { } percent
+                ? $"{percent}%"
+                : !string.IsNullOrWhiteSpace(matched.Level)
+                    ? matched.Level!
+                    : "--%";
+        }
+    }
+
+    internal static WirelessDeviceBatteryInfo? MatchWirelessDevice(
+        WirelessBatterySettings settings,
+        IReadOnlyList<WirelessDeviceBatteryInfo> devices)
+    {
+        if (devices.Count == 0)
+        {
+            return null;
+        }
+
+        if (settings.MatchMode == WirelessBatteryMatchMode.SpecificDevice)
+        {
+            if (!string.IsNullOrWhiteSpace(settings.TargetDeviceKey))
+            {
+                // A different unit of the same model must not replace a disconnected binding.
+                return devices.FirstOrDefault(d =>
+                    string.Equals(d.Key, settings.TargetDeviceKey, StringComparison.OrdinalIgnoreCase));
+            }
+
+            if (!string.IsNullOrWhiteSpace(settings.TargetDeviceName))
+            {
+                return devices.FirstOrDefault(d =>
+                    string.Equals(d.Name, settings.TargetDeviceName, StringComparison.OrdinalIgnoreCase));
+            }
+
+            return null;
+        }
+
+        var candidates = settings.DeviceCategory == WirelessDeviceCategory.Any
+            ? devices
+            : devices.Where(d => d.ResolveCategory() == settings.DeviceCategory).ToArray();
+        if (candidates.Count == 0)
+        {
+            return null;
+        }
+
+        return candidates
+            .OrderByDescending(d => d.Connected && !d.Asleep)
+            .ThenByDescending(d => d.Connected)
+            .ThenByDescending(d => d.Percent.HasValue)
+            .FirstOrDefault();
+    }
     private void RefreshMediaViews()
     {
         foreach (var viewModel in _componentViewModels.Values)

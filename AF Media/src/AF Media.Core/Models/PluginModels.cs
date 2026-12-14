@@ -1,0 +1,264 @@
+using System.Text.Json.Serialization;
+using AFMedia.Components.Plugins;
+
+namespace AFMedia.Models;
+
+public sealed record PluginManifest
+{
+    [JsonPropertyName("schemaVersion")]
+    public int SchemaVersion { get; init; } = 1;
+
+    [JsonPropertyName("id")]
+    public string Id { get; init; } = string.Empty;
+
+    [JsonPropertyName("name")]
+    public string Name { get; init; } = string.Empty;
+
+    [JsonPropertyName("displayName")]
+    public string? DisplayName { get; init; }
+
+    [JsonPropertyName("version")]
+    public string Version { get; init; } = "1.0.0";
+
+    [JsonPropertyName("description")]
+    public string? Description { get; init; }
+
+    [JsonPropertyName("author")]
+    public string? Author { get; init; }
+
+    [JsonPropertyName("license")]
+    public string? License { get; init; }
+
+    [JsonPropertyName("licenseFile")]
+    public string? LicenseFile { get; init; }
+
+    [JsonPropertyName("sourceUrl")]
+    public string? SourceUrl { get; init; }
+
+    [JsonPropertyName("entryExecutable")]
+    public string EntryExecutable { get; init; } = "SoundView.exe";
+
+    [JsonPropertyName("protocol")]
+    public string Protocol { get; init; } = "jsonl-stdio-v1";
+
+    [JsonPropertyName("capabilities")]
+    public IReadOnlyList<string> Capabilities { get; init; } = [];
+
+    [JsonPropertyName("pollIntervalMs")]
+    public int PollIntervalMs { get; init; } = 15_000;
+
+    [JsonPropertyName("args")]
+    public IReadOnlyList<string> Args { get; init; } = [];
+}
+
+public sealed record PluginStateEntry(
+    [property: JsonPropertyName("enabled")] bool Enabled = true,
+    [property: JsonPropertyName("installedAtUtc")] DateTimeOffset? InstalledAtUtc = null);
+
+public sealed record PluginsStateDocument
+{
+    [JsonPropertyName("plugins")]
+    public Dictionary<string, PluginStateEntry> Plugins { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+}
+
+public sealed record InstalledPluginInfo(
+    PluginManifest Manifest,
+    string InstallDirectory,
+    string ExecutablePath,
+    bool IsEnabled,
+    DateTimeOffset? InstalledAtUtc)
+{
+    public string EffectiveTitle =>
+        !string.IsNullOrWhiteSpace(Manifest.DisplayName)
+            ? Manifest.DisplayName!
+            : !string.IsNullOrWhiteSpace(Manifest.Name)
+                ? Manifest.Name
+                : Manifest.Id;
+}
+
+public sealed record WirelessBudsBatteryInfo(
+    [property: JsonPropertyName("left")] int? Left = null,
+    [property: JsonPropertyName("right")] int? Right = null,
+    [property: JsonPropertyName("leftCharging")] bool LeftCharging = false,
+    [property: JsonPropertyName("rightCharging")] bool RightCharging = false,
+    [property: JsonPropertyName("casePercent")] int? CasePercent = null,
+    [property: JsonPropertyName("caseCharging")] bool CaseCharging = false);
+
+public sealed record WirelessDeviceDpiInfo(
+    [property: JsonPropertyName("active")] int Active,
+    [property: JsonPropertyName("stages")] IReadOnlyList<int> Stages,
+    [property: JsonPropertyName("editable")] bool Editable = false);
+
+public sealed record WirelessDeviceStatsInfo(
+    [property: JsonPropertyName("remainingHours")] double? RemainingHours = null,
+    [property: JsonPropertyName("toFullHours")] double? ToFullHours = null,
+    [property: JsonPropertyName("dischargeRatePerHour")] double? DischargeRatePerHour = null,
+    [property: JsonPropertyName("chargeRatePerHour")] double? ChargeRatePerHour = null,
+    [property: JsonPropertyName("earlyEstimate")] bool EarlyEstimate = false,
+    [property: JsonPropertyName("readings")] int Readings = 0,
+    [property: JsonPropertyName("monitoredSecs")] long MonitoredSecs = 0);
+
+public sealed record WirelessDeviceHistoryPoint(
+    [property: JsonPropertyName("t")] long Timestamp,
+    [property: JsonPropertyName("level")] int Level,
+    [property: JsonPropertyName("charging")] bool Charging = false,
+    [property: JsonPropertyName("start")] bool IsSegmentStart = false);
+
+public sealed record WirelessDeviceBatteryInfo(
+    [property: JsonPropertyName("key")] string Key,
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("via")] string Via,
+    [property: JsonPropertyName("kind")] string Kind,
+    [property: JsonPropertyName("percent")] int? Percent,
+    [property: JsonPropertyName("level")] string? Level,
+    [property: JsonPropertyName("detail")] string? Detail,
+    [property: JsonPropertyName("charging")] bool Charging,
+    [property: JsonPropertyName("full")] bool Full,
+    [property: JsonPropertyName("asleep")] bool Asleep,
+    [property: JsonPropertyName("connected")] bool Connected,
+    [property: JsonPropertyName("measuredAt")] long? MeasuredAt = null,
+    [property: JsonPropertyName("buds")] WirelessBudsBatteryInfo? Buds = null,
+    [property: JsonPropertyName("hwVid")] int? HwVid = null,
+    [property: JsonPropertyName("hwPid")] int? HwPid = null,
+    [property: JsonPropertyName("supportsVibration")] bool SupportsVibration = false,
+    [property: JsonPropertyName("dpi")] WirelessDeviceDpiInfo? Dpi = null,
+    [property: JsonPropertyName("stats")] WirelessDeviceStatsInfo? Stats = null,
+    [property: JsonPropertyName("history12h")] IReadOnlyList<WirelessDeviceHistoryPoint>? History12h = null)
+{
+    public WirelessDeviceCategory ResolveCategory() => Kind?.Trim().ToLowerInvariant() switch
+    {
+        "mouse" => WirelessDeviceCategory.Mouse,
+        "headset" => WirelessDeviceCategory.Headset,
+        "earbuds" => WirelessDeviceCategory.Earbuds,
+        "keyboard" => WirelessDeviceCategory.Keyboard,
+        "gamepad" => WirelessDeviceCategory.Gamepad,
+        "speaker" => WirelessDeviceCategory.Speaker,
+        "microphone" => WirelessDeviceCategory.Microphone,
+        "phone" => WirelessDeviceCategory.Phone,
+        _ => WirelessDeviceCategory.Any
+    };
+}
+
+public sealed record WirelessDeviceBatterySnapshot(
+    long Timestamp,
+    IReadOnlyList<WirelessDeviceBatteryInfo> Devices,
+    bool IsPluginInstalled,
+    bool IsPluginEnabled,
+    bool IsRunning,
+    string? LastError = null)
+{
+    public static readonly WirelessDeviceBatterySnapshot Empty = new(
+        0,
+        [],
+        false,
+        false,
+        false,
+        null);
+}
+
+public sealed record KnownWirelessDeviceItem(
+    string Key,
+    string Name,
+    string Via,
+    string Kind,
+    bool IsCurrentlyPresent);
+
+public sealed record WirelessDeviceUserPreferences(
+    [property: JsonPropertyName("customName")] string? CustomName = null,
+    [property: JsonPropertyName("lowBatteryThreshold")] int? LowBatteryThreshold = null,
+    [property: JsonPropertyName("hiddenInList")] bool HiddenInList = false,
+    [property: JsonPropertyName("hideDpi")] bool HideDpi = false)
+{
+    public bool IsDefault =>
+        string.IsNullOrWhiteSpace(CustomName) &&
+        LowBatteryThreshold is null &&
+        !HiddenInList &&
+        !HideDpi;
+}
+
+public sealed record WirelessBatteryPluginSettings(
+    [property: JsonPropertyName("pollIntervalSeconds")] int PollIntervalSeconds = 15,
+    [property: JsonPropertyName("keepAsleepHours")] int KeepAsleepHours = 24,
+    [property: JsonPropertyName("defaultLowThreshold")] int DefaultLowThreshold = 15,
+    [property: JsonPropertyName("enableHistoryAndForecast")] bool EnableHistoryAndForecast = true,
+    [property: JsonPropertyName("showTimeRemainingOnCard")] bool ShowTimeRemainingOnCard = true,
+    [property: JsonPropertyName("showChartOnCard")] bool ShowChartOnCard = true,
+    [property: JsonPropertyName("showMouseDpiOnCard")] bool ShowMouseDpiOnCard = true,
+    [property: JsonPropertyName("openCardOnHover")] bool OpenCardOnHover = true,
+    [property: JsonPropertyName("colorByBatteryLevel")] bool ColorByBatteryLevel = true,
+    [property: JsonPropertyName("showChargingIndicator")] bool ShowChargingIndicator = true,
+    [property: JsonPropertyName("lowBatteryNotification")] bool LowBatteryNotification = true,
+    [property: JsonPropertyName("vibrateOnLowBattery")] bool VibrateOnLowBattery = false,
+    [property: JsonPropertyName("devicePreferences")] Dictionary<string, WirelessDeviceUserPreferences>? DevicePreferences = null)
+{
+    public static WirelessBatteryPluginSettings Default { get; } = new();
+
+    public WirelessBatteryPluginSettings Normalize()
+    {
+        var prefs = new Dictionary<string, WirelessDeviceUserPreferences>(StringComparer.OrdinalIgnoreCase);
+        if (DevicePreferences is not null)
+        {
+            foreach (var (key, value) in DevicePreferences)
+            {
+                if (string.IsNullOrWhiteSpace(key) || value is null)
+                {
+                    continue;
+                }
+
+                var normalizedPref = value with
+                {
+                    CustomName = string.IsNullOrWhiteSpace(value.CustomName) ? null : value.CustomName.Trim(),
+                    LowBatteryThreshold = value.LowBatteryThreshold is { } th
+                        ? Math.Clamp(th, 5, 50)
+                        : null
+                };
+                if (!normalizedPref.IsDefault)
+                {
+                    prefs[key.Trim()] = normalizedPref;
+                }
+            }
+        }
+
+        return this with
+        {
+            PollIntervalSeconds = Math.Clamp(PollIntervalSeconds, 5, 300),
+            KeepAsleepHours = Math.Clamp(KeepAsleepHours, 0, 168),
+            DefaultLowThreshold = Math.Clamp(DefaultLowThreshold, 5, 50),
+            DevicePreferences = prefs
+        };
+    }
+
+    public WirelessDeviceUserPreferences GetDevicePreferences(string deviceKey)
+    {
+        if (string.IsNullOrWhiteSpace(deviceKey) || DevicePreferences is null)
+        {
+            return new WirelessDeviceUserPreferences();
+        }
+
+        return DevicePreferences.TryGetValue(deviceKey, out var value) && value is not null
+            ? value
+            : new WirelessDeviceUserPreferences();
+    }
+
+    public IReadOnlyList<WirelessDeviceBatteryInfo> GetCardDevices(
+        IReadOnlyList<WirelessDeviceBatteryInfo> devices, bool fromHover, string? deviceKey)
+    {
+        return devices.Where(device =>
+            (!fromHover || string.Equals(device.Key, deviceKey, StringComparison.OrdinalIgnoreCase)) &&
+            !GetDevicePreferences(device.Key).HiddenInList).ToArray();
+    }
+
+    public string ResolveDisplayName(WirelessDeviceBatteryInfo device)
+    {
+        var custom = GetDevicePreferences(device.Key).CustomName;
+        return string.IsNullOrWhiteSpace(custom) ? device.Name : custom!;
+    }
+
+    public int ResolveLowThreshold(string deviceKey) =>
+        GetDevicePreferences(deviceKey).LowBatteryThreshold ?? DefaultLowThreshold;
+}
+
+public sealed record WirelessBatteryLowAlertEventArgs(
+    WirelessDeviceBatteryInfo Device,
+    string EffectiveName,
+    int ThresholdPercent);

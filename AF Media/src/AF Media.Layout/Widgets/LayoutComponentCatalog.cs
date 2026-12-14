@@ -1,4 +1,7 @@
+using AFMedia.Components;
+using AFMedia.Components.Abstractions;
 using AFMedia.Components.BuiltIn;
+using AFMedia.Components.Plugins;
 using AFMedia.Layout.Models;
 using AFMedia.Layout.Ports;
 
@@ -6,8 +9,10 @@ namespace AFMedia.Layout.Widgets;
 
 public static class LayoutComponentCatalog
 {
-    private static readonly BuiltInComponentRegistry ComponentRegistry = new();
-    private static readonly BuiltInWidgetCatalog WidgetCatalog = new(ComponentRegistry);
+    private static readonly IComponentRegistry ComponentRegistry = CompositeComponentRegistry.CreateDefault();
+    private static readonly IWidgetCatalog WidgetCatalog = new CompositeWidgetCatalog(
+        new BuiltInWidgetCatalog(new BuiltInComponentRegistry()),
+        new PluginWidgetCatalog(new PluginComponentRegistry()));
     private static readonly Schema5ComponentSettingsMapper SettingsMapper = new(ComponentRegistry);
 
     public static bool TryGet(string typeId, out WidgetDescriptor descriptor)

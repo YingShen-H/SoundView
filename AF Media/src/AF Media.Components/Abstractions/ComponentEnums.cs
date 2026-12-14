@@ -2,7 +2,7 @@ namespace AFMedia.Components.Abstractions;
 
 public enum ComponentKind { Container = 0, Functional = 1 }
 
-public enum ComponentCategory { Container = 0, Media = 1, Playback = 2, Audio = 3, System = 4, Layout = 5 }
+public enum ComponentCategory { Container = 0, Media = 1, Playback = 2, Audio = 3, System = 4, Layout = 5, Plugin = 6 }
 
 [Flags]
 public enum ComponentCapabilities

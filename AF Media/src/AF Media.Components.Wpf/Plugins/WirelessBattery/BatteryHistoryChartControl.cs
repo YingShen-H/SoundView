@@ -1,0 +1,434 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+
+namespace AFMedia.Components.Wpf.Plugins.WirelessBattery;
+
+public sealed record BatteryHistoryChartPoint(
+    long Timestamp,
+    int Level,
+    bool Charging = false,
+    bool IsSegmentStart = false);
+
+/// <summary>
+/// Plots the past 12 hours of real battery readings and the next 12 hours forecast.
+/// Respects segment-start gaps so unmeasured intervals are never bridged.
+/// </summary>
+public sealed class BatteryHistoryChartControl : Control
+{
+    private const double WindowSeconds = 12.0 * 3600.0;
+
+    public static readonly DependencyProperty HistoryPointsProperty = DependencyProperty.Register(
+        nameof(HistoryPoints),
+        typeof(IReadOnlyList<BatteryHistoryChartPoint>),
+        typeof(BatteryHistoryChartControl),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty CurrentPercentProperty = DependencyProperty.Register(
+        nameof(CurrentPercent),
+        typeof(int?),
+        typeof(BatteryHistoryChartControl),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty IsChargingProperty = DependencyProperty.Register(
+        nameof(IsCharging),
+        typeof(bool),
+        typeof(BatteryHistoryChartControl),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty IsAsleepProperty = DependencyProperty.Register(
+        nameof(IsAsleep),
+        typeof(bool),
+        typeof(BatteryHistoryChartControl),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty IsConnectedProperty = DependencyProperty.Register(
+        nameof(IsConnected),
+        typeof(bool),
+        typeof(BatteryHistoryChartControl),
+        new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty DischargeRatePerHourProperty = DependencyProperty.Register(
+        nameof(DischargeRatePerHour),
+        typeof(double?),
+        typeof(BatteryHistoryChartControl),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty ChargeRatePerHourProperty = DependencyProperty.Register(
+        nameof(ChargeRatePerHour),
+        typeof(double?),
+        typeof(BatteryHistoryChartControl),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty ReferenceTimestampProperty = DependencyProperty.Register(
+        nameof(ReferenceTimestamp),
+        typeof(long),
+        typeof(BatteryHistoryChartControl),
+        new FrameworkPropertyMetadata(0L, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty LowThresholdProperty = DependencyProperty.Register(
+        nameof(LowThreshold),
+        typeof(int),
+        typeof(BatteryHistoryChartControl),
+        new FrameworkPropertyMetadata(15, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty AccentBrushProperty = DependencyProperty.Register(
+        nameof(AccentBrush),
+        typeof(Brush),
+        typeof(BatteryHistoryChartControl),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty GridLineBrushProperty = DependencyProperty.Register(
+        nameof(GridLineBrush),
+        typeof(Brush),
+        typeof(BatteryHistoryChartControl),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty LabelBrushProperty = DependencyProperty.Register(
+        nameof(LabelBrush),
+        typeof(Brush),
+        typeof(BatteryHistoryChartControl),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty PastLabelProperty = DependencyProperty.Register(
+        nameof(PastLabel),
+        typeof(string),
+        typeof(BatteryHistoryChartControl),
+        new FrameworkPropertyMetadata("12 小时前", FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty NowLabelProperty = DependencyProperty.Register(
+        nameof(NowLabel),
+        typeof(string),
+        typeof(BatteryHistoryChartControl),
+        new FrameworkPropertyMetadata("现在", FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty FutureLabelProperty = DependencyProperty.Register(
+        nameof(FutureLabel),
+        typeof(string),
+        typeof(BatteryHistoryChartControl),
+        new FrameworkPropertyMetadata("12 小时后", FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public IReadOnlyList<BatteryHistoryChartPoint>? HistoryPoints
+    {
+        get => (IReadOnlyList<BatteryHistoryChartPoint>?)GetValue(HistoryPointsProperty);
+        set => SetValue(HistoryPointsProperty, value);
+    }
+
+    public int? CurrentPercent
+    {
+        get => (int?)GetValue(CurrentPercentProperty);
+        set => SetValue(CurrentPercentProperty, value);
+    }
+
+    public bool IsCharging
+    {
+        get => (bool)GetValue(IsChargingProperty);
+        set => SetValue(IsChargingProperty, value);
+    }
+
+    public bool IsAsleep
+    {
+        get => (bool)GetValue(IsAsleepProperty);
+        set => SetValue(IsAsleepProperty, value);
+    }
+
+    public bool IsConnected
+    {
+        get => (bool)GetValue(IsConnectedProperty);
+        set => SetValue(IsConnectedProperty, value);
+    }
+
+    public double? DischargeRatePerHour
+    {
+        get => (double?)GetValue(DischargeRatePerHourProperty);
+        set => SetValue(DischargeRatePerHourProperty, value);
+    }
+
+    public double? ChargeRatePerHour
+    {
+        get => (double?)GetValue(ChargeRatePerHourProperty);
+        set => SetValue(ChargeRatePerHourProperty, value);
+    }
+
+    public long ReferenceTimestamp
+    {
+        get => (long)GetValue(ReferenceTimestampProperty);
+        set => SetValue(ReferenceTimestampProperty, value);
+    }
+
+    public int LowThreshold
+    {
+        get => (int)GetValue(LowThresholdProperty);
+        set => SetValue(LowThresholdProperty, value);
+    }
+
+    public Brush? AccentBrush
+    {
+        get => (Brush?)GetValue(AccentBrushProperty);
+        set => SetValue(AccentBrushProperty, value);
+    }
+
+    public Brush? GridLineBrush
+    {
+        get => (Brush?)GetValue(GridLineBrushProperty);
+        set => SetValue(GridLineBrushProperty, value);
+    }
+
+    public Brush? LabelBrush
+    {
+        get => (Brush?)GetValue(LabelBrushProperty);
+        set => SetValue(LabelBrushProperty, value);
+    }
+
+    public string PastLabel
+    {
+        get => (string)GetValue(PastLabelProperty);
+        set => SetValue(PastLabelProperty, value);
+    }
+
+    public string NowLabel
+    {
+        get => (string)GetValue(NowLabelProperty);
+        set => SetValue(NowLabelProperty, value);
+    }
+
+    public string FutureLabel
+    {
+        get => (string)GetValue(FutureLabelProperty);
+        set => SetValue(FutureLabelProperty, value);
+    }
+
+    protected override void OnRender(DrawingContext drawingContext)
+    {
+        base.OnRender(drawingContext);
+        var width = RenderSize.Width;
+        var height = RenderSize.Height;
+        if (width < 60 || height < 44)
+        {
+            return;
+        }
+
+        const double left = 4.0;
+        const double rightPad = 4.0;
+        const double top = 6.0;
+        const double bottomPad = 18.0;
+        var right = width - rightPad;
+        var bottom = height - bottomPad;
+        var plotWidth = right - left;
+        var plotHeight = bottom - top;
+        if (plotWidth <= 10 || plotHeight <= 10)
+        {
+            return;
+        }
+
+        var halfWidth = plotWidth / 2.0;
+        var nowX = left + halfWidth;
+        double LevelToY(double pct) => top + (1.0 - Math.Clamp(pct, 0.0, 100.0) / 100.0) * plotHeight;
+
+        var gridBrush = GridLineBrush ?? new SolidColorBrush(Color.FromArgb(48, 128, 128, 128));
+        var gridPen = new Pen(gridBrush, 0.9)
+        {
+            DashStyle = new DashStyle([2.0, 3.0], 0)
+        };
+        if (gridPen.CanFreeze) gridPen.Freeze();
+
+        drawingContext.DrawLine(gridPen, new Point(left, LevelToY(100)), new Point(right, LevelToY(100)));
+        drawingContext.DrawLine(gridPen, new Point(left, LevelToY(50)), new Point(right, LevelToY(50)));
+        drawingContext.DrawLine(gridPen, new Point(left, LevelToY(0)), new Point(right, LevelToY(0)));
+        drawingContext.DrawLine(gridPen, new Point(nowX, top), new Point(nowX, bottom));
+
+        var accent = ResolveAccentBrush();
+        var nowSec = ReferenceTimestamp > 0
+            ? ReferenceTimestamp
+            : DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var startSec = nowSec - (long)WindowSeconds;
+
+        var points = HistoryPoints;
+        if (points is { Count: > 0 })
+        {
+            var historyPen = new Pen(accent, 1.8)
+            {
+                StartLineCap = PenLineCap.Round,
+                EndLineCap = PenLineCap.Round,
+                LineJoin = PenLineJoin.Round
+            };
+            if (historyPen.CanFreeze) historyPen.Freeze();
+
+            var geometry = new StreamGeometry();
+            using (var ctx = geometry.Open())
+            {
+                var hasOpenSegment = false;
+                BatteryHistoryChartPoint? prevPoint = null;
+                foreach (var pt in points)
+                {
+                    if (pt.Timestamp < startSec)
+                    {
+                        prevPoint = pt;
+                        continue;
+                    }
+
+                    if (pt.Timestamp > nowSec + 120)
+                    {
+                        continue;
+                    }
+
+                    var x = left + Math.Clamp((pt.Timestamp - startSec) / WindowSeconds, 0.0, 1.0) * halfWidth;
+                    var y = LevelToY(pt.Level);
+
+                    if (!hasOpenSegment || pt.IsSegmentStart)
+                    {
+                        if (prevPoint is not null && !pt.IsSegmentStart && prevPoint.Timestamp < startSec)
+                        {
+                            ctx.BeginFigure(new Point(left, LevelToY(prevPoint.Level)), isFilled: false, isClosed: false);
+                            ctx.LineTo(new Point(x, y), isStroked: true, isSmoothJoin: true);
+                        }
+                        else
+                        {
+                            ctx.BeginFigure(new Point(x, y), isFilled: false, isClosed: false);
+                        }
+                        hasOpenSegment = true;
+                    }
+                    else
+                    {
+                        ctx.LineTo(new Point(x, y), isStroked: true, isSmoothJoin: true);
+                    }
+
+                    prevPoint = pt;
+                }
+
+                if (hasOpenSegment && IsConnected && !IsAsleep && CurrentPercent is { } curPct and >= 0 and <= 100)
+                {
+                    ctx.LineTo(new Point(nowX, LevelToY(curPct)), isStroked: true, isSmoothJoin: true);
+                }
+            }
+
+            if (geometry.CanFreeze) geometry.Freeze();
+            drawingContext.DrawGeometry(null, historyPen, geometry);
+        }
+
+        if (IsConnected && !IsAsleep && CurrentPercent is { } pct and >= 0 and <= 100)
+        {
+            var nowY = LevelToY(pct);
+            var rate = IsCharging ? ChargeRatePerHour : DischargeRatePerHour;
+            if (rate is > 0.0)
+            {
+                double endX;
+                double endY;
+                if (IsCharging)
+                {
+                    var projected = pct + rate.Value * 12.0;
+                    if (projected >= 100.0 && pct < 100)
+                    {
+                        var hours = Math.Clamp((100.0 - pct) / rate.Value, 0.0, 12.0);
+                        endX = nowX + (hours / 12.0) * halfWidth;
+                        endY = LevelToY(100);
+                    }
+                    else
+                    {
+                        endX = right;
+                        endY = LevelToY(Math.Min(100.0, projected));
+                    }
+                }
+                else
+                {
+                    var projected = pct - rate.Value * 12.0;
+                    if (projected <= 0.0 && pct > 0)
+                    {
+                        var hours = Math.Clamp(pct / rate.Value, 0.0, 12.0);
+                        endX = nowX + (hours / 12.0) * halfWidth;
+                        endY = LevelToY(0);
+                    }
+                    else
+                    {
+                        endX = right;
+                        endY = LevelToY(Math.Max(0.0, projected));
+                    }
+                }
+
+                var forecastPen = new Pen(accent, 1.5)
+                {
+                    DashStyle = new DashStyle([3.0, 3.0], 0),
+                    StartLineCap = PenLineCap.Round,
+                    EndLineCap = PenLineCap.Round
+                };
+                if (forecastPen.CanFreeze) forecastPen.Freeze();
+                drawingContext.DrawLine(forecastPen, new Point(nowX, nowY), new Point(endX, endY));
+            }
+
+            drawingContext.DrawEllipse(accent, null, new Point(nowX, nowY), 3.2, 3.2);
+        }
+
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var textBrush = LabelBrush ?? Foreground ?? new SolidColorBrush(Color.FromRgb(110, 118, 129));
+        var typeface = new Typeface(FontFamily, FontStyle, FontWeight, FontStretch);
+        var labelY = bottom + 3.0;
+        DrawLabel(drawingContext, PastLabel, left, labelY, 0.0, typeface, textBrush, dpi.PixelsPerDip);
+        DrawLabel(drawingContext, NowLabel, nowX, labelY, 0.5, typeface, textBrush, dpi.PixelsPerDip);
+        DrawLabel(drawingContext, FutureLabel, right, labelY, 1.0, typeface, textBrush, dpi.PixelsPerDip);
+    }
+
+    private static void DrawLabel(
+        DrawingContext dc,
+        string text,
+        double anchorX,
+        double y,
+        double alignFraction,
+        Typeface typeface,
+        Brush brush,
+        double pixelsPerDip)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return;
+        }
+
+        var formatted = new FormattedText(
+            text,
+            CultureInfo.CurrentUICulture,
+            FlowDirection.LeftToRight,
+            typeface,
+            10.5,
+            brush,
+            pixelsPerDip);
+        dc.DrawText(formatted, new Point(anchorX - formatted.Width * alignFraction, y));
+    }
+
+    private Brush ResolveAccentBrush()
+    {
+        if (AccentBrush is not null)
+        {
+            return AccentBrush;
+        }
+
+        var color = ResolveBatteryColor(CurrentPercent, IsCharging, LowThreshold);
+        var brush = new SolidColorBrush(color);
+        if (brush.CanFreeze) brush.Freeze();
+        return brush;
+    }
+
+    public static Color ResolveBatteryColor(int? percent, bool isCharging, int lowThreshold)
+    {
+        if (isCharging)
+        {
+            return Color.FromRgb(22, 163, 74);
+        }
+
+        if (percent is null or < 0)
+        {
+            return Color.FromRgb(107, 114, 128);
+        }
+
+        if (percent <= lowThreshold)
+        {
+            return Color.FromRgb(220, 38, 38);
+        }
+
+        if (percent <= Math.Min(100, lowThreshold + 12))
+        {
+            return Color.FromRgb(217, 119, 6);
+        }
+
+        return Color.FromRgb(22, 163, 74);
+    }
+}

@@ -13,4 +13,7 @@ public sealed record ComponentInteractionCallbacks(
     Action? MetricsRequested = null,
     Action<object?>? InputDeviceRequested = null,
     Action<int, object?>? InputDeviceWheelRequested = null,
-    Action<bool, object?>? InputDeviceHoverRequested = null);
+    Action<bool, object?>? InputDeviceHoverRequested = null,
+    Action<object?>? WirelessBatteryRequested = null,
+    Action<bool, object?>? WirelessBatteryHoverRequested = null,
+    Action<string, object?>? WirelessBatteryContextMenuRequested = null);

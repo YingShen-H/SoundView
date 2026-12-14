@@ -89,6 +89,7 @@ public partial class SettingsWindow
         _isSyncing = false;
         UpdateNoMediaStateControls();
         UpdateConfigTransferControls();
+        RefreshPluginsPage();
         RebuildSearchIndex();
         UpdateDependencies();
         UpdateFpsPermissionStatus();
@@ -103,15 +104,17 @@ public partial class SettingsWindow
     /// </summary>
     private void RebuildSearchIndex()
     {
-        _searchResults = BuildSearchResults();
+        _searchResults = BuildSearchResults(IsWirelessBatteryPluginEnabled());
         if (!string.IsNullOrWhiteSpace(SearchBox.Text))
         {
             ApplySearchQuery(SearchBox.Text.Trim());
         }
     }
 
-    private static IReadOnlyList<SettingsSearchResult> BuildSearchResults() =>
-    [
+    private static IReadOnlyList<SettingsSearchResult> BuildSearchResults(bool includeWirelessBatteryPage = false)
+    {
+        var results = new List<SettingsSearchResult>
+        {
         new(SectionTag.General, Loc.Get("Settings.General.NoMediaTextTitle"), Loc.Get("Search.Kw.NoMedia")),
         new(SectionTag.General, Loc.Get("Settings.General.HideArtworkWhenNoMediaTitle"), Loc.Get("Search.Kw.NoMedia")),
         new(SectionTag.General, Loc.Get("Settings.General.HideMiddleContainerWhenNoMediaTitle"), Loc.Get("Search.Kw.NoMedia")),
@@ -165,8 +168,22 @@ public partial class SettingsWindow
         new(SectionTag.Performance, Loc.Get("Settings.Performance.FpsPermissionTitle"), Loc.Get("Search.Kw.Metrics")),
         new(SectionTag.Performance, Loc.Get("Settings.Performance.Reconnect"), Loc.Get("Search.Kw.Reconnect")),
         new(SectionTag.Performance, Loc.Get("Settings.General.ConfigTransferTitle"), Loc.Get("Search.Kw.ConfigTransfer")),
-        new(SectionTag.Performance, Loc.Get("Settings.General.ResetAll"), Loc.Get("Search.Kw.ConfigTransfer"))
-    ];
+        new(SectionTag.Performance, Loc.Get("Settings.General.ResetAll"), Loc.Get("Search.Kw.ConfigTransfer")),
+        new(SectionTag.Plugins, Loc.Get("Settings.Plugins.ImportTitle"), Loc.Get("Search.Kw.Plugins")),
+        new(SectionTag.Plugins, Loc.Get("Settings.Plugins.InstalledTitle"), Loc.Get("Search.Kw.Plugins")),
+        new(SectionTag.LayoutEditor, Loc.Get("Settings.LayoutWidget.WirelessBatteryTitle"), Loc.Get("Search.Kw.Plugins"))
+        };
+
+        if (includeWirelessBatteryPage)
+        {
+            results.Add(new(SectionTag.WirelessBattery, Loc.Get("Settings.Plugins.BatterySectionPollingTitle"), Loc.Get("Search.Kw.Plugins")));
+            results.Add(new(SectionTag.WirelessBattery, Loc.Get("Settings.Plugins.BatterySectionAlertsTitle"), Loc.Get("Search.Kw.Plugins")));
+            results.Add(new(SectionTag.WirelessBattery, Loc.Get("Settings.Plugins.BatterySectionHistoryTitle"), Loc.Get("Search.Kw.Plugins")));
+            results.Add(new(SectionTag.WirelessBattery, Loc.Get("Settings.Plugins.BatteryDevicesTitle"), Loc.Get("Search.Kw.Plugins")));
+        }
+
+        return results;
+    }
 
     private void UpdateDependencies()
     {
@@ -224,6 +241,16 @@ public partial class SettingsWindow
         }
         AppearancePage.Visibility = tag == "Appearance" ? Visibility.Visible : Visibility.Collapsed;
         PerformancePage.Visibility = tag == "Performance" ? Visibility.Visible : Visibility.Collapsed;
+        PluginsPage.Visibility = tag == "Plugins" ? Visibility.Visible : Visibility.Collapsed;
+        WirelessBatteryPage.Visibility = tag == SectionTag.WirelessBattery ? Visibility.Visible : Visibility.Collapsed;
+        if (tag == "Plugins")
+        {
+            RefreshPluginsPage();
+        }
+        else if (tag == SectionTag.WirelessBattery)
+        {
+            RefreshWirelessBatterySettingsPanel();
+        }
         SettingsPageScrollViewer.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden;
         UpdateLayoutEditorPageHeight();
         SettingsPageScrollViewer.ScrollToTop();
@@ -285,6 +312,8 @@ public partial class SettingsWindow
         LayoutEditorPage.Visibility = Visibility.Collapsed;
         AppearancePage.Visibility = Visibility.Collapsed;
         PerformancePage.Visibility = Visibility.Collapsed;
+        PluginsPage.Visibility = Visibility.Collapsed;
+        WirelessBatteryPage.Visibility = Visibility.Collapsed;
         SettingsPageScrollViewer.VerticalScrollBarVisibility = ScrollBarVisibility.Hidden;
         SettingsPageScrollViewer.ScrollToTop();
     }
@@ -301,18 +330,31 @@ public partial class SettingsWindow
             return;
         }
 
-        var pageTag = result.SectionTag;
-        NavigationList.SelectedIndex = pageTag switch
-        {
-            "General" => 0,
-            "Layout" => 1,
-            "LayoutEditor" => 2,
-            "Appearance" => 3,
-            _ => 4
-        };
         SearchResultsList.SelectedIndex = -1;
         SearchBox.Clear();
-        ShowPage(pageTag);
+        NavigateToSection(result.SectionTag);
+    }
+
+    internal void NavigateToSection(string pageTag)
+    {
+        if (!_isInitialized || string.IsNullOrWhiteSpace(pageTag))
+        {
+            return;
+        }
+
+        var resolvedTag = pageTag == SectionTag.WirelessBattery && !IsWirelessBatteryPluginEnabled()
+            ? SectionTag.Plugins
+            : pageTag;
+
+        var targetItem = NavigationList.Items
+            .OfType<ListBoxItem>()
+            .FirstOrDefault(item => string.Equals(item.Tag as string, resolvedTag, StringComparison.Ordinal))
+            ?? NavigationList.Items.OfType<ListBoxItem>().FirstOrDefault();
+        if (targetItem is not null)
+        {
+            NavigationList.SelectedItem = targetItem;
+        }
+        ShowPage(resolvedTag);
     }
 
     /// <summary>
@@ -326,6 +368,8 @@ public partial class SettingsWindow
         internal const string LayoutEditor = "LayoutEditor";
         internal const string Appearance = "Appearance";
         internal const string Performance = "Performance";
+        internal const string Plugins = "Plugins";
+        internal const string WirelessBattery = "WirelessBattery";
     }
 
     private void SettingsPageScrollViewer_OnSizeChanged(object sender, SizeChangedEventArgs e) =>

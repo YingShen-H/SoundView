@@ -294,6 +294,7 @@ public partial class MainWindow
             OutputDevicePopup.IsOpen ||
             InputDevicePopup.IsOpen ||
             VolumeControlPopup.IsOpen ||
+            WirelessBatteryPopup.IsOpen ||
             _isDragging ||
             IsCursorInsideWindow())
         {

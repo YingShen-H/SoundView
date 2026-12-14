@@ -1,8 +1,10 @@
 using AFMedia.Components.Abstractions;
+using AFMedia.Components;
 using AFMedia.Components.BuiltIn;
 using AFMedia.Components.BuiltIn.Layout;
 using AFMedia.Components.BuiltIn.Audio;
 using AFMedia.Components.BuiltIn.Media;
+using AFMedia.Components.Plugins;
 
 namespace AFMedia.Components.Tests;
 
@@ -37,10 +39,15 @@ public sealed class ComponentContractTests
     [TestMethod]
     public void EveryDefinitionOwnsTypedDefaultsAndSmallGridWarning()
     {
-        var registry = new BuiltInComponentRegistry();
-        Assert.HasCount(21, registry.Items);
+        var builtIn = new BuiltInComponentRegistry();
+        var plugin = new PluginComponentRegistry();
+        var composite = CompositeComponentRegistry.CreateDefault();
+        Assert.HasCount(21, builtIn.Items);
+        Assert.HasCount(1, plugin.Items);
+        Assert.HasCount(22, composite.Items);
+        Assert.AreEqual(ComponentCategory.Plugin, plugin.Items[0].Metadata.Category);
 
-        foreach (var definition in registry.Items)
+        foreach (var definition in composite.Items)
         {
             var settings = definition.CreateDefaultSettings();
             Assert.AreEqual(definition.Metadata.TypeId, settings.TypeId);

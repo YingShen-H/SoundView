@@ -1,5 +1,5 @@
+using AFMedia.Components;
 using AFMedia.Components.Abstractions;
-using AFMedia.Components.BuiltIn;
 using AFMedia.Layout.Models;
 using AFMedia.Layout.Widgets.Schema5;
 
@@ -25,7 +25,7 @@ public sealed class Schema5ComponentSettingsMapper : IComponentSettingsMapper
 
     public Schema5ComponentSettingsMapper(IComponentRegistry? registry = null)
     {
-        _registry = registry ?? new BuiltInComponentRegistry();
+        _registry = registry ?? CompositeComponentRegistry.CreateDefault();
         _codecs = CreateCodecs();
         ValidateCodecCoverage(_registry, _codecs);
     }

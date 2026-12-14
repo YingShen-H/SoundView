@@ -94,8 +94,11 @@ public static class NativeMethods
     public const uint NotifyIconMessage = 0x00000001;
     public const uint NotifyIconIcon = 0x00000002;
     public const uint NotifyIconTip = 0x00000004;
+    public const uint NotifyIconInfo = 0x00000010;
     public const uint NotifyIconShowTip = 0x00000080;
     public const uint NotifyIconVersion4 = 4;
+    public const uint NiifInfo = 0x00000001;
+    public const uint NiifWarning = 0x00000002;
 
     // MONITOR_DEFAULTTONEAREST 来自 WinUser.h；任务栏和浮动窗口的几何回退都需要稳定选择最近显示器。
     // MONITOR_DEFAULTTONEAREST comes from WinUser.h; taskbar and floating-window geometry fallbacks both need a stable nearest monitor.

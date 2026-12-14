@@ -20,6 +20,9 @@ public static class ConfigurationDataPathService
     public static string SettingsFilePath => Path.Combine(RootDirectory, "AF Media", "settings.json");
     public static string LayoutFilePath => Path.Combine(GetAfMediaProfilesDirectory(), "layout.json");
     public static string PreviewConfigurationFilePath => Path.Combine(GetAfMediaProfilesDirectory(), "preview-configurations.json");
+    public static string PluginsDirectory => Path.Combine(RootDirectory, "AF Media", "plugins");
+    public static string PluginsStateFilePath => Path.Combine(PluginsDirectory, "plugins-state.json");
+    public static string WirelessBatterySettingsFilePath => Path.Combine(PluginsDirectory, "wireless-battery-settings.json");
 
     public static void Configure(string? rootDirectory)
     {

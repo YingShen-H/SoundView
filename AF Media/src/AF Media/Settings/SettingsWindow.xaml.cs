@@ -32,6 +32,9 @@ public partial class SettingsWindow : FluentWindow
     private readonly DispatcherTimer _fontSaveTimer;
     private readonly MonitorCatalogService _monitorCatalog;
     private readonly SystemThemeService? _systemThemeService;
+    private readonly PluginCatalogService _pluginCatalogService;
+    private readonly WirelessBatteryPluginService _wirelessBatteryPluginService;
+    private readonly bool _ownsWirelessBatteryPluginService;
     private HwndSource? _windowSource;
     private bool _backdropRefreshQueued;
     private ApplicationTheme? _appliedWpfUiTheme;
@@ -44,10 +47,15 @@ public partial class SettingsWindow : FluentWindow
         IComponentRegistry componentRegistry,
         IComponentSettingsMapper componentSettingsMapper,
         IComponentViewFactory? componentViewFactory = null,
-        MonitorCatalogService? monitorCatalog = null)
+        MonitorCatalogService? monitorCatalog = null,
+        PluginCatalogService? pluginCatalog = null,
+        WirelessBatteryPluginService? wirelessBatteryPlugin = null)
     {
         _coordinator = coordinator;
         _monitorCatalog = monitorCatalog ?? MonitorCatalogService.Shared;
+        _pluginCatalogService = pluginCatalog ?? PluginCatalogService.Shared;
+        _ownsWirelessBatteryPluginService = wirelessBatteryPlugin is null;
+        _wirelessBatteryPluginService = wirelessBatteryPlugin ?? new WirelessBatteryPluginService(_pluginCatalogService);
         _viewModel = viewModel;
         _componentRegistry = componentRegistry;
         _componentSettingsMapper = componentSettingsMapper;
@@ -64,10 +72,14 @@ public partial class SettingsWindow : FluentWindow
         InitializeComponent();
         _viewModel.PropertyChanged += ViewModel_OnPropertyChanged;
         InitializeLayoutEditor();
-        _searchResults = BuildSearchResults();
+        _searchResults = BuildSearchResults(IsWirelessBatteryPluginEnabled());
         _isInitialized = true;
         _coordinator.Changed += Coordinator_OnChanged;
         _monitorCatalog.Changed += MonitorCatalog_OnChanged;
+        _pluginCatalogService.CatalogChanged += PluginCatalog_OnCatalogChanged;
+        _wirelessBatteryPluginService.SnapshotChanged += WirelessBatteryPlugin_OnSnapshotChanged;
+        _wirelessBatteryPluginService.SettingsChanged += WirelessBatteryPlugin_OnSettingsChanged;
+        _wirelessBatteryPluginService.EnsureStarted();
         if (_systemThemeService is not null)
         {
             _systemThemeService.ThemeApplied += SystemThemeService_OnThemeApplied;

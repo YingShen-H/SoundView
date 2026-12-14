@@ -945,5 +945,342 @@
                    TextWrapping="NoWrap" />
       </Border>
     </Popup>
+
+    <Popup x:Name="WirelessBatteryPopup"
+           Placement="Top"
+           VerticalOffset="-7"
+           AllowsTransparency="True"
+           StaysOpen="True"
+           PopupAnimation="Fade"
+           Opened="AudioControlPopup_OnOpened"
+           Closed="WirelessBatteryPopup_OnClosed">
+      <Border Margin="10,8,10,12"
+              Width="368"
+              MaxHeight="560"
+              Padding="6"
+              Background="{DynamicResource ContextMenuBackgroundBrush}"
+              BorderBrush="{DynamicResource ContextMenuBorderBrush}"
+              BorderThickness="1"
+              CornerRadius="11"
+              Effect="{DynamicResource ContextMenuShadowEffect}"
+              SnapsToDevicePixels="True"
+              MouseEnter="WirelessBatteryPopupRoot_OnMouseEnter"
+              MouseLeave="WirelessBatteryPopupRoot_OnMouseLeave">
+        <StackPanel>
+          <Border Margin="1,1,1,5"
+                  Padding="10,8"
+                  Background="{DynamicResource ContextMenuHeaderBrush}"
+                  BorderBrush="{DynamicResource ContextMenuHeaderBorderBrush}"
+                  BorderThickness="1"
+                  CornerRadius="8"
+                  SnapsToDevicePixels="True">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Border Width="24"
+                      Height="24"
+                      Margin="0,0,9,0"
+                      CornerRadius="6"
+                      Background="{DynamicResource ContextMenuSelectionBrush}">
+                <TextBlock Text="&#xE83F;"
+                           FontFamily="{StaticResource AppIconFontFamily}"
+                           FontSize="12"
+                           Foreground="{DynamicResource ContextMenuAccentBrush}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center" />
+              </Border>
+              <TextBlock Grid.Column="1"
+                         Text="{DynamicResource Main.Plugin.WirelessBatteryPopupTitle}"
+                         Foreground="{DynamicResource MenuPrimaryTextBrush}"
+                         FontFamily="{DynamicResource AppTextFontFamily}"
+                         FontSize="12.5"
+                         FontWeight="SemiBold"
+                         VerticalAlignment="Center"
+                         TextTrimming="CharacterEllipsis" />
+              <Button Grid.Column="2"
+                      Width="26"
+                      Height="26"
+                      Margin="6,0,0,0"
+                      Style="{StaticResource TransportButtonStyle}"
+                      AutomationProperties.Name="{DynamicResource Main.Plugin.WirelessBatteryRefresh}"
+                      Click="RefreshWirelessBattery_OnClick">
+                <TextBlock Text="&#xE72C;"
+                           FontFamily="{StaticResource AppIconFontFamily}"
+                           FontSize="12"
+                           Foreground="{DynamicResource MenuPrimaryTextBrush}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center" />
+              </Button>
+              <Button Grid.Column="3"
+                      Width="26"
+                      Height="26"
+                      Margin="2,0,0,0"
+                      Style="{StaticResource TransportButtonStyle}"
+                      AutomationProperties.Name="{DynamicResource Main.Plugin.WirelessBatteryOpenSettings}"
+                      Click="OpenWirelessBatterySettings_OnClick">
+                <TextBlock Text="&#xE713;"
+                           FontFamily="{StaticResource AppIconFontFamily}"
+                           FontSize="12"
+                           Foreground="{DynamicResource MenuPrimaryTextBrush}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center" />
+              </Button>
+            </Grid>
+          </Border>
+          <TextBlock x:Name="WirelessBatteryEmptyText"
+                     Margin="10,12,10,14"
+                     TextWrapping="Wrap"
+                     TextAlignment="Center"
+                     Foreground="{DynamicResource MenuSecondaryTextBrush}"
+                     FontFamily="{DynamicResource AppTextFontFamily}"
+                     FontSize="12"
+                     Visibility="Collapsed" />
+          <ScrollViewer x:Name="WirelessBatteryScrollViewer"
+                        MaxHeight="476"
+                        VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl x:Name="WirelessBatteryDeviceList">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Margin="1,1,1,5"
+                          Padding="12,10"
+                          CornerRadius="9"
+                          Background="{DynamicResource ContextMenuHeaderBrush}"
+                          BorderBrush="{DynamicResource ContextMenuHeaderBorderBrush}"
+                          BorderThickness="1"
+                          Opacity="{Binding CardOpacity}">
+                    <StackPanel>
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="Auto" />
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <artwork:WirelessDeviceIcon Width="18"
+                                                    Height="18"
+                                                    Margin="0,0,8,0"
+                                                    VerticalAlignment="Center"
+                                                    FontFamily="{StaticResource AppIconFontFamily}"
+                                                    FontSize="14.5"
+                                                    Foreground="{DynamicResource MenuPrimaryTextBrush}"
+                                                    IsEarbuds="{Binding IsEarbuds}"
+                                                    Glyph="{Binding IconGlyph}" />
+                        <TextBlock Grid.Column="1"
+                                   Text="{Binding Name}"
+                                   Foreground="{DynamicResource MenuPrimaryTextBrush}"
+                                   FontFamily="{DynamicResource AppTextFontFamily}"
+                                   FontSize="13"
+                                   FontWeight="SemiBold"
+                                   VerticalAlignment="Center"
+                                   TextWrapping="Wrap" />
+                        <Border Grid.Column="2"
+                                Margin="8,0,0,0"
+                                Padding="6,2"
+                                CornerRadius="4"
+                                Background="{DynamicResource MenuHoverBrush}"
+                                VerticalAlignment="Center">
+                          <TextBlock Text="{Binding StatusText}"
+                                     Foreground="{DynamicResource MenuSecondaryTextBrush}"
+                                     FontFamily="{DynamicResource AppTextFontFamily}"
+                                     FontSize="10.5" />
+                        </Border>
+                      </Grid>
+
+                      <StackPanel Orientation="Horizontal"
+                                  Margin="0,6,0,2">
+                        <TextBlock Text="{Binding PercentText}"
+                                   Foreground="{DynamicResource MenuPrimaryTextBrush}"
+                                   FontFamily="{DynamicResource AppDisplayFontFamily}"
+                                   FontSize="24"
+                                   FontWeight="Bold"
+                                   VerticalAlignment="Bottom" />
+                        <TextBlock Text="&#xE945;"
+                                   Margin="5,0,0,4"
+                                   VerticalAlignment="Bottom"
+                                   FontFamily="{StaticResource AppIconFontFamily}"
+                                   FontSize="13"
+                                   Foreground="#22C55E"
+                                   Visibility="{Binding ChargingVisibility}" />
+                        <TextBlock Text="{Binding RelativeTimeText}"
+                                   Margin="9,0,0,4"
+                                   VerticalAlignment="Bottom"
+                                   Foreground="{DynamicResource MenuSecondaryTextBrush}"
+                                   FontFamily="{DynamicResource AppTextFontFamily}"
+                                   FontSize="11.5" />
+                      </StackPanel>
+
+                      <TextBlock Text="{Binding BudsSummary}"
+                                 Margin="0,1,0,3"
+                                 Foreground="{DynamicResource MenuSecondaryTextBrush}"
+                                 FontFamily="{DynamicResource AppTextFontFamily}"
+                                 FontSize="11"
+                                 Visibility="{Binding BudsVisibility}" />
+
+                      <TextBlock Text="{Binding TimeRemainingText}"
+                                 Margin="0,1,0,6"
+                                 Foreground="{DynamicResource MenuSecondaryTextBrush}"
+                                 FontFamily="{DynamicResource AppTextFontFamily}"
+                                 FontSize="11.5"
+                                 Visibility="{Binding TimeRemainingVisibility}" />
+
+                      <ProgressBar Height="5"
+                                   Margin="0,0,0,7"
+                                   Minimum="0"
+                                   Maximum="100"
+                                   Value="{Binding PercentValue}"
+                                   Foreground="{Binding AccentBrush}"
+                                   Background="{DynamicResource MenuHoverBrush}">
+                        <ProgressBar.Template>
+                          <ControlTemplate TargetType="ProgressBar">
+                            <Border Background="{TemplateBinding Background}"
+                                    CornerRadius="2.5"
+                                    ClipToBounds="True">
+                              <Grid x:Name="PART_Track">
+                                <Border x:Name="PART_Indicator"
+                                        HorizontalAlignment="Left"
+                                        Background="{TemplateBinding Foreground}"
+                                        CornerRadius="2.5" />
+                              </Grid>
+                            </Border>
+                          </ControlTemplate>
+                        </ProgressBar.Template>
+                      </ProgressBar>
+
+                      <TextBlock Text="{Binding ViaText}"
+                                 Margin="0,0,0,6"
+                                 Foreground="{DynamicResource MenuSecondaryTextBrush}"
+                                 FontFamily="{DynamicResource AppTextFontFamily}"
+                                 FontSize="11.5"
+                                 TextTrimming="CharacterEllipsis"
+                                 Visibility="{Binding ViaVisibility}" />
+
+                      <StackPanel Visibility="{Binding DpiVisibility}"
+                                  Margin="0,0,0,6">
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                          </Grid.ColumnDefinitions>
+                          <TextBlock Text="DPI"
+                                     Margin="0,4,10,0"
+                                     VerticalAlignment="Top"
+                                     Foreground="{DynamicResource MenuSecondaryTextBrush}"
+                                     FontFamily="{DynamicResource AppTextFontFamily}"
+                                     FontSize="11.5" />
+                          <ItemsControl Grid.Column="1"
+                                        ItemsSource="{Binding DpiStages}">
+                            <ItemsControl.ItemsPanel>
+                              <ItemsPanelTemplate>
+                                <WrapPanel />
+                              </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                              <DataTemplate>
+                                <Button Margin="0,0,5,4"
+                                        Padding="9,4"
+                                        MinWidth="46"
+                                        Cursor="Hand"
+                                        FocusVisualStyle="{x:Null}"
+                                        Tag="{Binding}"
+                                        AutomationProperties.Name="{Binding Label, StringFormat={}{0} DPI}"
+                                        Click="DpiPillButton_OnClick">
+                                  <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                      <Border x:Name="PillBorder"
+                                              Background="{Binding PillBackground}"
+                                              CornerRadius="5"
+                                              Padding="{TemplateBinding Padding}">
+                                        <TextBlock Text="{Binding Label}"
+                                                   Foreground="{Binding PillForeground}"
+                                                   FontFamily="{DynamicResource AppTextFontFamily}"
+                                                   FontSize="11.5"
+                                                   FontWeight="{Binding PillWeight}"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center" />
+                                      </Border>
+                                      <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                          <Setter TargetName="PillBorder" Property="Opacity" Value="0.88" />
+                                        </Trigger>
+                                      </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                  </Button.Template>
+                                </Button>
+                              </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                          </ItemsControl>
+                          <StackPanel Grid.Column="2"
+                                      Orientation="Horizontal"
+                                      VerticalAlignment="Top"
+                                      Margin="2,0,0,0"
+                                      Visibility="{Binding DpiEditButtonVisibility}">
+                            <Button Width="22"
+                                    Height="22"
+                                    Margin="0,0,3,0"
+                                    Style="{StaticResource TransportButtonStyle}"
+                                    AutomationProperties.Name="{DynamicResource Main.Plugin.WirelessBatteryDpiStepDown}"
+                                    Tag="{Binding}"
+                                    Click="DpiStepDown_OnClick">
+                              <TextBlock Text="-"
+                                         FontFamily="{DynamicResource AppTextFontFamily}"
+                                         FontSize="12"
+                                         FontWeight="SemiBold"
+                                         Foreground="{DynamicResource MenuPrimaryTextBrush}" />
+                            </Button>
+                            <Button Width="22"
+                                    Height="22"
+                                    Style="{StaticResource TransportButtonStyle}"
+                                    AutomationProperties.Name="{DynamicResource Main.Plugin.WirelessBatteryDpiStepUp}"
+                                    Tag="{Binding}"
+                                    Click="DpiStepUp_OnClick">
+                              <TextBlock Text="+"
+                                         FontFamily="{DynamicResource AppTextFontFamily}"
+                                         FontSize="12"
+                                         FontWeight="SemiBold"
+                                         Foreground="{DynamicResource MenuPrimaryTextBrush}" />
+                            </Button>
+                          </StackPanel>
+                        </Grid>
+                      </StackPanel>
+
+                      <StackPanel Visibility="{Binding ChartVisibility}"
+                                  Margin="0,2,0,0">
+                        <TextBlock Text="{Binding ChartTitle}"
+                                   Margin="0,0,0,4"
+                                   Foreground="{DynamicResource MenuSecondaryTextBrush}"
+                                   FontFamily="{DynamicResource AppTextFontFamily}"
+                                   FontSize="11.5" />
+                        <artwork:BatteryHistoryChartControl Height="96"
+                                                            HistoryPoints="{Binding History12h}"
+                                                            CurrentPercent="{Binding CurrentPercent}"
+                                                            IsCharging="{Binding IsCharging}"
+                                                            IsAsleep="{Binding IsAsleep}"
+                                                            IsConnected="{Binding IsConnected}"
+                                                            DischargeRatePerHour="{Binding DischargeRatePerHour}"
+                                                            ChargeRatePerHour="{Binding ChargeRatePerHour}"
+                                                            ReferenceTimestamp="{Binding ReferenceTimestamp}"
+                                                            LowThreshold="{Binding LowThreshold}"
+                                                            AccentBrush="{Binding AccentBrush}"
+                                                            GridLineBrush="{DynamicResource MenuSeparatorBrush}"
+                                                            LabelBrush="{DynamicResource MenuSecondaryTextBrush}"
+                                                            PastLabel="{Binding PastLabel}"
+                                                            NowLabel="{Binding NowLabel}"
+                                                            FutureLabel="{Binding FutureLabel}"
+                                                            FontFamily="{DynamicResource AppTextFontFamily}" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </StackPanel>
+      </Border>
+    </Popup>
   </Grid>
 </Window>

@@ -11,6 +11,10 @@ using AFMedia.Controls;
 using AFMedia.Components.BuiltIn;
 using AFMedia.Components.Wpf;
 using AFMedia.Components.Abstractions;
+using WirelessBatteryMatchMode = AFMedia.Components.Plugins.WirelessBatteryMatchMode;
+using WirelessBatteryDisplayMode = AFMedia.Components.Plugins.WirelessBatteryDisplayMode;
+using WirelessBatteryIconStyle = AFMedia.Components.Plugins.WirelessBatteryIconStyle;
+using WirelessDeviceCategory = AFMedia.Components.Plugins.WirelessDeviceCategory;
 using ArtworkPlaceholderIconStyle = AFMedia.Components.BuiltIn.Media.ArtworkPlaceholderIconStyle;
 using ComponentKind = AFMedia.Components.Abstractions.ComponentKind;
 using ComponentRegistry = AFMedia.Components.Abstractions.IComponentRegistry;
@@ -474,6 +478,15 @@ public partial class SettingsWindow
                         LyricsTransitionKind.Fade,
                         14,
                         0),
+                ComponentTypeIds.WirelessBattery when Enum.IsDefined(typeof(WirelessDeviceCategory), option) =>
+                    new WirelessBatteryWidgetSettings(
+                        WirelessBatteryMatchMode.ByCategory,
+                        (WirelessDeviceCategory)option,
+                        null,
+                        null,
+                        WirelessBatteryDisplayMode.IconAndPercent,
+                        MetricDisplaySettings.DefaultFontSizeDip,
+                        MetricDisplaySettings.DefaultFontWeight),
                 _ => settings
             };
         }
@@ -558,6 +571,7 @@ public partial class SettingsWindow
         surface.SetUseMenuThemeForContent(true);
         surface.SetMediaSnapshot(CreateLayoutPreviewSnapshot(), advancePlaybackPosition: false);
         surface.SetSpectrum(DesignPreviewSpectrumValues);
+        surface.SetWirelessBatterySnapshot(CreateLayoutPreviewBatterySnapshot());
         if (typeId == ComponentTypeIds.Metrics)
         {
             // 性能指标组件的预览数据：占位显示 GPU --。
@@ -831,6 +845,10 @@ public partial class SettingsWindow
                      item.Metadata.TypeId != ComponentTypeIds.Metrics))
         {
             var metadata = definition.Metadata;
+            if (!IsComponentAvailable(metadata.TypeId))
+            {
+                continue;
+            }
             if (metadata.TypeId == ComponentTypeIds.PlaybackCommand)
             {
                 foreach (var command in Enum.GetValues<MediaCommandKind>())
@@ -873,6 +891,20 @@ public partial class SettingsWindow
                     yield return new PaletteEntry(
                         $"{metadata.TypeId}|{(int)mode}",
                         GetLyricsDisplayOptionLabel(mode),
+                        Loc.Get(metadata.DescriptionResourceKey),
+                        ToLegacyComponentCategory(metadata.Category));
+                }
+
+                continue;
+            }
+
+            if (metadata.TypeId == ComponentTypeIds.WirelessBattery)
+            {
+                foreach (var category in Enum.GetValues<WirelessDeviceCategory>())
+                {
+                    yield return new PaletteEntry(
+                        $"{metadata.TypeId}|{(int)category}",
+                        Loc.Get(GetWirelessDeviceCategoryKey(category)),
                         Loc.Get(metadata.DescriptionResourceKey),
                         ToLegacyComponentCategory(metadata.Category));
                 }
@@ -1649,6 +1681,7 @@ public partial class SettingsWindow
         surface.DesignHoverSwitchStateChanged += LayoutPreviewSurface_OnHoverSwitchStateChanged;
         surface.SetMediaSnapshot(CreateLayoutPreviewSnapshot(), advancePlaybackPosition: false);
         surface.SetSpectrum(DesignPreviewSpectrumValues);
+        surface.SetWirelessBatterySnapshot(CreateLayoutPreviewBatterySnapshot());
         // 主预览中的性能指标组件没有真实指标数据，给出 "GPU --" 占位文本避免显示空白。
         // The metrics widget in the main preview has no real metrics data; show a
         // "GPU --" placeholder instead of a blank box.
@@ -2930,6 +2963,115 @@ public partial class SettingsWindow
             null),
         9);
 
+    private static WirelessDeviceBatterySnapshot CreateLayoutPreviewBatterySnapshot() => new(
+        0,
+        [
+            new WirelessDeviceBatteryInfo(
+                "preview-mouse",
+                "Wireless Mouse",
+                "2.4GHz",
+                "mouse",
+                82,
+                "High",
+                null,
+                Charging: true,
+                Full: false,
+                Asleep: false,
+                Connected: true),
+            new WirelessDeviceBatteryInfo(
+                "preview-headset",
+                "Wireless Headset",
+                "2.4GHz",
+                "headset",
+                76,
+                "High",
+                null,
+                Charging: false,
+                Full: false,
+                Asleep: false,
+                Connected: true),
+            new WirelessDeviceBatteryInfo(
+                "preview-earbuds",
+                "Wireless Earbuds",
+                "Bluetooth",
+                "earbuds",
+                90,
+                "High",
+                "L 90% / R 85%",
+                Charging: false,
+                Full: false,
+                Asleep: false,
+                Connected: true,
+                Buds: new WirelessBudsBatteryInfo(90, 85, false, false, 60, false)),
+            new WirelessDeviceBatteryInfo(
+                "preview-keyboard",
+                "Wireless Keyboard",
+                "Bluetooth",
+                "keyboard",
+                68,
+                "High",
+                null,
+                Charging: false,
+                Full: false,
+                Asleep: false,
+                Connected: true),
+            new WirelessDeviceBatteryInfo(
+                "preview-gamepad",
+                "Wireless Gamepad",
+                "Bluetooth",
+                "gamepad",
+                54,
+                "Medium",
+                null,
+                Charging: false,
+                Full: false,
+                Asleep: false,
+                Connected: true),
+            new WirelessDeviceBatteryInfo(
+                "preview-speaker",
+                "Wireless Speaker",
+                "Bluetooth",
+                "speaker",
+                64,
+                "High",
+                null,
+                Charging: false,
+                Full: false,
+                Asleep: false,
+                Connected: true),
+            new WirelessDeviceBatteryInfo(
+                "preview-microphone",
+                "Wireless Mic",
+                "2.4GHz",
+                "microphone",
+                71,
+                "High",
+                null,
+                Charging: false,
+                Full: false,
+                Asleep: false,
+                Connected: true),
+            new WirelessDeviceBatteryInfo(
+                "preview-phone",
+                "Wireless Phone",
+                "Bluetooth",
+                "phone",
+                88,
+                "High",
+                null,
+                Charging: false,
+                Full: false,
+                Asleep: false,
+                Connected: true)
+        ],
+        IsPluginInstalled: true,
+        IsPluginEnabled: true,
+        IsRunning: true);
+
+    private bool IsComponentAvailable(string typeId) =>
+        !string.Equals(typeId, ComponentTypeIds.WirelessBattery, StringComparison.Ordinal) ||
+        _pluginCatalogService.IsCapabilityActive("widget:" + ComponentTypeIds.WirelessBattery);
+
     private void LayoutPreviewSurface_OnElementSelected(object? sender, LayoutDesignElementEventArgs e)
     {
         var profile = _coordinator.Current.Layout.Get(_layoutEditorProfileKey);
@@ -3096,6 +3238,15 @@ public partial class SettingsWindow
                         LyricsTransitionKind.Fade,
                         14,
                         0),
+                ComponentTypeIds.WirelessBattery when Enum.IsDefined(typeof(WirelessDeviceCategory), option) =>
+                    new WirelessBatteryWidgetSettings(
+                        WirelessBatteryMatchMode.ByCategory,
+                        (WirelessDeviceCategory)option,
+                        null,
+                        null,
+                        WirelessBatteryDisplayMode.IconAndPercent,
+                        MetricDisplaySettings.DefaultFontSizeDip,
+                        MetricDisplaySettings.DefaultFontWeight),
                 _ => settings
             };
         }
@@ -4248,6 +4399,15 @@ public partial class SettingsWindow
                         LyricsTransitionKind.Fade,
                         14,
                         0),
+                ComponentTypeIds.WirelessBattery when Enum.IsDefined(typeof(WirelessDeviceCategory), option) =>
+                    new WirelessBatteryWidgetSettings(
+                        WirelessBatteryMatchMode.ByCategory,
+                        (WirelessDeviceCategory)option,
+                        null,
+                        null,
+                        WirelessBatteryDisplayMode.IconAndPercent,
+                        MetricDisplaySettings.DefaultFontSizeDip,
+                        MetricDisplaySettings.DefaultFontWeight),
                 _ => settings
             };
         }
@@ -4635,7 +4795,8 @@ public partial class SettingsWindow
             registry: _componentRegistry,
             localize: Loc.Get,
             profileKey: _layoutEditorProfileKey,
-            settingsMapper: _componentSettingsMapper);
+            settingsMapper: _componentSettingsMapper,
+            isComponentAvailable: IsComponentAvailable);
         viewModel.DocumentChanged += LayoutEditorViewModel_OnDocumentChanged;
         return viewModel;
     }
@@ -4931,8 +5092,165 @@ public partial class SettingsWindow
                     value => UpdateWidget(widget, current => ((SeparatorWidgetSettings)current) with { LengthDip = value }),
                     FormatDip);
                 break;
+            case WirelessBatteryWidgetSettings battery:
+                AddEnumRow(panel, "Settings.Layout.PropertyBatteryMatchMode", battery.MatchMode,
+                    new Dictionary<WirelessBatteryMatchMode, string>
+                    {
+                        [WirelessBatteryMatchMode.ByCategory] = "Settings.Layout.PropertyBatteryMatchByCategory",
+                        [WirelessBatteryMatchMode.SpecificDevice] = "Settings.Layout.PropertyBatteryMatchSpecificDevice"
+                    },
+                    value => UpdateWidget(widget, current => ((WirelessBatteryWidgetSettings)current) with { MatchMode = value }));
+                if (battery.MatchMode == WirelessBatteryMatchMode.ByCategory)
+                {
+                    AddEnumRow(panel, "Settings.Layout.PropertyBatteryCategory", battery.DeviceCategory,
+                        Enum.GetValues<WirelessDeviceCategory>().ToDictionary(c => c, GetWirelessDeviceCategoryKey),
+                        value => UpdateWidget(widget, current => ((WirelessBatteryWidgetSettings)current) with { DeviceCategory = value }));
+                }
+                else
+                {
+                    AddWirelessDeviceSelectorRow(panel, widget, battery);
+                }
+                AddEnumRow(panel, "Settings.Layout.PropertyBatteryDisplayMode", battery.DisplayMode,
+                    new Dictionary<WirelessBatteryDisplayMode, string>
+                    {
+                        [WirelessBatteryDisplayMode.IconAndPercent] = "Settings.Layout.PropertyBatteryDisplayIconAndPercent",
+                        [WirelessBatteryDisplayMode.IconOnly] = "Settings.Layout.PropertyBatteryDisplayIconOnly",
+                        [WirelessBatteryDisplayMode.PercentOnly] = "Settings.Layout.PropertyBatteryDisplayPercentOnly"
+                    },
+                    value => UpdateWidget(widget, current => ((WirelessBatteryWidgetSettings)current) with { DisplayMode = value }));
+                if (battery.DisplayMode != WirelessBatteryDisplayMode.PercentOnly)
+                {
+                    AddEnumRow(panel, "Settings.Layout.PropertyBatteryStyle", battery.IconStyle,
+                        Enum.GetValues<WirelessBatteryIconStyle>().ToDictionary(style => style,
+                            style => $"Settings.Layout.PropertyBatteryStyle{style}"),
+                        value => UpdateWidget(widget, current => ((WirelessBatteryWidgetSettings)current) with { IconStyle = value }));
+                }
+                AddSliderRow(panel, "Settings.Layout.PropertyFontSize", battery.FontSizeDip,
+                    MetricDisplaySettings.MinFontSizeDip, MetricDisplaySettings.MaxFontSizeDip,
+                    value => UpdateWidget(widget, current => ((WirelessBatteryWidgetSettings)current) with { FontSizeDip = value }),
+                    FormatDip);
+                AddSliderRow(panel, "Settings.Layout.PropertyFontWeight", battery.FontWeight,
+                    MetricDisplaySettings.MinFontWeight, MetricDisplaySettings.MaxFontWeight,
+                    value => UpdateWidget(widget, current => ((WirelessBatteryWidgetSettings)current) with { FontWeight = value }),
+                    FormatFontWeight,
+                    FontWeightMeasurementSamples);
+                break;
         }
     }
+
+    private void AddWirelessDeviceSelectorRow(
+        Panel panel,
+        LayoutWidgetElement widget,
+        WirelessBatteryWidgetSettings battery)
+    {
+        var row = CreatePropertyRow("Settings.Layout.PropertyBatteryDevice");
+        var host = new Grid();
+        host.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        host.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var combo = new ComboBox { MinWidth = 0 };
+        var devices = _wirelessBatteryPluginService.GetKnownDevices().ToList();
+        if (!string.IsNullOrWhiteSpace(battery.TargetDeviceKey) &&
+            devices.All(d => !string.Equals(d.Key, battery.TargetDeviceKey, StringComparison.OrdinalIgnoreCase)))
+        {
+            devices.Add(new KnownWirelessDeviceItem(
+                battery.TargetDeviceKey!,
+                string.IsNullOrWhiteSpace(battery.TargetDeviceName) ? battery.TargetDeviceKey! : battery.TargetDeviceName!,
+                string.Empty,
+                "other",
+                IsCurrentlyPresent: false));
+        }
+
+        var selectedIndex = -1;
+        if (devices.Count == 0)
+        {
+            combo.Items.Add(new ComboBoxItem
+            {
+                Content = Loc.Get("Settings.Layout.PropertyBatteryNoDetectedDevices"),
+                IsEnabled = false
+            });
+            selectedIndex = 0;
+        }
+        else
+        {
+            foreach (var device in devices)
+            {
+                var label = device.IsCurrentlyPresent
+                    ? (string.IsNullOrWhiteSpace(device.Via) ? device.Name : $"{device.Name} ({device.Via})")
+                    : $"{device.Name} ({Loc.Get("Main.Plugin.WirelessBatteryOffline")})";
+                var item = new ComboBoxItem
+                {
+                    Content = label,
+                    Tag = device
+                };
+                if (!string.IsNullOrWhiteSpace(battery.TargetDeviceKey) &&
+                    string.Equals(device.Key, battery.TargetDeviceKey, StringComparison.OrdinalIgnoreCase))
+                {
+                    selectedIndex = combo.Items.Count;
+                }
+                combo.Items.Add(item);
+            }
+
+            if (selectedIndex < 0)
+            {
+                // A real selection must commit even when there is only one device.
+                combo.Items.Insert(0, new ComboBoxItem
+                {
+                    Content = Loc.Get("Settings.Layout.PropertyBatterySelectDevice"),
+                    IsEnabled = false
+                });
+                selectedIndex = 0;
+            }
+        }
+
+        combo.SelectedIndex = selectedIndex;
+        combo.SelectionChanged += (_, _) =>
+        {
+            if (!_layoutPropertySyncing && combo.SelectedItem is ComboBoxItem { Tag: KnownWirelessDeviceItem selected })
+            {
+                UpdateWidget(widget, current => ((WirelessBatteryWidgetSettings)current) with
+                {
+                    TargetDeviceKey = selected.Key,
+                    TargetDeviceName = selected.Name
+                });
+            }
+        };
+        Grid.SetColumn(combo, 0);
+        combo.HorizontalAlignment = HorizontalAlignment.Stretch;
+        host.Children.Add(combo);
+
+        var refreshButton = new Button
+        {
+            Content = "\uE72C",
+            Width = 28,
+            Height = 28,
+            Margin = new Thickness(4, 0, 0, 0),
+            Padding = new Thickness(0),
+            ToolTip = Loc.Get("Main.Plugin.MenuRescan"),
+            FontFamily = TryFindResource("AppIconFontFamily") as FontFamily,
+            Style = TryFindResource("SettingsActionButtonStyle") as Style
+        };
+        refreshButton.Click += async (_, _) => await _wirelessBatteryPluginService.RequestRefreshAsync(rescan: true);
+        Grid.SetColumn(refreshButton, 1);
+        host.Children.Add(refreshButton);
+
+        Grid.SetColumn(host, 1);
+        row.Children.Add(host);
+        panel.Children.Add(row);
+    }
+
+    private static string GetWirelessDeviceCategoryKey(WirelessDeviceCategory category) => category switch
+    {
+        WirelessDeviceCategory.Mouse => "Settings.Layout.PropertyBatteryCategoryMouse",
+        WirelessDeviceCategory.Headset => "Settings.Layout.PropertyBatteryCategoryHeadset",
+        WirelessDeviceCategory.Earbuds => "Settings.Layout.PropertyBatteryCategoryEarbuds",
+        WirelessDeviceCategory.Keyboard => "Settings.Layout.PropertyBatteryCategoryKeyboard",
+        WirelessDeviceCategory.Gamepad => "Settings.Layout.PropertyBatteryCategoryGamepad",
+        WirelessDeviceCategory.Speaker => "Settings.Layout.PropertyBatteryCategorySpeaker",
+        WirelessDeviceCategory.Microphone => "Settings.Layout.PropertyBatteryCategoryMicrophone",
+        WirelessDeviceCategory.Phone => "Settings.Layout.PropertyBatteryCategoryPhone",
+        _ => "Settings.Layout.PropertyBatteryCategoryAny"
+    };
 
     private void AddInlineContainerProperties(StackPanel panel, LayoutContainerElement container)
     {
@@ -6240,10 +6558,25 @@ public partial class SettingsWindow
             LyricsWidgetSettings lyrics when widget.TypeId == ComponentTypeIds.Lyrics =>
                 GetLyricsDisplayOptionLabel(lyrics.DisplayMode),
             MetricsWidgetSettings metrics => GetMetricOptionLabel(metrics.Metric),
+            WirelessBatteryWidgetSettings battery => FormatWirelessBatteryWidgetTitle(battery),
             _ when _componentRegistry.TryGet(widget.TypeId, out var definition) =>
                 Loc.Get(definition.Metadata.NameResourceKey),
             _ => widget.TypeId
         };
+    }
+
+    private static string FormatWirelessBatteryWidgetTitle(WirelessBatteryWidgetSettings battery)
+    {
+        var baseTitle = Loc.Get("Settings.LayoutWidget.WirelessBatteryTitle");
+        if (battery.MatchMode == WirelessBatteryMatchMode.SpecificDevice &&
+            !string.IsNullOrWhiteSpace(battery.TargetDeviceName))
+        {
+            return $"{baseTitle} · {battery.TargetDeviceName}";
+        }
+
+        return battery.DeviceCategory == WirelessDeviceCategory.Any
+            ? baseTitle
+            : $"{baseTitle} · {Loc.Get(GetWirelessDeviceCategoryKey(battery.DeviceCategory))}";
     }
 
     private static string GetCommandOptionLabel(MediaCommandKind command) =>
@@ -6318,6 +6651,7 @@ public partial class SettingsWindow
         ComponentCategory.Controls => "Settings.Layout.CategoryControls",
         ComponentCategory.Audio => "Settings.Layout.CategoryAudio",
         ComponentCategory.System => "Settings.Layout.CategorySystem",
+        ComponentCategory.Plugin => "Settings.Layout.CategoryPlugins",
         _ => "Settings.Layout.CategoryLayout"
     };
 
@@ -6328,6 +6662,7 @@ public partial class SettingsWindow
         AFMedia.Components.Abstractions.ComponentCategory.Playback => ComponentCategory.Controls,
         AFMedia.Components.Abstractions.ComponentCategory.Audio => ComponentCategory.Audio,
         AFMedia.Components.Abstractions.ComponentCategory.System => ComponentCategory.System,
+        AFMedia.Components.Abstractions.ComponentCategory.Plugin => ComponentCategory.Plugin,
         _ => ComponentCategory.Layout
     };
 

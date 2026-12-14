@@ -53,6 +53,9 @@ public partial class MainWindow : Window
     private readonly MainWindowViewModel _viewModel;
     private readonly IComponentSettingsMapper _componentSettingsMapper;
     private readonly IComponentViewFactory _componentViewFactory;
+    private readonly PluginCatalogService _pluginCatalogService;
+    private readonly WirelessBatteryPluginService _wirelessBatteryPluginService;
+    private readonly bool _ownsWirelessBatteryPluginService;
     // 这些定时器都由窗口拥有，必须在 OnClosed 中停止后再释放服务。
     // The window owns these timers; OnClosed stops them before disposing services.
     private readonly DispatcherTimer _environmentRecoveryTimer;
@@ -93,10 +96,15 @@ public partial class MainWindow : Window
 
     public MainWindow(
         IComponentSettingsMapper? componentSettingsMapper = null,
-        IComponentViewFactory? componentViewFactory = null)
+        IComponentViewFactory? componentViewFactory = null,
+        PluginCatalogService? pluginCatalogService = null,
+        WirelessBatteryPluginService? wirelessBatteryPluginService = null)
     {
         _componentSettingsMapper = componentSettingsMapper ?? ComponentDefinitionAdapter.Default;
         _componentViewFactory = componentViewFactory ?? new DefaultComponentViewFactory();
+        _pluginCatalogService = pluginCatalogService ?? PluginCatalogService.Shared;
+        _ownsWirelessBatteryPluginService = wirelessBatteryPluginService is null;
+        _wirelessBatteryPluginService = wirelessBatteryPluginService ?? new WirelessBatteryPluginService(_pluginCatalogService);
         TaskbarPlacementService.ValidateAlgorithm();
         _settingsCoordinator = (Application.Current as App)?.SettingsCoordinator ??
             new SettingsCoordinator();
@@ -121,8 +129,10 @@ public partial class MainWindow : Window
             Dispatcher,
             () => _volumeWheelUsesCompactStatus = false,
             InputDevicePopup,
-            InputDeviceStatusPopup);
+            InputDeviceStatusPopup,
+            WirelessBatteryPopup);
         InitializeComponentLayout(settings.Layout);
+        InitializePlugins();
         // The media service starts with a disconnected snapshot and may deduplicate the first empty-session update.
         // Seed the current no-media copy explicitly so the first frame uses the user's configured text.
         _lastSnapshot = MediaSnapshot.Disconnected;
@@ -389,6 +399,7 @@ public partial class MainWindow : Window
         // 顺序很重要：先停止回调源，再解除宿主/钩子，最后释放 COM 与服务。
         // Order matters: stop callback sources, detach the host/hooks, then dispose services.
         _isClosed = true;
+        DisposePlugins();
         DisposeMonitorBinding();
         _positionTimer.Stop();
         _placementTimer.Stop();
@@ -1032,6 +1043,12 @@ public partial class MainWindow : Window
 
     private void PlayerMenu_OnOpened(object sender, RoutedEventArgs e)
     {
+        if (_wirelessBatteryQuickMenu is not null)
+        {
+            _wirelessBatteryQuickMenu.IsOpen = false;
+        }
+
+        _audioPopupCoordinator.CloseWirelessBatteryPopups();
         _isMenuOpen = true;
         UpdateMouseHookState();
         SetExpanded(expanded: true, animate: true);
@@ -1060,14 +1077,28 @@ public partial class MainWindow : Window
         // WPF Popup is hosted in a separate HWND. While the volume popup is open,
         // let Popup.StaysOpen=false own outside-click dismissal; the global hook can
         // otherwise mistake a drag start inside the popup for an outside click.
+        // The taskbar hosts AF Media as a child HWND, so EnumWindows misses the battery button.
         if (_audioPopupCoordinator.IsVolumeControlOpen ||
+            (_audioPopupCoordinator.IsWirelessBatteryOpen && WirelessBatteryPopup.PlacementTarget is { IsMouseOver: true }) ||
             !HasOpenInteractiveOverlay() ||
             IsPointInsideApplicationWindow(point))
         {
             return;
         }
 
+        CloseInteractiveOverlays();
+    }
+
+    internal void CloseInteractiveOverlays()
+    {
+        _wirelessBatteryHoverOpenTimer?.Stop();
+        _wirelessBatteryHoverCloseTimer?.Stop();
+        _pendingWirelessBatteryHoverTarget = null;
         PlayerMenu.IsOpen = false;
+        if (_wirelessBatteryQuickMenu is not null)
+        {
+            _wirelessBatteryQuickMenu.IsOpen = false;
+        }
         _audioPopupCoordinator.CloseAll();
     }
 
@@ -1654,6 +1685,7 @@ public partial class MainWindow : Window
         {
             InvalidateMonitorTopology();
             ScheduleEnvironmentRecovery("device-changed");
+            _ = _wirelessBatteryPluginService.RequestRefreshAsync(rescan: true);
         }
 
         if (message == NativeMethods.WmNcHitTest)

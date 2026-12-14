@@ -86,7 +86,11 @@
                     Padding="{TemplateBinding Padding}"
                     Effect="{DynamicResource ContextMenuShadowEffect}"
                     SnapsToDevicePixels="True">
-              <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+              <ScrollViewer VerticalScrollBarVisibility="Auto"
+                            HorizontalScrollBarVisibility="Disabled"
+                            Focusable="False">
+                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Cycle" />
+              </ScrollViewer>
             </Border>
           </ControlTemplate>
         </Setter.Value>

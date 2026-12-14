@@ -11,6 +11,7 @@
     <ResourceDictionary Source="BuiltIn/Volume/VolumeTemplates.xaml" />
     <ResourceDictionary Source="BuiltIn/Spectrum/SpectrumTemplates.xaml" />
     <ResourceDictionary Source="BuiltIn/Metrics/MetricsTemplates.xaml" />
+    <ResourceDictionary Source="Plugins/WirelessBattery/WirelessBatteryTemplates.xaml" />
     <ResourceDictionary Source="BuiltIn/Separator/SeparatorTemplates.xaml" />
   </ResourceDictionary.MergedDictionaries>
 </ResourceDictionary>

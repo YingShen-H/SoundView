@@ -38,6 +38,11 @@ public sealed class InstallationMaintenanceServiceTests
     [InlineData(@"C:\Apps\SoundView\MediaBar\AudioRoute.App.exe", false)]
     [InlineData(@"C:\Apps\SoundView-test\SoundView.exe", false)]
     [InlineData(@"C:\Apps\SoundView\AF Media\Helpers\Unknown\SoundView.exe", false)]
+    [InlineData(@"C:\Apps\SoundView\data\AF Media\plugins\wireless-device-battery\SoundView.exe", true)]
+    [InlineData(@"C:\Apps\SoundView\app\data\AF Media\plugins\another-plugin\SoundView.exe", true)]
+    [InlineData(@"C:\Apps\SoundView-test\data\AF Media\plugins\wireless-device-battery\SoundView.exe", false)]
+    [InlineData(@"C:\Apps\SoundView\data\AF Media\plugins-old\another-plugin\SoundView.exe", false)]
+    [InlineData(@"C:\Apps\SoundView\data\AF Media\plugins\another-plugin\other.exe", false)]
     [InlineData(null, false)]
     [InlineData("", false)]
     public void ProcessScopeContainsOnlyCurrentInstallationBinaries(string? path, bool expected) =>

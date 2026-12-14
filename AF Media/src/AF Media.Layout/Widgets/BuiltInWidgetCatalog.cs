@@ -68,6 +68,7 @@ public sealed class BuiltInWidgetCatalog : IWidgetCatalog
         ComponentCategory.Playback => LayoutComponentCategory.Controls,
         ComponentCategory.Audio => LayoutComponentCategory.Audio,
         ComponentCategory.System => LayoutComponentCategory.System,
+        ComponentCategory.Plugin => LayoutComponentCategory.Plugin,
         _ => LayoutComponentCategory.Layout
     };
 }
