@@ -734,11 +734,15 @@
               </ui:CardControl.Header>
               <!-- 导轨长度按用户指定固定为 350 DIP，其余布局（数值文字位置等）保持不变。 -->
               <!-- The track is fixed at the user-specified 350 DIP; everything else stays unchanged. -->
-              <Grid Width="420">
+              <Grid MinWidth="420">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="350" />
+                  <ColumnDefinition Width="Auto" MinWidth="70" />
+                </Grid.ColumnDefinitions>
                 <Slider x:Name="FontWeightSlider"
+                        Grid.Column="0"
                         Width="350"
                         HorizontalAlignment="Left"
-                        Margin="0,0,8,0"
                         Style="{StaticResource SettingsHorizontalSliderStyle}"
                         Minimum="300"
                         Maximum="900"
@@ -746,11 +750,12 @@
                         IsSnapToTickEnabled="False"
                         ValueChanged="FontWeightSlider_OnValueChanged" />
                 <TextBlock x:Name="FontWeightValueText"
+                           Grid.Column="1"
                            Panel.ZIndex="1"
                            HorizontalAlignment="Right"
                            VerticalAlignment="Center"
                            FontSize="14"
-                           Margin="0,0,2,0" />
+                           Margin="10,0,2,0" />
               </Grid>
             </ui:CardControl>
             <ui:CardControl Margin="0,0,0,3" Icon="{ui:SymbolIcon TextCaseTitle24}">

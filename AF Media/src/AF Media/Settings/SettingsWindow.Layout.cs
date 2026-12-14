@@ -53,6 +53,8 @@ public partial class SettingsWindow
     private const string NewContainerDragFormat = LayoutEditorDragFormats.NewContainer;
     private const string ExistingWidgetDragFormat = LayoutEditorDragFormats.ExistingWidget;
     private const string ExistingWidgetGrabOffsetFormat = "AFMedia.Layout.ExistingWidgetGrabOffset";
+    private static readonly int[] FontWeightMeasurementSamples = [300, 400, 500, 600, 700, 800, 900];
+    private List<(TextBox Input, double RequiredWidth)>? _activeSliderInputRows;
     private const string ExistingContainerDragFormat = LayoutEditorDragFormats.ExistingContainer;
     private static readonly float[] DesignPreviewSpectrumValues =
     [
@@ -4696,6 +4698,7 @@ public partial class SettingsWindow
         }
 
         _layoutPropertySyncing = true;
+        _activeSliderInputRows = [];
         try
         {
             var panel = new StackPanel();
@@ -4718,10 +4721,20 @@ public partial class SettingsWindow
                     break;
             }
 
+            if (_activeSliderInputRows.Count > 0)
+            {
+                var uniformWidth = _activeSliderInputRows.Max(entry => entry.RequiredWidth);
+                foreach (var entry in _activeSliderInputRows)
+                {
+                    entry.Input.Width = uniformWidth;
+                }
+            }
+
             LayoutPropertyHost.Child = panel;
         }
         finally
         {
+            _activeSliderInputRows = null;
             _layoutPropertySyncing = false;
         }
     }
@@ -4759,7 +4772,8 @@ public partial class SettingsWindow
                 AddCheckRow(panel, "Settings.Layout.PropertyArtworkOpenSource", artwork.OpenSourceOnClick,
                     value => UpdateWidget(widget, current => ((ArtworkWidgetSettings)current) with { OpenSourceOnClick = value }));
                 AddSliderRow(panel, "Settings.Layout.PropertyArtworkRadius", artwork.CornerRadiusDip, 0, 32,
-                    value => UpdateWidget(widget, current => ((ArtworkWidgetSettings)current) with { CornerRadiusDip = value }));
+                    value => UpdateWidget(widget, current => ((ArtworkWidgetSettings)current) with { CornerRadiusDip = value }),
+                    FormatDip);
                 AddCheckRow(panel, "Settings.Layout.PropertyArtworkFullFrame", artwork.FullFrame,
                     value => UpdateWidget(widget, current => ((ArtworkWidgetSettings)current with { FullFrame = value })),
                     "Settings.Layout.PropertyArtworkFullFrameHint");
@@ -4778,13 +4792,15 @@ public partial class SettingsWindow
                         value => UpdateWidget(widget, current => ((MediaTextWidgetSettings)current) with { TextKind = value }));
                 }
                 AddSliderRow(panel, "Settings.Layout.PropertyFontSize", text.FontSizeDip, 6, 72,
-                    value => UpdateWidget(widget, current => ((MediaTextWidgetSettings)current) with { FontSizeDip = value }));
+                    value => UpdateWidget(widget, current => ((MediaTextWidgetSettings)current) with { FontSizeDip = value }),
+                    FormatDip);
                 var advancedText = new StackPanel();
                 if (text.TextKind != MediaTextKind.TitleAndArtist)
                 {
                     advancedText.Children.Add(CreateEmptyHint("Settings.Layout.PropertyMaxLinesHint"));
                     AddSliderRow(advancedText, "Settings.Layout.PropertyMaxLines", text.MaxLines, 1, 2,
-                        value => UpdateWidget(widget, current => ((MediaTextWidgetSettings)current) with { MaxLines = value }));
+                        value => UpdateWidget(widget, current => ((MediaTextWidgetSettings)current) with { MaxLines = value }),
+                        FormatLineCount);
                     AddCheckRow(advancedText, "Settings.Layout.PropertyMarquee", text.EnableMarquee,
                         value => UpdateWidget(widget, current => ((MediaTextWidgetSettings)current) with { EnableMarquee = value }));
                 }
@@ -4837,7 +4853,8 @@ public partial class SettingsWindow
                     6,
                     72,
                     value => UpdateWidget(widget, current =>
-                        ((LyricsWidgetSettings)current) with { FontSizeDip = value }));
+                        ((LyricsWidgetSettings)current) with { FontSizeDip = value }),
+                    FormatDip);
                 AddSliderRow(
                     panel,
                     "Settings.Layout.PropertyLyricsOffset",
@@ -4853,7 +4870,8 @@ public partial class SettingsWindow
                     Enum.GetValues<MediaCommandKind>().ToDictionary(value => value, GetCommandOptionKey),
                     value => UpdateWidget(widget, current => ((CommandWidgetSettings)current) with { Command = value }));
                 AddSliderRow(panel, "Settings.Layout.PropertyButtonSize", command.ButtonSizeDip, 20, 96,
-                    value => UpdateWidget(widget, current => ((CommandWidgetSettings)current) with { ButtonSizeDip = value }));
+                    value => UpdateWidget(widget, current => ((CommandWidgetSettings)current) with { ButtonSizeDip = value }),
+                    FormatDip);
                 break;
             case MetricsWidgetSettings metrics:
                 AddEnumRow(panel, "Settings.Layout.PropertyMetric", metrics.Metric,
@@ -4865,11 +4883,13 @@ public partial class SettingsWindow
                      }));
                 AddSliderRow(panel, "Settings.Layout.PropertyFontSize", metrics.FontSizeDip,
                     MetricDisplaySettings.MinFontSizeDip, MetricDisplaySettings.MaxFontSizeDip,
-                    value => UpdateWidget(widget, current => ((MetricsWidgetSettings)current) with { FontSizeDip = value }));
+                    value => UpdateWidget(widget, current => ((MetricsWidgetSettings)current) with { FontSizeDip = value }),
+                    FormatDip);
                 AddSliderRow(panel, "Settings.Layout.PropertyFontWeight", metrics.FontWeight,
                     MetricDisplaySettings.MinFontWeight, MetricDisplaySettings.MaxFontWeight,
                     value => UpdateWidget(widget, current => ((MetricsWidgetSettings)current) with { FontWeight = value }),
-                    FormatFontWeight);
+                    FormatFontWeight,
+                    FontWeightMeasurementSamples);
                 AddSliderRow(panel, "Settings.Layout.PropertyRefresh", metrics.RefreshIntervalMilliseconds, 250, 30_000,
                     value => UpdateWidget(widget, current => ((MetricsWidgetSettings)current) with { RefreshIntervalMilliseconds = value }),
                     value => Loc.Get("Settings.Layout.UnitMilliseconds", value));
@@ -4879,11 +4899,13 @@ public partial class SettingsWindow
             case DedicatedMetricWidgetSettings metric:
                 AddSliderRow(panel, "Settings.Layout.PropertyFontSize", metric.FontSizeDip,
                     MetricDisplaySettings.MinFontSizeDip, MetricDisplaySettings.MaxFontSizeDip,
-                    value => UpdateWidget(widget, current => ((DedicatedMetricWidgetSettings)current) with { FontSizeDip = value }));
+                    value => UpdateWidget(widget, current => ((DedicatedMetricWidgetSettings)current) with { FontSizeDip = value }),
+                    FormatDip);
                 AddSliderRow(panel, "Settings.Layout.PropertyFontWeight", metric.FontWeight,
                     MetricDisplaySettings.MinFontWeight, MetricDisplaySettings.MaxFontWeight,
                     value => UpdateWidget(widget, current => ((DedicatedMetricWidgetSettings)current) with { FontWeight = value }),
-                    FormatFontWeight);
+                    FormatFontWeight,
+                    FontWeightMeasurementSamples);
                 AddSliderRow(panel, "Settings.Layout.PropertyRefresh", metric.RefreshIntervalMilliseconds, 250, 30_000,
                     value => UpdateWidget(widget, current => ((DedicatedMetricWidgetSettings)current) with { RefreshIntervalMilliseconds = value }),
                     value => Loc.Get("Settings.Layout.UnitMilliseconds", value));
@@ -4892,7 +4914,8 @@ public partial class SettingsWindow
                 break;
             case SpectrumWidgetSettings spectrum:
                 AddSliderRow(panel, "Settings.Layout.PropertyBandCount", spectrum.BandCount, 1, AudioMonitorService.BandCount,
-                    value => UpdateWidget(widget, current => ((SpectrumWidgetSettings)current) with { BandCount = value }));
+                    value => UpdateWidget(widget, current => ((SpectrumWidgetSettings)current) with { BandCount = value }),
+                    FormatBandCount);
                 AddSliderRow(panel, "Settings.Layout.PropertyRefreshRate", spectrum.RefreshRateHz, 5, 30,
                     value => UpdateWidget(widget, current => ((SpectrumWidgetSettings)current) with { RefreshRateHz = value }),
                     value => Loc.Get("Settings.Layout.UnitHertz", value));
@@ -4902,9 +4925,11 @@ public partial class SettingsWindow
                 break;
             case SeparatorWidgetSettings separator:
                 AddSliderRow(panel, "Settings.Layout.PropertyThickness", separator.ThicknessDip, 1, 8,
-                    value => UpdateWidget(widget, current => ((SeparatorWidgetSettings)current) with { ThicknessDip = value }));
+                    value => UpdateWidget(widget, current => ((SeparatorWidgetSettings)current) with { ThicknessDip = value }),
+                    FormatDip);
                 AddSliderRow(panel, "Settings.Layout.PropertyLength", separator.LengthDip, 4, 256,
-                    value => UpdateWidget(widget, current => ((SeparatorWidgetSettings)current) with { LengthDip = value }));
+                    value => UpdateWidget(widget, current => ((SeparatorWidgetSettings)current) with { LengthDip = value }),
+                    FormatDip);
                 break;
         }
     }
@@ -5233,9 +5258,11 @@ public partial class SettingsWindow
                 Attachment = current.Attachment with { AttachmentSide = value }
             }));
         AddSliderRow(panel, "Settings.Layout.PropertyTriggerThickness", edge.TriggerThicknessDip, 2, 24,
-            value => UpdateEdgeContainer(edge, current => current with { TriggerThicknessDip = value }));
+            value => UpdateEdgeContainer(edge, current => current with { TriggerThicknessDip = value }),
+            FormatDip);
         AddSliderRow(panel, "Settings.Layout.PropertyProximity", edge.ProximityDip, 0, 256,
-            value => UpdateEdgeContainer(edge, current => current with { ProximityDip = value }));
+            value => UpdateEdgeContainer(edge, current => current with { ProximityDip = value }),
+            FormatDip);
         var advanced = new StackPanel();
         AddCheckRow(advanced, "Settings.Layout.PropertyAnimation", edge.Animation.Enabled,
             value => UpdateEdgeContainer(
@@ -5598,15 +5625,17 @@ public partial class SettingsWindow
         int minimum,
         int maximum,
         Action<int> update,
-        Func<int, string>? format = null)
+        Func<int, string>? format = null,
+        IReadOnlyList<int>? sampleValues = null)
     {
         var row = CreatePropertyRow(labelKey);
+        var formatter = format ?? (current => current.ToString(CultureInfo.InvariantCulture));
         var controlGroup = new Grid();
         controlGroup.ColumnDefinitions.Add(new ColumnDefinition
         {
             Width = new GridLength(1, GridUnitType.Star)
         });
-        controlGroup.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(72) });
+        controlGroup.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var slider = new Slider
         {
             Minimum = minimum,
@@ -5618,15 +5647,21 @@ public partial class SettingsWindow
         };
         var input = new TextBox
         {
-            Width = 66,
             MinWidth = 0,
             Margin = new Thickness(6, 0, 0, 0),
+            Padding = new Thickness(6, 4, 6, 4),
+            FontSize = 12,
+            TextAlignment = TextAlignment.Center,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
             Style = TryFindResource("LayoutEditorTextBoxStyle") as Style,
-            Text = (format ?? (current => current.ToString(CultureInfo.InvariantCulture)))(value)
+            Text = formatter(value)
         };
+        var requiredWidth = MeasureSliderInputWidth(input, formatter, value, minimum, maximum, sampleValues);
+        input.Width = requiredWidth;
+        _activeSliderInputRows?.Add((input, requiredWidth));
         slider.ValueChanged += (_, _) =>
         {
-            input.Text = (format ?? (current => current.ToString(CultureInfo.InvariantCulture)))(
+            input.Text = formatter(
                 Math.Clamp((int)Math.Round(slider.Value), minimum, maximum));
         };
         var sliderDragInProgress = false;
@@ -5677,13 +5712,13 @@ public partial class SettingsWindow
         {
             if (!TryParseNumericInput(input.Text, out var parsed))
             {
-                input.Text = (format ?? (current => current.ToString(CultureInfo.InvariantCulture)))(value);
+                input.Text = formatter(value);
                 return;
             }
 
             parsed = Math.Clamp(parsed, minimum, maximum);
             slider.Value = parsed;
-            input.Text = (format ?? (current => current.ToString(CultureInfo.InvariantCulture)))(parsed);
+            input.Text = formatter(parsed);
             update(parsed);
         }
 
@@ -5811,16 +5846,106 @@ public partial class SettingsWindow
         return row;
     }
 
-    private static bool TryParseNumericInput(string text, out int value)
+    private static string FormatDip(int value) =>
+        Loc.Get("Settings.Layout.UnitDip", value);
+
+    private static string FormatLineCount(int value) =>
+        Loc.Get(value == 1 ? "Settings.Layout.UnitLine" : "Settings.Layout.UnitLines", value);
+
+    private static string FormatBandCount(int value) =>
+        Loc.Get(value == 1 ? "Settings.Layout.UnitBand" : "Settings.Layout.UnitBands", value);
+
+    private double MeasureSliderInputWidth(
+        TextBox input,
+        Func<int, string> formatter,
+        int value,
+        int minimum,
+        int maximum,
+        IReadOnlyList<int>? sampleValues)
     {
-        var token = text.Trim();
-        var separator = token.IndexOf(' ');
-        if (separator >= 0)
+        var fontFamily = input.ReadLocalValue(Control.FontFamilyProperty) == DependencyProperty.UnsetValue
+            ? FontFamily
+            : input.FontFamily;
+        var typeface = new Typeface(fontFamily, input.FontStyle, input.FontWeight, input.FontStretch);
+        var pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        if (pixelsPerDip <= 0)
         {
-            token = token[..separator];
+            pixelsPerDip = 1.0;
         }
-        token = token.TrimEnd('%');
-        return int.TryParse(token, NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
+
+        var candidates = new HashSet<int> { value, minimum, maximum };
+        if (minimum < 0 && maximum > 0)
+        {
+            candidates.Add(0);
+        }
+
+        if (sampleValues is not null)
+        {
+            foreach (var sample in sampleValues)
+            {
+                if (sample >= minimum && sample <= maximum)
+                {
+                    candidates.Add(sample);
+                }
+            }
+        }
+
+        var maxTextWidth = 0d;
+        foreach (var candidate in candidates)
+        {
+            var formatted = new FormattedText(
+                formatter(candidate),
+                CultureInfo.CurrentUICulture,
+                FlowDirection,
+                typeface,
+                input.FontSize,
+                Brushes.Black,
+                pixelsPerDip);
+            maxTextWidth = Math.Max(maxTextWidth, formatted.WidthIncludingTrailingWhitespace);
+        }
+
+        const double horizontalBorderWidth = 2.0;
+        const double textViewSafetyBuffer = 10.0;
+        var horizontalPadding = input.Padding.Left + input.Padding.Right;
+        return Math.Max(66.0, Math.Ceiling(maxTextWidth + horizontalPadding + horizontalBorderWidth + textViewSafetyBuffer));
+    }
+
+    internal static bool TryParseNumericInput(string text, out int value)
+    {
+        value = 0;
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return false;
+        }
+
+        var trimmed = text.Trim();
+        var index = 0;
+        if (trimmed[0] is '+' or '-')
+        {
+            index++;
+        }
+
+        var digitStart = index;
+        while (index < trimmed.Length && char.IsAsciiDigit(trimmed[index]))
+        {
+            index++;
+        }
+
+        if (index == digitStart)
+        {
+            return false;
+        }
+
+        if (index < trimmed.Length && trimmed[index] is '.' or ',')
+        {
+            return false;
+        }
+
+        return int.TryParse(
+            trimmed[..index],
+            NumberStyles.Integer,
+            CultureInfo.InvariantCulture,
+            out value);
     }
 
     private LayoutDropTarget? ResolveAddTarget()

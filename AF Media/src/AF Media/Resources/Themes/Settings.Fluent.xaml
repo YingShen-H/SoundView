@@ -685,11 +685,12 @@
                     BorderThickness="{TemplateBinding BorderThickness}"
                     CornerRadius="6">
               <ScrollViewer x:Name="PART_ContentHost"
-                            Margin="{TemplateBinding Padding}"
+                            Margin="0"
                             VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                             Focusable="False"
+                            Style="{x:Null}"
                             HorizontalScrollBarVisibility="Hidden"
-                            VerticalScrollBarVisibility="Hidden" />
+                            VerticalScrollBarVisibility="Disabled" />
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">

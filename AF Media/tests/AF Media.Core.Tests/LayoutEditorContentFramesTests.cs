@@ -1,12 +1,15 @@
-using System.IO;
+﻿using System.IO;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using AFMedia.Components.Abstractions;
 using AFMedia.Components.BuiltIn;
 using AFMedia.Controls;
+using AFMedia.Layout.Editing;
+using AFMedia.Layout.Models;
 using AFMedia.Layout.Widgets;
 using AFMedia.LayoutEditor.Wpf.ViewModels;
 using AFMedia.LayoutEditor.Wpf.Views;
@@ -394,6 +397,268 @@ public sealed class LayoutEditorContentFramesTests
             var child = VisualTreeHelper.GetChild(root, index);
             yield return child;
             foreach (var nested in Descendants(child)) yield return nested;
+        }
+    }
+
+    [STATestMethod]
+    public void AllWidgetAndContainerSliderRowsDisplayUnitsAndNeverClipText()
+    {
+        var originalRoot = ConfigurationDataPathService.RootDirectory;
+        var root = Directory.CreateTempSubdirectory("af-media-slider-units-");
+        var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var languages = new[]
+        {
+            "/AF Media;component/Resources/Languages/zh-CN.xaml",
+            "/AF Media;component/Resources/Languages/zh-TW.xaml",
+            "/AF Media;component/Resources/Languages/en-US.xaml"
+        };
+
+        try
+        {
+            ConfigurationDataPathService.Configure(root.FullName);
+            var registry = new BuiltInComponentRegistry();
+            var mapper = new Schema5ComponentSettingsMapper(registry);
+            var widgetTypes = new[]
+            {
+                ComponentTypeIds.Artwork,
+                ComponentTypeIds.MediaText,
+                ComponentTypeIds.MediaSource,
+                ComponentTypeIds.Lyrics,
+                ComponentTypeIds.PlaybackCommand,
+                ComponentTypeIds.Metrics,
+                ComponentTypeIds.SystemCpu,
+                ComponentTypeIds.Spectrum,
+                ComponentTypeIds.Separator
+            };
+
+            var widgets = new List<LayoutWidgetElement>();
+            var gridX = 0;
+            foreach (var typeId in widgetTypes)
+            {
+                Assert.IsTrue(mapper.TryCreateDefaultSettings(typeId, out var settings), $"Should create default settings for {typeId}");
+                widgets.Add(new LayoutWidgetElement(
+                    $"widget-{typeId}",
+                    true,
+                    LayoutGeometry.Auto,
+                    typeId,
+                    settings,
+                    GridBounds: new LayoutGridRect(gridX, 0, 2, 2)));
+                gridX += 2;
+            }
+
+            var containerWidth = Math.Max(20, gridX);
+            var staticContainer = LayoutGridConstraintService.CreateContainer(LayoutContainerKind.Static) with
+            {
+                InstanceId = "container-static",
+                GridBounds = new LayoutGridRect(0, 0, containerWidth, 4),
+                PrimarySlot = new LayoutSlot("slot-primary", widgets)
+            };
+
+            var testProfile = new LayoutProfile(
+                LayoutProfileKey.Horizontal,
+                PlayerLayoutMode.Horizontal,
+                LayoutSurfaceSettings.Default,
+                LayoutGridSettings.Default,
+                [staticContainer],
+                [
+                    new LayoutCollapseContainer(
+                        "edge-left",
+                        true,
+                        new LayoutGridRect(0, 0, 2, 4),
+                        new LayoutAttachment("container-static", LayoutEdge.Left),
+                        24,
+                        16,
+                        new LayoutAnimationSettings(true, 180, 0, LayoutEasingKind.EaseOut),
+                        LayoutSlot.Empty("edge-slot"))
+                ]);
+
+            foreach (var languageUri in languages)
+            {
+                var language = new ResourceDictionary { Source = new Uri(languageUri, UriKind.Relative) };
+                app.Resources.MergedDictionaries.Add(language);
+                try
+                {
+                    var coordinator = new SettingsCoordinator();
+                    coordinator.UpdateLayout(coordinator.Current.Layout with { Horizontal = testProfile });
+                    var window = new SettingsWindow(coordinator, new SettingsWindowViewModel(), registry, mapper);
+                    try
+                    {
+                        window.Width = 1080;
+                        window.Height = 820;
+                        window.WindowStartupLocation = WindowStartupLocation.Manual;
+                        window.Left = -10000;
+                        window.Top = -10000;
+                        window.ShowInTaskbar = false;
+                        window.Show();
+
+                        var navigation = (ListBox)window.FindName("NavigationList");
+                        navigation.SelectedIndex = 2;
+                        Layout();
+
+                        var propertyHost = (Border)window.FindName("LayoutPropertyHost");
+                        var propertyScrollViewer = Descendants(window).OfType<ScrollViewer>()
+                            .Last(sv => Descendants(sv).Contains(propertyHost));
+                        var treeView = Descendants(window).OfType<LayoutTreeView>().Single();
+                        var tree = (TreeView)treeView.Content;
+                        var treeModel = (LayoutEditorViewModel)treeView.DataContext;
+                        var totalSliderRowsChecked = 0;
+
+                        foreach (var testWidth in new[] { 1080d, 900d })
+                        {
+                            window.Width = testWidth;
+                            Layout();
+
+                            var allItems = new List<TreeViewItem>();
+                            foreach (var rootNode in treeModel.Roots.ToArray())
+                            {
+                                tree.UpdateLayout();
+                                if (tree.ItemContainerGenerator.ContainerFromItem(rootNode) is TreeViewItem rootItem)
+                                {
+                                    rootItem.IsExpanded = true;
+                                    Layout();
+                                    allItems.Add(rootItem);
+                                    foreach (var childNode in rootNode.Children.ToArray())
+                                    {
+                                        rootItem.UpdateLayout();
+                                        if (rootItem.ItemContainerGenerator.ContainerFromItem(childNode) is TreeViewItem childItem)
+                                        {
+                                            childItem.IsExpanded = true;
+                                            Layout();
+                                            allItems.Add(childItem);
+                                            foreach (var nestedNode in childNode.Children.ToArray())
+                                            {
+                                                childItem.UpdateLayout();
+                                                if (childItem.ItemContainerGenerator.ContainerFromItem(nestedNode) is TreeViewItem nestedItem)
+                                                {
+                                                    allItems.Add(nestedItem);
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            foreach (var item in allItems)
+                            {
+                                item.IsSelected = true;
+                                Layout();
+
+                                foreach (var expander in Descendants(propertyHost).OfType<Expander>())
+                                {
+                                    expander.IsExpanded = true;
+                                }
+                                Layout();
+
+                                Assert.IsLessThanOrEqualTo(
+                                    propertyScrollViewer.ViewportWidth + 1,
+                                    propertyHost.ActualWidth,
+                                    $"lang={languageUri}, width={testWidth}, item={item.Header}");
+
+                                var sliders = Descendants(propertyHost).OfType<Slider>().ToArray();
+                                foreach (var slider in sliders)
+                                {
+                                    var controlGroup = (Grid)VisualTreeHelper.GetParent(slider);
+                                    var input = controlGroup.Children.OfType<TextBox>().Single();
+                                    totalSliderRowsChecked++;
+
+                                    var samples = new List<double> { slider.Minimum, slider.Maximum };
+                                    if (slider.Minimum <= 700 && slider.Maximum >= 700)
+                                    {
+                                        samples.Add(700);
+                                    }
+
+                                    foreach (var sample in samples)
+                                    {
+                                        slider.Value = sample;
+                                        Layout();
+
+                                        Assert.IsFalse(
+                                            int.TryParse(input.Text.Trim(), out _),
+                                            $"Slider input '{input.Text}' is missing a unit (lang={languageUri}, item={item.Header}).");
+
+                                        var contentHost = (ScrollViewer)input.Template.FindName("PART_ContentHost", input);
+                                        var typeface = new Typeface(
+                                            input.FontFamily,
+                                            input.FontStyle,
+                                            input.FontWeight,
+                                            input.FontStretch);
+                                        var dpi = VisualTreeHelper.GetDpi(window).PixelsPerDip;
+                                        var formatted = new FormattedText(
+                                            input.Text,
+                                            System.Globalization.CultureInfo.CurrentUICulture,
+                                            input.FlowDirection,
+                                            typeface,
+                                            input.FontSize,
+                                            Brushes.Black,
+                                            dpi);
+
+                                        Assert.IsLessThanOrEqualTo(
+                                            contentHost.ViewportWidth + 0.5,
+                                            formatted.WidthIncludingTrailingWhitespace,
+                                            $"Text '{input.Text}' clipped in TextBox (text={formatted.WidthIncludingTrailingWhitespace:F1}, viewport={contentHost.ViewportWidth:F1}, inputWidth={input.Width:F1}, lang={languageUri}, width={testWidth}).");
+                                    }
+                                }
+                            }
+                        }
+
+                        Assert.IsGreaterThan(0, totalSliderRowsChecked);
+
+                        void Layout()
+                        {
+                            var size = new Size(window.Width, window.Height);
+                            window.Measure(size);
+                            window.Arrange(new Rect(size));
+                            window.UpdateLayout();
+                            window.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+                        }
+                    }
+                    finally
+                    {
+                        window.Close();
+                    }
+                }
+                finally
+                {
+                    app.Resources.MergedDictionaries.Remove(language);
+                }
+            }
+        }
+        finally
+        {
+            ConfigurationDataPathService.Configure(originalRoot);
+            root.Delete(recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public void TryParseNumericInputSupportsAllFormattedUnits()
+    {
+        var validCases = new (string Input, int Expected)[]
+        {
+            ("10", 10),
+            ("12 DIP", 12),
+            ("12DIP", 12),
+            ("-10000 ms", -10000),
+            ("30000 毫秒", 30000),
+            ("400 · 轻", 400),
+            ("700 · Semi Bold", 700),
+            ("2 行", 2),
+            ("2 lines", 2),
+            ("20 柱", 20),
+            ("20 bands", 20),
+            ("30 Hz", 30),
+            ("100%", 100)
+        };
+
+        foreach (var (input, expected) in validCases)
+        {
+            Assert.IsTrue(SettingsWindow.TryParseNumericInput(input, out var parsed), $"Should parse '{input}'.");
+            Assert.AreEqual(expected, parsed, $"Input '{input}' parsed wrong value.");
+        }
+
+        foreach (var invalid in new[] { "", "   ", "abc", "12.5", "DIP 12" })
+        {
+            Assert.IsFalse(SettingsWindow.TryParseNumericInput(invalid, out _), $"Should reject '{invalid}'.");
         }
     }
 }

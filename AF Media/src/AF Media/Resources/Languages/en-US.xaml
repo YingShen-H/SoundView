@@ -457,6 +457,10 @@
   <sys:String x:Key="Settings.Layout.UnitHertz">{0} Hz</sys:String>
   <sys:String x:Key="Settings.Layout.UnitPercent">{0}%</sys:String>
   <sys:String x:Key="Settings.Layout.UnitDip">{0} DIP</sys:String>
+  <sys:String x:Key="Settings.Layout.UnitLine">{0} line</sys:String>
+  <sys:String x:Key="Settings.Layout.UnitLines">{0} lines</sys:String>
+  <sys:String x:Key="Settings.Layout.UnitBand">{0} band</sys:String>
+  <sys:String x:Key="Settings.Layout.UnitBands">{0} bands</sys:String>
   <sys:String x:Key="Settings.Layout.EditorArmedBadge">Armed</sys:String>
   <sys:String x:Key="Settings.Layout.EditorUndoHint">Undo last change (Ctrl+Z)</sys:String>
   <sys:String x:Key="Settings.Layout.EditorRedoHint">Redo last change (Ctrl+Y)</sys:String>
