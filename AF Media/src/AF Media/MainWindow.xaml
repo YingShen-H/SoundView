@@ -1250,12 +1250,26 @@
 
                       <StackPanel Visibility="{Binding ChartVisibility}"
                                   Margin="0,2,0,0">
-                        <TextBlock Text="{Binding ChartTitle}"
+                        <TextBlock AutomationProperties.AutomationId="BatteryChartReadout"
                                    Margin="0,0,0,4"
-                                   Foreground="{DynamicResource MenuSecondaryTextBrush}"
                                    FontFamily="{DynamicResource AppTextFontFamily}"
-                                   FontSize="11.5" />
-                        <artwork:BatteryHistoryChartControl Height="96"
+                                   FontSize="11.5">
+                          <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                              <Setter Property="Text" Value="{Binding Readout, ElementName=BatteryChart}" />
+                              <Setter Property="Foreground" Value="{DynamicResource MenuPrimaryTextBrush}" />
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding Readout, ElementName=BatteryChart}" Value="{x:Null}">
+                                  <Setter Property="Text" Value="{Binding ChartTitle}" />
+                                  <Setter Property="Foreground" Value="{DynamicResource MenuSecondaryTextBrush}" />
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </TextBlock.Style>
+                        </TextBlock>
+                        <artwork:BatteryHistoryChartControl x:Name="BatteryChart" Height="96"
+                                                            NoReadingLabel="{DynamicResource Main.Plugin.WirelessBatteryChartNoReading}"
+                                                            ForecastLabel="{DynamicResource Main.Plugin.WirelessBatteryChartForecast}"
                                                             HistoryPoints="{Binding History12h}"
                                                             CurrentPercent="{Binding CurrentPercent}"
                                                             IsCharging="{Binding IsCharging}"

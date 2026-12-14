@@ -19,6 +19,7 @@ public partial class ComponentPaletteView : UserControl
         DataContextChanged += ComponentPaletteView_OnDataContextChanged;
     }
 
+    public event Action<FrameworkElement>? PreviewReleasing;
     public event EventHandler<ComponentPaletteItemViewModel>? ItemInvoked;
     public event EventHandler<ComponentPaletteDragEventArgs>? ItemDragRequested;
     public Func<ComponentPaletteItemViewModel, FrameworkElement?>? PreviewFactory
@@ -39,9 +40,25 @@ public partial class ComponentPaletteView : UserControl
     {
         foreach (var host in _previewHosts.Keys.ToArray())
         {
-            host.Content = null;
+            ReleasePreview(host);
             _previewHosts[host] = null;
         }
+    }
+
+    public void RefreshPreview(ComponentPaletteItemViewModel item)
+    {
+        foreach (var host in _previewHosts.Where(pair => ReferenceEquals(pair.Value, item)).Select(pair => pair.Key).ToArray())
+        {
+            ReleasePreview(host);
+            UpdatePreview(host);
+        }
+    }
+
+    private void ReleasePreview(ContentControl host)
+    {
+        if (host.Content is not FrameworkElement preview) return;
+        host.Content = null;
+        PreviewReleasing?.Invoke(preview);
     }
 
     private void PaletteButton_OnClick(object sender, RoutedEventArgs e)
@@ -63,7 +80,7 @@ public partial class ComponentPaletteView : UserControl
 
     private void Preview_OnUnloaded(object sender, RoutedEventArgs e)
     {
-        if (sender is ContentControl host) _previewHosts.Remove(host);
+        if (sender is ContentControl host && _previewHosts.Remove(host)) ReleasePreview(host);
     }
 
     private void Preview_OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -76,6 +93,7 @@ public partial class ComponentPaletteView : UserControl
         var item = host.DataContext as ComponentPaletteItemViewModel;
         if (item is not null && ReferenceEquals(_previewHosts[host], item) && host.Content is not null) return;
 
+        ReleasePreview(host);
         host.Content = item is null ? null : _previewFactory?.Invoke(item);
         _previewHosts[host] = item;
         host.RenderTransform = Transform.Identity;

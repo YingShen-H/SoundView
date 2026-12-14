@@ -7,6 +7,7 @@ using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using AFMedia.Components.Abstractions;
 using AFMedia.Components.BuiltIn;
+using AFMedia.Components.Plugins;
 using AFMedia.Controls;
 using AFMedia.Layout.Editing;
 using AFMedia.Layout.Models;
@@ -397,6 +398,126 @@ public sealed class LayoutEditorContentFramesTests
             var child = VisualTreeHelper.GetChild(root, index);
             yield return child;
             foreach (var nested in Descendants(child)) yield return nested;
+        }
+    }
+
+    [STATestMethod]
+    public void BatteryPickerUsesRealPaletteSelectionPlacementAndUndo()
+    {
+        var originalRoot = ConfigurationDataPathService.RootDirectory;
+        var root = Directory.CreateTempSubdirectory("af-media-battery-editor-");
+        var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var language = new ResourceDictionary
+        {
+            Source = new Uri("/AF Media;component/Resources/Languages/zh-CN.xaml", UriKind.Relative)
+        };
+        app.Resources.MergedDictionaries.Add(language);
+        try
+        {
+            ConfigurationDataPathService.Configure(root.FullName);
+            using var theme = new SystemThemeService(app);
+            var plugin = root.CreateSubdirectory("plugins/preview-only");
+            File.WriteAllText(Path.Combine(plugin.FullName, "plugin.json"), """
+                { "schemaVersion": 1, "id": "preview-only", "name": "Preview", "version": "1.0.0",
+                  "entryExecutable": "SoundView.exe", "capabilities": ["widget:plugin.wireless-battery"] }
+                """);
+            File.WriteAllBytes(Path.Combine(plugin.FullName, "SoundView.exe"), []);
+            var catalog = new PluginCatalogService(() => plugin.Parent!.FullName, () => Path.Combine(root.FullName, "plugins-state.json"));
+            var registry = AFMedia.Components.CompositeComponentRegistry.CreateDefault();
+            var coordinator = new SettingsCoordinator();
+            var doc = coordinator.Current.Layout;
+            var container = doc.Horizontal.Containers.Single(c => c.InstanceId == "always-trailing") with
+            {
+                GridBounds = new LayoutGridRect(0, 0, 36, 5),
+                PrimarySlot = new LayoutSlot("primary", [
+                    MouseWidget("mouse-one", 0, WirelessBatteryIconStyle.Ring),
+                    MouseWidget("mouse-two", 10, WirelessBatteryIconStyle.Bar)
+                ])
+            };
+            static LayoutWidgetElement MouseWidget(string id, int column, WirelessBatteryIconStyle style) =>
+                new(id, true, LayoutGeometry.Auto, ComponentTypeIds.WirelessBattery,
+                    new WirelessBatteryWidgetSettings(DeviceCategory: WirelessDeviceCategory.Mouse, IconStyle: style),
+                    GridBounds: new LayoutGridRect(column, 0, 9, 5));
+            coordinator.UpdateLayout(doc with { Horizontal = doc.Horizontal with { Containers = [container], CollapseContainers = [] } });
+            var window = new SettingsWindow(coordinator, new SettingsWindowViewModel(), registry,
+                new Schema5ComponentSettingsMapper(registry), pluginCatalog: catalog);
+            try
+            {
+                window.Resources["AppIconFontFamily"] = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets");
+                window.Width = 900;
+                window.WindowStartupLocation = WindowStartupLocation.Manual;
+                window.Left = -10000;
+                window.Top = -10000;
+                window.ShowInTaskbar = false;
+                window.Show();
+                var navigation = (ListBox)window.FindName("NavigationList");
+                navigation.SelectedItem = navigation.Items.OfType<ListBoxItem>().Single(i => Equals(i.Tag, "LayoutEditor"));
+                var palette = (ComponentPaletteView)window.FindName("LayoutPaletteView");
+                var model = (LayoutEditorViewModel)palette.DataContext;
+                model.SelectedCategoryIndex = model.PaletteGroups.ToList().FindIndex(g => g.Items.Any(i => i.BatteryCategory.HasValue));
+                Layout();
+                var mouse = model.Palette.Single(i => i.BatteryCategory == WirelessDeviceCategory.Mouse);
+                var picker = Descendants(palette).OfType<ComboBox>().Single(c => c.DataContext == mouse);
+                var card = Descendants(palette).OfType<Button>().Single(b => b.DataContext == mouse);
+                SaveCapture(window, "battery-picker-narrow.png");
+                Assert.AreEqual(WirelessBatteryIconStyle.Ring, picker.SelectedValue);
+                Assert.AreEqual(WirelessBatteryIconStyle.Ring, PreviewStyle());
+                var initial = coordinator.Current.Layout;
+                card.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                picker.SelectedValue = WirelessBatteryIconStyle.Bar;
+                Layout();
+                Assert.IsTrue(mouse.IsArmed);
+                Assert.AreEqual(WirelessBatteryIconStyle.Bar, PreviewStyle());
+                Assert.AreEqual(initial, coordinator.Current.Layout);
+                const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                var pending = (WirelessBatteryWidgetSettings)typeof(SettingsWindow).GetField("_layoutWidgetSettings", flags)!.GetValue(window)!;
+                Assert.AreEqual(WirelessBatteryIconStyle.Bar, pending.IconStyle);
+                var dragged = (LayoutWidgetElement)typeof(SettingsWindow).GetMethod("CreatePaletteWidget", flags)!.Invoke(window, [mouse.Token])!;
+                Assert.AreEqual(pending, dragged.Settings);
+                typeof(SettingsWindow).GetMethod("ClearLayoutPlacementTool", flags)!.Invoke(window, null);
+                var tree = (TreeView)Descendants(window).OfType<LayoutTreeView>().Single().Content;
+                var parent = model.Roots.Single(r => r.InstanceId == container.InstanceId);
+                var parentItem = (TreeViewItem)tree.ItemContainerGenerator.ContainerFromItem(parent);
+                parentItem.IsExpanded = true;
+                Layout();
+                var slot = parent.Children.Single();
+                var slotItem = (TreeViewItem)parentItem.ItemContainerGenerator.ContainerFromItem(slot);
+                slotItem.IsExpanded = true;
+                Layout();
+                var child = slot.Children.Single(c => c.InstanceId == "mouse-one");
+                ((TreeViewItem)slotItem.ItemContainerGenerator.ContainerFromItem(child)).IsSelected = true;
+                Layout();
+                Assert.AreEqual(WirelessBatteryIconStyle.Ring, picker.SelectedValue);
+                picker.SelectedValue = WirelessBatteryIconStyle.Plain;
+                Layout();
+                Assert.AreEqual(WirelessBatteryIconStyle.Plain, CurrentStyle());
+                Assert.AreEqual(WirelessBatteryIconStyle.Bar, CurrentStyle("mouse-two"));
+                Assert.AreEqual(WirelessBatteryIconStyle.Plain, PreviewStyle());
+                ((Button)window.FindName("LayoutUndoButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Layout();
+                Assert.AreEqual(WirelessBatteryIconStyle.Ring, CurrentStyle());
+                Assert.AreEqual(WirelessBatteryIconStyle.Bar, CurrentStyle("mouse-two"));
+                Assert.AreEqual(WirelessBatteryIconStyle.Ring, PreviewStyle());
+                Assert.AreEqual(WirelessBatteryIconStyle.Ring, picker.SelectedValue);
+
+                WirelessBatteryIconStyle CurrentStyle(string id = "mouse-one") => ((WirelessBatteryWidgetSettings)((LayoutWidgetElement)
+                    LayoutElementQueryService.Find(coordinator.Current.Layout.Horizontal, id)!).Settings).IconStyle;
+                WirelessBatteryIconStyle PreviewStyle() => Descendants(card).OfType<ContentControl>()
+                    .Select(c => c.Content).OfType<AFMedia.Components.Wpf.Plugins.WirelessBattery.WirelessBatteryViewModel>()
+                    .Single().Settings.IconStyle;
+                void Layout()
+                {
+                    window.UpdateLayout();
+                    window.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+                }
+            }
+            finally { window.Close(); }
+        }
+        finally
+        {
+            app.Resources.MergedDictionaries.Remove(language);
+            ConfigurationDataPathService.Configure(originalRoot);
+            root.Delete(recursive: true);
         }
     }
 

@@ -237,7 +237,7 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
                     AddPaletteItem(
                         definition,
                         $"{ComponentTypeIds.WirelessBattery}|{(int)category}",
-                        GetWirelessDeviceCategoryResourceKey(category));
+                        GetWirelessDeviceCategoryResourceKey(category), category);
                 }
                 continue;
             }
@@ -298,12 +298,18 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
     private void AddPaletteItem(
         IComponentDefinition definition,
         string token,
-        string nameResourceKey) =>
+        string nameResourceKey,
+        WirelessDeviceCategory? batteryCategory = null) =>
         Palette.Add(new ComponentPaletteItemViewModel(
             definition,
             token,
             _localize(nameResourceKey),
-            _localize(definition.Metadata.DescriptionResourceKey)));
+            _localize(definition.Metadata.DescriptionResourceKey))
+        {
+            BatteryCategory = batteryCategory,
+            BatteryStyles = batteryCategory.HasValue ? Enum.GetValues<WirelessBatteryIconStyle>()
+                .ToDictionary(style => style, style => _localize($"Settings.Layout.PropertyBatteryStyle{style}")) : null
+        });
 
     private static string GetCommandResourceKey(MediaCommandKind command) => command switch
     {
@@ -341,7 +347,7 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
         WirelessDeviceCategory.Speaker => "Settings.Layout.PropertyBatteryCategorySpeaker",
         WirelessDeviceCategory.Microphone => "Settings.Layout.PropertyBatteryCategoryMicrophone",
         WirelessDeviceCategory.Phone => "Settings.Layout.PropertyBatteryCategoryPhone",
-        _ => "Settings.Layout.PropertyBatteryCategoryAny"
+        _ => "Settings.Layout.BatteryPaletteAutomatic"
     };
 
     private static string GetCategoryResourceKey(ComponentCategory category) => category switch

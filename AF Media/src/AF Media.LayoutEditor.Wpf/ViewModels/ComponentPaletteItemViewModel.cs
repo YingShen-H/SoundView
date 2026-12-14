@@ -1,5 +1,6 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using AFMedia.Components.Abstractions;
+using AFMedia.Components.Plugins;
 using AFMedia.Layout.Models;
 
 namespace AFMedia.LayoutEditor.Wpf.ViewModels;
@@ -32,6 +33,28 @@ public sealed partial class ComponentPaletteItemViewModel : ObservableObject
     public string DisplayName { get; }
     public string Description { get; }
     public bool IsContainer => Definition.Kind == ComponentKind.Container;
+    public WirelessDeviceCategory? BatteryCategory { get; init; }
+    public IReadOnlyDictionary<WirelessBatteryIconStyle, string>? BatteryStyles { get; init; }
+    public WirelessBatteryWidgetSettings? BatteryPreview { get; private set; }
+    public Action<WirelessBatteryIconStyle>? BatteryStyleRequested { get; set; }
+
+    // Programmatic refresh (including undo) must not write the selection back to the document.
+    public WirelessBatteryIconStyle BatteryIconStyle
+    {
+        get => BatteryPreview?.IconStyle ?? WirelessBatteryIconStyle.Plain;
+        set
+        {
+            if (value != BatteryIconStyle) BatteryStyleRequested?.Invoke(value);
+        }
+    }
+
+    public bool SetBatteryPreview(WirelessBatteryWidgetSettings settings)
+    {
+        if (BatteryPreview == settings) return false;
+        BatteryPreview = settings;
+        OnPropertyChanged(nameof(BatteryIconStyle));
+        return true;
+    }
 
     [ObservableProperty]
     private bool isArmed;

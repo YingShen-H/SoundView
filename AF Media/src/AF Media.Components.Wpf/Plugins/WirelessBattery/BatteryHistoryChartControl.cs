@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace AFMedia.Components.Wpf.Plugins.WirelessBattery;
@@ -17,7 +18,7 @@ public sealed record BatteryHistoryChartPoint(
 /// </summary>
 public sealed class BatteryHistoryChartControl : Control
 {
-    private const double WindowSeconds = 12.0 * 3600.0;
+    private const double WindowSeconds = BatteryChartTimeline.HalfWindow;
 
     public static readonly DependencyProperty HistoryPointsProperty = DependencyProperty.Register(
         nameof(HistoryPoints),
@@ -199,6 +200,50 @@ public sealed class BatteryHistoryChartControl : Control
         set => SetValue(FutureLabelProperty, value);
     }
 
+    public static readonly DependencyProperty NoReadingLabelProperty = DependencyProperty.Register(
+        nameof(NoReadingLabel), typeof(string), typeof(BatteryHistoryChartControl),
+        new FrameworkPropertyMetadata("无读数", FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty ForecastLabelProperty = DependencyProperty.Register(
+        nameof(ForecastLabel), typeof(string), typeof(BatteryHistoryChartControl),
+        new FrameworkPropertyMetadata("预测", FrameworkPropertyMetadataOptions.AffectsRender));
+
+    private static readonly DependencyPropertyKey ReadoutPropertyKey = DependencyProperty.RegisterReadOnly(
+        nameof(Readout), typeof(string), typeof(BatteryHistoryChartControl), new PropertyMetadata(null));
+    public static readonly DependencyProperty ReadoutProperty = ReadoutPropertyKey.DependencyProperty;
+    public string? Readout => (string?)GetValue(ReadoutProperty);
+
+    public string NoReadingLabel
+    {
+        get => (string)GetValue(NoReadingLabelProperty);
+        set => SetValue(NoReadingLabelProperty, value);
+    }
+
+    public string ForecastLabel
+    {
+        get => (string)GetValue(ForecastLabelProperty);
+        set => SetValue(ForecastLabelProperty, value);
+    }
+
+    protected override void OnMouseEnter(MouseEventArgs e)
+    {
+        base.OnMouseEnter(e);
+        InvalidateVisual();
+    }
+
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e);
+        InvalidateVisual();
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        ClearValue(ReadoutPropertyKey);
+        InvalidateVisual();
+    }
+
     protected override void OnRender(DrawingContext drawingContext)
     {
         base.OnRender(drawingContext);
@@ -209,6 +254,8 @@ public sealed class BatteryHistoryChartControl : Control
             return;
         }
 
+        // Keep the whole plot interactive, including spaces between readings.
+        drawingContext.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
         const double left = 4.0;
         const double rightPad = 4.0;
         const double top = 6.0;
@@ -244,6 +291,10 @@ public sealed class BatteryHistoryChartControl : Control
             : DateTimeOffset.UtcNow.ToUnixTimeSeconds();
         var startSec = nowSec - (long)WindowSeconds;
 
+        var livePercent = IsConnected && !IsAsleep && CurrentPercent is >= 0 and <= 100 ? CurrentPercent : null;
+        var rate = IsCharging ? ChargeRatePerHour : DischargeRatePerHour;
+        var timeline = new BatteryChartTimeline(HistoryPoints, nowSec, livePercent,
+            rate is > 0 ? (IsCharging ? rate.Value : -rate.Value) : 0);
         var points = HistoryPoints;
         if (points is { Count: > 0 })
         {
@@ -297,7 +348,7 @@ public sealed class BatteryHistoryChartControl : Control
                     prevPoint = pt;
                 }
 
-                if (hasOpenSegment && IsConnected && !IsAsleep && CurrentPercent is { } curPct and >= 0 and <= 100)
+                if (hasOpenSegment && livePercent is { } curPct)
                 {
                     ctx.LineTo(new Point(nowX, LevelToY(curPct)), isStroked: true, isSmoothJoin: true);
                 }
@@ -307,45 +358,14 @@ public sealed class BatteryHistoryChartControl : Control
             drawingContext.DrawGeometry(null, historyPen, geometry);
         }
 
-        if (IsConnected && !IsAsleep && CurrentPercent is { } pct and >= 0 and <= 100)
+        if (livePercent is { } pct)
         {
             var nowY = LevelToY(pct);
-            var rate = IsCharging ? ChargeRatePerHour : DischargeRatePerHour;
-            if (rate is > 0.0)
+            var hours = timeline.ForecastHours;
+            if (hours > 0)
             {
-                double endX;
-                double endY;
-                if (IsCharging)
-                {
-                    var projected = pct + rate.Value * 12.0;
-                    if (projected >= 100.0 && pct < 100)
-                    {
-                        var hours = Math.Clamp((100.0 - pct) / rate.Value, 0.0, 12.0);
-                        endX = nowX + (hours / 12.0) * halfWidth;
-                        endY = LevelToY(100);
-                    }
-                    else
-                    {
-                        endX = right;
-                        endY = LevelToY(Math.Min(100.0, projected));
-                    }
-                }
-                else
-                {
-                    var projected = pct - rate.Value * 12.0;
-                    if (projected <= 0.0 && pct > 0)
-                    {
-                        var hours = Math.Clamp(pct / rate.Value, 0.0, 12.0);
-                        endX = nowX + (hours / 12.0) * halfWidth;
-                        endY = LevelToY(0);
-                    }
-                    else
-                    {
-                        endX = right;
-                        endY = LevelToY(Math.Max(0.0, projected));
-                    }
-                }
-
+                var endX = nowX + hours / 12.0 * halfWidth;
+                var endY = LevelToY(pct + timeline.RatePerHour * hours);
                 var forecastPen = new Pen(accent, 1.5)
                 {
                     DashStyle = new DashStyle([3.0, 3.0], 0),
@@ -361,6 +381,20 @@ public sealed class BatteryHistoryChartControl : Control
 
         var dpi = VisualTreeHelper.GetDpi(this);
         var textBrush = LabelBrush ?? Foreground ?? new SolidColorBrush(Color.FromRgb(110, 118, 129));
+        if (IsMouseOver)
+        {
+            var time = timeline.TimeAt((Mouse.GetPosition(this).X - left) / plotWidth);
+            var x = nowX + (time - nowSec) / (double)WindowSeconds * halfWidth;
+            drawingContext.DrawLine(new Pen(textBrush, 1), new Point(x, top), new Point(x, bottom));
+            if (timeline.Read(time) is { } sample)
+            {
+                drawingContext.DrawEllipse(accent, null, new Point(x, LevelToY(sample.Marker)), 3.5, 3.5);
+            }
+
+            var text = timeline.Readout(time, NowLabel, NoReadingLabel, ForecastLabel);
+            if (text != Readout) SetValue(ReadoutPropertyKey, text);
+        }
+
         var typeface = new Typeface(FontFamily, FontStyle, FontWeight, FontStretch);
         var labelY = bottom + 3.0;
         DrawLabel(drawingContext, PastLabel, left, labelY, 0.0, typeface, textBrush, dpi.PixelsPerDip);

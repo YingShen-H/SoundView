@@ -541,6 +541,7 @@
   <sys:String x:Key="Settings.Layout.PropertyBatteryMatchSpecificDevice">指定具體裝置</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategory">裝置類別</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryAny">自動（任意外設）</sys:String>
+  <sys:String x:Key="Settings.Layout.BatteryPaletteAutomatic">自動配對</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryMouse">滑鼠</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryHeadset">頭戴耳機</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryEarbuds">真無線耳機</sys:String>
@@ -551,7 +552,7 @@
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryPhone">手機</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryDevice">目標裝置</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryNoDetectedDevices">暫未偵測到無線裝置</sys:String>
-  <sys:String x:Key="Settings.Layout.PropertyBatteryStyle">電量樣式</sys:String>
+  <sys:String x:Key="Settings.Layout.PropertyBatteryStyle">圖示樣式</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryStylePlain">一般圖示</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryStyleRing">圓環電量</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryStyleBar">條狀電量</sys:String>
@@ -575,6 +576,8 @@
   <sys:String x:Key="Main.Plugin.WirelessBatteryDpiStepDown">降低目前檔位 DPI (-100)</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryDpiStepUp">提高目前檔位 DPI (+100)</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryChartTitle">最近 12 小時與未來 12 小時（預測）</sys:String>
+  <sys:String x:Key="Main.Plugin.WirelessBatteryChartNoReading">無讀數</sys:String>
+  <sys:String x:Key="Main.Plugin.WirelessBatteryChartForecast">預測</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryChartPast">12 小時前</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryChartNow">現在</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryChartFuture">12 小時後</sys:String>
@@ -629,7 +632,7 @@
   <sys:String x:Key="Main.Plugin.MenuFollowGlobalThreshold">跟隨全域 ({0}%)</sys:String>
   <sys:String x:Key="Main.Plugin.MenuWidgetSubmenu">小元件</sys:String>
   <sys:String x:Key="Main.Plugin.MenuPercentFontSize">百分比字號</sys:String>
-  <sys:String x:Key="Main.Plugin.MenuColorByBatteryLevel">依電量著色（綠、黃、紅）</sys:String>
+  <sys:String x:Key="Main.Plugin.MenuColorByBatteryLevel">依電量為百分比著色</sys:String>
   <sys:String x:Key="Main.Plugin.MenuShowChargingIndicator">顯示充電圖示</sys:String>
   <sys:String x:Key="Main.Plugin.MenuCardSubmenu">懸浮視窗</sys:String>
   <sys:String x:Key="Main.Plugin.MenuOpenCardOnHover">懸停圖示時顯示</sys:String>

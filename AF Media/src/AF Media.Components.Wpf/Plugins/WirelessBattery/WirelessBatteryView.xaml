@@ -64,31 +64,15 @@
                                        IconStyle="{Binding Settings.IconStyle}"
                                        Percent="{Binding BatteryPercent}"
                                        IsEarbuds="{Binding IsEarbuds}"
-                                       Glyph="{Binding IconGlyph}">
-            <controls:WirelessDeviceIcon.Style>
-              <Style TargetType="controls:WirelessDeviceIcon">
-                <Setter Property="Foreground" Value="{DynamicResource TaskbarPrimaryTextBrush}" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding BatteryTone}" Value="1">
-                    <Setter Property="Foreground" Value="#22C55E" />
-                  </DataTrigger>
-                  <DataTrigger Binding="{Binding BatteryTone}" Value="2">
-                    <Setter Property="Foreground" Value="#F59E0B" />
-                  </DataTrigger>
-                  <DataTrigger Binding="{Binding BatteryTone}" Value="3">
-                    <Setter Property="Foreground" Value="#EF4444" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </controls:WirelessDeviceIcon.Style>
-          </controls:WirelessDeviceIcon>
+                                       Foreground="{DynamicResource TaskbarPrimaryTextBrush}"
+                                       Glyph="{Binding IconGlyph}" />
         </Grid>
         <TextBlock Text="&#xE945;"
                    Margin="2,0,0,0"
                    VerticalAlignment="Center"
                    FontFamily="{DynamicResource AppIconFontFamily}"
                    FontSize="9.5"
-                   Foreground="#22C55E">
+                   Foreground="{DynamicResource TaskbarPrimaryTextBrush}">
           <TextBlock.Style>
             <Style TargetType="TextBlock">
               <Setter Property="Visibility" Value="Collapsed" />

@@ -58,7 +58,7 @@ public partial class WirelessBatteryViewModel : ComponentViewModelBase
     {
         get
         {
-            if (!ColorByBatteryLevel || !IsConnected)
+            if (!ColorByBatteryLevel || !IsConnected || BatteryPercent is not (>= 0 and <= 100))
             {
                 return 0;
             }
@@ -68,10 +68,7 @@ public partial class WirelessBatteryViewModel : ComponentViewModelBase
                 return 1;
             }
 
-            if (BatteryPercent is not { } pct || pct < 0)
-            {
-                return 0;
-            }
+            var pct = BatteryPercent.Value;
 
             var threshold = Math.Clamp(LowBatteryThreshold, 5, 50);
             if (pct <= threshold)

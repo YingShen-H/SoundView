@@ -69,7 +69,9 @@ public partial class SettingsWindow
                 RefreshWirelessBatterySettingsPanel();
             }
 
+            RefreshBatteryPreviews();
             if (LayoutEditorPage.Visibility == Visibility.Visible &&
+                !HasOpenComboBox(LayoutPropertyHost) &&
                 !_layoutEditorResizeInProgress &&
                 !_layoutEditorMoveInProgress &&
                 _layoutEditorSelection?.Model is LayoutWidgetElement { Settings: WirelessBatteryWidgetSettings })
@@ -88,12 +90,9 @@ public partial class SettingsWindow
 
         Dispatcher.BeginInvoke(() =>
         {
-            if (!_isInitialized || WirelessBatteryPage.Visibility != Visibility.Visible)
-            {
-                return;
-            }
-
-            if (!IsEditingWirelessBatterySettings())
+            if (!_isInitialized) return;
+            RefreshBatteryPreviews();
+            if (WirelessBatteryPage.Visibility == Visibility.Visible && !IsEditingWirelessBatterySettings())
             {
                 RefreshWirelessBatterySettingsPanel();
             }

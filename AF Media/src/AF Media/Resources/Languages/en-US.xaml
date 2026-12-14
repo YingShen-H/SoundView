@@ -542,6 +542,7 @@
   <sys:String x:Key="Settings.Layout.PropertyBatteryMatchSpecificDevice">Specific Device</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategory">Device Category</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryAny">Auto (Any Peripheral)</sys:String>
+  <sys:String x:Key="Settings.Layout.BatteryPaletteAutomatic">Auto</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryMouse">Mouse</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryHeadset">Headset</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryEarbuds">Earbuds</sys:String>
@@ -552,7 +553,7 @@
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryPhone">Phone</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryDevice">Target Device</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryNoDetectedDevices">No wireless devices detected yet</sys:String>
-  <sys:String x:Key="Settings.Layout.PropertyBatteryStyle">Battery style</sys:String>
+  <sys:String x:Key="Settings.Layout.PropertyBatteryStyle">Icon style</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryStylePlain">Plain icon</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryStyleRing">Battery ring</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryStyleBar">Battery bar</sys:String>
@@ -576,6 +577,8 @@
   <sys:String x:Key="Main.Plugin.WirelessBatteryDpiStepDown">Decrease active DPI stage (-100)</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryDpiStepUp">Increase active DPI stage (+100)</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryChartTitle">Past 12h &amp; Next 12h (Forecast)</sys:String>
+  <sys:String x:Key="Main.Plugin.WirelessBatteryChartNoReading">No reading</sys:String>
+  <sys:String x:Key="Main.Plugin.WirelessBatteryChartForecast">Forecast</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryChartPast">12h ago</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryChartNow">Now</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryChartFuture">+12h</sys:String>
@@ -630,7 +633,7 @@
   <sys:String x:Key="Main.Plugin.MenuFollowGlobalThreshold">Follow Global ({0}%)</sys:String>
   <sys:String x:Key="Main.Plugin.MenuWidgetSubmenu">Widget</sys:String>
   <sys:String x:Key="Main.Plugin.MenuPercentFontSize">Percentage Font Size</sys:String>
-  <sys:String x:Key="Main.Plugin.MenuColorByBatteryLevel">Color by Battery Level (Green, Amber, Red)</sys:String>
+  <sys:String x:Key="Main.Plugin.MenuColorByBatteryLevel">Color percentage by battery level</sys:String>
   <sys:String x:Key="Main.Plugin.MenuShowChargingIndicator">Show Charging Icon</sys:String>
   <sys:String x:Key="Main.Plugin.MenuCardSubmenu">Battery Card</sys:String>
   <sys:String x:Key="Main.Plugin.MenuOpenCardOnHover">Show on Hover</sys:String>

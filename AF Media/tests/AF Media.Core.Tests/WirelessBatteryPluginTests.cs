@@ -5,6 +5,8 @@ using AFMedia.Components.Abstractions;
 using AFMedia.Components;
 using AFMedia.Components.Plugins;
 using AFMedia.Controls;
+using SettingsWindow = AFMedia.Settings.SettingsWindow;
+using AFMedia.Components.Wpf.Plugins.WirelessBattery;
 using AFMedia.Layout.Defaults;
 using AFMedia.Layout.Models;
 using AFMedia.Layout.Widgets;
@@ -325,6 +327,66 @@ public sealed class WirelessBatteryPluginTests
     }
 
     [TestMethod]
+    public void ChartUsesLocalTimeActualReadingsAndInterpolatedMarker()
+    {
+        var at = new DateTimeOffset(2026, 12, 14, 20, 0, 0, TimeZoneInfo.Local.GetUtcOffset(new DateTime(2026, 12, 14))).ToUnixTimeSeconds();
+        var series = new BatteryChartTimeline([
+            new(at - 5400, 34), new(at - 600, 34), new(at + 600, 32)
+        ], at + 3600, 30, -2);
+
+        Assert.AreEqual(at, series.TimeAt(11d / 24));
+        Assert.AreEqual(series.Now, series.TimeAt(0.5));
+        Assert.AreEqual("20:00   34%   ±0% / 1 h", series.Readout(at, "现在", "无读数", "预测"));
+        Assert.AreEqual(33d, series.Read(at)?.Marker);
+        Assert.AreEqual("现在   30%   −4% / 1 h", series.Readout(series.Now, "现在", "无读数", "预测"));
+        Assert.AreEqual("22:00   ≈ 28%   −2% / 1 h   (预测)", series.Readout(at + 7200, "现在", "无读数", "预测"));
+    }
+
+    [TestMethod]
+    public void ChartNeverInventsReadingsInGapsAfterDisconnectOrBeyondForecast()
+    {
+        var series = new BatteryChartTimeline([
+            new(600, 72), new(5000, 60, IsSegmentStart: true), new(5100, 59)
+        ], 6000, null, -5);
+        Assert.IsNull(series.Read(599));
+        Assert.AreEqual(72d, series.Read(600)?.Level);
+        Assert.IsNull(series.Read(601));
+        Assert.EndsWith("无读数", series.Readout(4000, "现在", "无读数", "预测"));
+        Assert.DoesNotContain("/ 1 h", series.Readout(5100, "现在", "无读数", "预测"));
+        Assert.IsNull(series.Read(5101));
+        Assert.IsNull(series.Read(6600));
+        var charging = series with { LivePercent = 90, RatePerHour = 10 };
+        Assert.AreEqual(100d, charging.Read(9600)?.Level);
+        Assert.IsNull(charging.Read(9601));
+        var low = series with { LivePercent = 5 };
+        Assert.AreEqual(0d, low.Read(9600)?.Level);
+        Assert.IsNull(low.Read(9601));
+    }
+
+    [TestMethod]
+    public void BatteryPaletteUsesSelectedDeviceStyleWithoutReplacingOfflineBindingsWithSamples()
+    {
+        var mouse = new WirelessDeviceBatteryInfo("mouse-1", "G903", "USB", "mouse", 32, null, null,
+            false, false, false, true);
+        var live = WirelessDeviceBatterySnapshot.Empty with { Devices = [mouse] };
+        var first = new WirelessBatteryWidgetSettings(DeviceCategory: WirelessDeviceCategory.Mouse,
+            IconStyle: WirelessBatteryIconStyle.Bar);
+        var second = new WirelessBatteryWidgetSettings(WirelessBatteryMatchMode.SpecificDevice,
+            WirelessDeviceCategory.Any, mouse.Key, mouse.Name, IconStyle: WirelessBatteryIconStyle.Ring);
+        Assert.AreSame(second, SettingsWindow.ResolveBatterySource(WirelessDeviceCategory.Mouse,
+            second, [first, second], live.Devices));
+        Assert.AreSame(first, SettingsWindow.ResolveBatterySource(WirelessDeviceCategory.Mouse,
+            null, [first, second], live.Devices));
+        Assert.IsNull(SettingsWindow.ResolveBatterySource(WirelessDeviceCategory.Keyboard,
+            second, [first, second], live.Devices));
+        Assert.AreSame(live, SettingsWindow.BatteryPaletteSnapshot(first, live));
+        Assert.AreSame(WirelessDeviceBatterySnapshot.Empty,
+            SettingsWindow.BatteryPaletteSnapshot(second, WirelessDeviceBatterySnapshot.Empty));
+        Assert.IsTrue(SettingsWindow.BatteryPaletteSnapshot(first, WirelessDeviceBatterySnapshot.Empty)
+            .Devices.Any(d => d.ResolveCategory() == WirelessDeviceCategory.Mouse));
+    }
+
+    [TestMethod]
     public void WirelessBatteryPluginDefaultsEnableHoverCardBatteryColorAndChargingIcon()
     {
         var defaults = WirelessBatteryPluginSettings.Default;
@@ -362,6 +424,9 @@ public sealed class WirelessBatteryPluginTests
         Assert.AreEqual(1, vm.BatteryTone);
         Assert.IsTrue(vm.ShowChargingBolt);
 
+        vm.BatteryPercent = null;
+        Assert.AreEqual(0, vm.BatteryTone, "A charging symbol or missing percentage must not acquire a battery color.");
+        vm.BatteryPercent = 10;
         vm.ShowChargingIndicator = false;
         Assert.IsFalse(vm.ShowChargingBolt);
 

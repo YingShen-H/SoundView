@@ -209,6 +209,7 @@ public partial class SettingsWindow
         _layoutInputRouter.MouseLeftButtonUp += LayoutEditorCanvas_OnMouseLeftButtonUp;
         _layoutInputRouter.MouseLeave += LayoutEditorCanvas_OnMouseLeave;
         _layoutInputRouter.PreviewKeyDown += LayoutEditorCanvas_OnPreviewKeyDown;
+        LayoutPaletteView.PreviewReleasing += ReleasePalettePreview;
         LayoutPaletteView.PreviewFactory = item => CreatePalettePreview(item.Token);
         var rawConfigurationState = LayoutPreviewConfigurationService.LoadState();
         var configurationState = LayoutPreviewConfigurationService.WithBuiltInDefault(rawConfigurationState);
@@ -352,6 +353,7 @@ public partial class SettingsWindow
             surface.Dispose();
         }
         _layoutPaletteSurfaces.Clear();
+        _batteryPaletteSurfaces.Clear();
         var selectedCategory = LayoutComponentCategories.SelectedItem is TabItem { Tag: ComponentCategory category }
             ? category
             : ComponentCategory.Media;
@@ -479,14 +481,7 @@ public partial class SettingsWindow
                         14,
                         0),
                 ComponentTypeIds.WirelessBattery when Enum.IsDefined(typeof(WirelessDeviceCategory), option) =>
-                    new WirelessBatteryWidgetSettings(
-                        WirelessBatteryMatchMode.ByCategory,
-                        (WirelessDeviceCategory)option,
-                        null,
-                        null,
-                        WirelessBatteryDisplayMode.IconAndPercent,
-                        MetricDisplaySettings.DefaultFontSizeDip,
-                        MetricDisplaySettings.DefaultFontWeight),
+                    PaletteBatterySettings((WirelessDeviceCategory)option, preview: true),
                 _ => settings
             };
         }
@@ -571,7 +566,12 @@ public partial class SettingsWindow
         surface.SetUseMenuThemeForContent(true);
         surface.SetMediaSnapshot(CreateLayoutPreviewSnapshot(), advancePlaybackPosition: false);
         surface.SetSpectrum(DesignPreviewSpectrumValues);
-        surface.SetWirelessBatterySnapshot(CreateLayoutPreviewBatterySnapshot());
+        if (settings is WirelessBatteryWidgetSettings battery)
+        {
+            _batteryPaletteSurfaces[surface] = battery;
+            surface.SetWirelessBatterySettings(_wirelessBatteryPluginService.CurrentSettings);
+            surface.SetWirelessBatterySnapshot(BatteryPaletteSnapshot(battery, _wirelessBatteryPluginService.CurrentSnapshot));
+        }
         if (typeId == ComponentTypeIds.Metrics)
         {
             // 性能指标组件的预览数据：占位显示 GPU --。
@@ -1681,7 +1681,8 @@ public partial class SettingsWindow
         surface.DesignHoverSwitchStateChanged += LayoutPreviewSurface_OnHoverSwitchStateChanged;
         surface.SetMediaSnapshot(CreateLayoutPreviewSnapshot(), advancePlaybackPosition: false);
         surface.SetSpectrum(DesignPreviewSpectrumValues);
-        surface.SetWirelessBatterySnapshot(CreateLayoutPreviewBatterySnapshot());
+        surface.SetWirelessBatterySettings(_wirelessBatteryPluginService.CurrentSettings);
+        surface.SetWirelessBatterySnapshot(_wirelessBatteryPluginService.CurrentSnapshot);
         // 主预览中的性能指标组件没有真实指标数据，给出 "GPU --" 占位文本避免显示空白。
         // The metrics widget in the main preview has no real metrics data; show a
         // "GPU --" placeholder instead of a blank box.
@@ -3189,6 +3190,7 @@ public partial class SettingsWindow
             surface.Dispose();
         }
         _layoutPaletteSurfaces.Clear();
+        _batteryPaletteSurfaces.Clear();
     }
 
     // ---------- 细网格放置（GRID-08） ----------
@@ -3239,14 +3241,7 @@ public partial class SettingsWindow
                         14,
                         0),
                 ComponentTypeIds.WirelessBattery when Enum.IsDefined(typeof(WirelessDeviceCategory), option) =>
-                    new WirelessBatteryWidgetSettings(
-                        WirelessBatteryMatchMode.ByCategory,
-                        (WirelessDeviceCategory)option,
-                        null,
-                        null,
-                        WirelessBatteryDisplayMode.IconAndPercent,
-                        MetricDisplaySettings.DefaultFontSizeDip,
-                        MetricDisplaySettings.DefaultFontWeight),
+                    PaletteBatterySettings((WirelessDeviceCategory)option),
                 _ => settings
             };
         }
@@ -3828,9 +3823,11 @@ public partial class SettingsWindow
         object sender,
         MouseButtonEventArgs e)
     {
-        if (_layoutPlacementTool is null)
+        if (_layoutPlacementTool is null) return;
+        for (var target = e.OriginalSource as Visual; target is not null && target != sender;
+             target = VisualTreeHelper.GetParent(target) as Visual)
         {
-            return;
+            if (target is ComboBox { DataContext: ComponentPaletteItemViewModel { BatteryCategory: not null } }) return;
         }
 
         ClearLayoutPlacementTool();
@@ -4400,14 +4397,7 @@ public partial class SettingsWindow
                         14,
                         0),
                 ComponentTypeIds.WirelessBattery when Enum.IsDefined(typeof(WirelessDeviceCategory), option) =>
-                    new WirelessBatteryWidgetSettings(
-                        WirelessBatteryMatchMode.ByCategory,
-                        (WirelessDeviceCategory)option,
-                        null,
-                        null,
-                        WirelessBatteryDisplayMode.IconAndPercent,
-                        MetricDisplaySettings.DefaultFontSizeDip,
-                        MetricDisplaySettings.DefaultFontWeight),
+                    PaletteBatterySettings((WirelessDeviceCategory)option),
                 _ => settings
             };
         }
@@ -4822,6 +4812,7 @@ public partial class SettingsWindow
 
     private void RefreshSelectionText()
     {
+        SyncBatteryPalette();
         LayoutEditorSelectionText.Text = _layoutEditorSelection?.Model switch
         {
             LayoutWidgetElement widget => GetWidgetTitle(widget),

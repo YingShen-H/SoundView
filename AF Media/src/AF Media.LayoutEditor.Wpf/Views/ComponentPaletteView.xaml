@@ -178,7 +178,18 @@
                      VerticalAlignment="Center"
                      Text="{Binding DisplayName}"
                      TextAlignment="Center"
-                     TextTrimming="CharacterEllipsis" />
+                     TextTrimming="CharacterEllipsis">
+            <TextBlock.Style>
+              <Style TargetType="TextBlock">
+                <Setter Property="TextWrapping" Value="Wrap" />
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding BatteryCategory}" Value="{x:Null}">
+                    <Setter Property="TextWrapping" Value="NoWrap" />
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </TextBlock.Style>
+          </TextBlock>
         </Grid>
       </Button>
     </DataTemplate>
@@ -201,11 +212,40 @@
       </ItemsControl>
     </DataTemplate>
 
+    <!-- Keep the picker outside the drag/click target so changing a style cannot place a widget. -->
+    <DataTemplate x:Key="BatteryPaletteItemTemplate">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="1.1*" MinWidth="92" MaxWidth="150" />
+        </Grid.ColumnDefinitions>
+        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource PaletteItemTemplate}" />
+        <StackPanel Grid.Column="1" Margin="4,0,2,0" VerticalAlignment="Center">
+          <TextBlock Text="{DynamicResource Settings.Layout.PropertyBatteryStyle}"
+                     Foreground="{DynamicResource MenuSecondaryTextBrush}" FontSize="11" Margin="2,0,0,4" />
+          <ComboBox MinWidth="0" MinHeight="28" Padding="6,3" FontSize="11.5"
+                    AutomationProperties.Name="{DynamicResource Settings.Layout.PropertyBatteryStyle}"
+                    AutomationProperties.AutomationId="{Binding Token}"
+                    ItemsSource="{Binding BatteryStyles}" DisplayMemberPath="Value"
+                    SelectedValuePath="Key" SelectedValue="{Binding BatteryIconStyle, Mode=TwoWay}" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+
     <DataTemplate x:Key="PaletteLongRowTemplate">
       <ItemsControl ItemsSource="{Binding Items}"
                     HorizontalContentAlignment="Stretch"
-                    ItemContainerStyle="{StaticResource PaletteItemContainerStyle}"
-                    ItemTemplate="{StaticResource PaletteItemTemplate}">
+                    ItemContainerStyle="{StaticResource PaletteItemContainerStyle}">
+        <ItemsControl.Style>
+          <Style TargetType="ItemsControl">
+            <Setter Property="ItemTemplate" Value="{StaticResource BatteryPaletteItemTemplate}" />
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding Items[0].BatteryCategory}" Value="{x:Null}">
+                <Setter Property="ItemTemplate" Value="{StaticResource PaletteItemTemplate}" />
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </ItemsControl.Style>
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
             <UniformGrid Columns="1" />
