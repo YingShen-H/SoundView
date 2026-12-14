@@ -5645,17 +5645,57 @@ public partial class SettingsWindow
             MinWidth = 0,
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
-        var valueText = new TextBlock
+        var maxInputLength = Math.Max(
+            minimum.ToString(CultureInfo.InvariantCulture).Length,
+            maximum.ToString(CultureInfo.InvariantCulture).Length) + 1;
+        var numberInput = new TextBox
         {
-            Text = formatter(value),
+            Text = value.ToString(CultureInfo.InvariantCulture),
             FontSize = 12,
-            TextAlignment = TextAlignment.Center,
-            HorizontalAlignment = HorizontalAlignment.Center,
+            MaxLength = maxInputLength,
+            TextAlignment = TextAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center,
+            AllowDrop = false,
+            Style = TryFindResource("LayoutEditorInlineNumberTextBoxStyle") as Style
+        };
+        DataObject.AddCopyingHandler(numberInput, (_, args) =>
+        {
+            if (args.IsDragDrop)
+            {
+                args.CancelCommand();
+            }
+        });
+        numberInput.PreviewTextInput += (_, args) =>
+        {
+            foreach (var ch in args.Text)
+            {
+                var allowed = char.IsAsciiDigit(ch) || (minimum < 0 && ch == '-');
+                if (!allowed)
+                {
+                    args.Handled = true;
+                    return;
+                }
+            }
+        };
+        var unitText = new TextBlock
+        {
+            Text = ResolveUnitSuffix(formatter(value), value),
+            FontSize = 12,
             VerticalAlignment = VerticalAlignment.Center,
             Focusable = false,
             IsHitTestVisible = false
         };
-        SetDynamicResource(valueText, TextBlock.ForegroundProperty, "MenuPrimaryTextBrush");
+        SetDynamicResource(unitText, TextBlock.ForegroundProperty, "MenuPrimaryTextBrush");
+        var valueContent = new Grid
+        {
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        valueContent.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        valueContent.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        valueContent.Children.Add(numberInput);
+        valueContent.Children.Add(unitText);
+        Grid.SetColumn(unitText, 1);
         var valueBadge = new Border
         {
             MinWidth = 0,
@@ -5664,19 +5704,44 @@ public partial class SettingsWindow
             Padding = new Thickness(6, 4, 6, 4),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(6),
-            Focusable = false,
-            IsHitTestVisible = false,
-            Child = valueText
+            ClipToBounds = true,
+            Cursor = Cursors.IBeam,
+            Child = valueContent
         };
+        void UpdateValueBoxBorder()
+        {
+            var resourceKey = numberInput.IsKeyboardFocused
+                ? "SliderFillBrush"
+                : valueBadge.IsMouseOver
+                    ? "LayoutEditorAccentBrush"
+                    : "MenuBorderBrush";
+            SetDynamicResource(valueBadge, Border.BorderBrushProperty, resourceKey);
+        }
         SetDynamicResource(valueBadge, Border.BackgroundProperty, "MenuBackdropSurfaceBrush");
-        SetDynamicResource(valueBadge, Border.BorderBrushProperty, "MenuBorderBrush");
-        var requiredWidth = MeasureSliderBadgeWidth(valueBadge, valueText, formatter, value, minimum, maximum, sampleValues);
+        UpdateValueBoxBorder();
+        valueBadge.MouseEnter += (_, _) => UpdateValueBoxBorder();
+        valueBadge.MouseLeave += (_, _) => UpdateValueBoxBorder();
+        numberInput.GotKeyboardFocus += (_, _) => UpdateValueBoxBorder();
+        numberInput.LostKeyboardFocus += (_, _) => UpdateValueBoxBorder();
+        valueBadge.MouseLeftButtonDown += (_, args) =>
+        {
+            if (!numberInput.IsKeyboardFocused)
+            {
+                numberInput.Focus();
+                numberInput.SelectAll();
+                args.Handled = true;
+            }
+        };
+        var requiredWidth = MeasureSliderBadgeWidth(valueBadge, unitText, formatter, value, minimum, maximum, sampleValues);
         valueBadge.Width = requiredWidth;
         _activeSliderBadgeRows?.Add((valueBadge, requiredWidth));
+        var currentValue = value;
         slider.ValueChanged += (_, _) =>
         {
-            valueText.Text = formatter(
-                Math.Clamp((int)Math.Round(slider.Value), minimum, maximum));
+            var rounded = Math.Clamp((int)Math.Round(slider.Value), minimum, maximum);
+            currentValue = rounded;
+            numberInput.Text = rounded.ToString(CultureInfo.InvariantCulture);
+            unitText.Text = ResolveUnitSuffix(formatter(rounded), rounded);
         };
         var sliderDragInProgress = false;
         var sliderCommitQueued = false;
@@ -5722,6 +5787,35 @@ public partial class SettingsWindow
                 new Action(CommitSlider));
         };
         slider.KeyUp += (_, _) => CommitSlider();
+        void CommitInput()
+        {
+            if (!int.TryParse(numberInput.Text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed))
+            {
+                numberInput.Text = currentValue.ToString(CultureInfo.InvariantCulture);
+                unitText.Text = ResolveUnitSuffix(formatter(currentValue), currentValue);
+                return;
+            }
+
+            parsed = Math.Clamp(parsed, minimum, maximum);
+            currentValue = parsed;
+            slider.Value = parsed;
+            numberInput.Text = parsed.ToString(CultureInfo.InvariantCulture);
+            unitText.Text = ResolveUnitSuffix(formatter(parsed), parsed);
+            if (parsed != value)
+            {
+                update(parsed);
+            }
+        }
+
+        numberInput.LostFocus += (_, _) => CommitInput();
+        numberInput.KeyDown += (_, e) =>
+        {
+            if (e.Key == Key.Enter)
+            {
+                CommitInput();
+                e.Handled = true;
+            }
+        };
         controlGroup.Children.Add(slider);
         controlGroup.Children.Add(valueBadge);
         Grid.SetColumn(valueBadge, 1);
@@ -5845,6 +5939,14 @@ public partial class SettingsWindow
 
     private static string FormatBandCount(int value) =>
         Loc.Get(value == 1 ? "Settings.Layout.UnitBand" : "Settings.Layout.UnitBands", value);
+
+    private static string ResolveUnitSuffix(string formatted, int value)
+    {
+        var numberText = value.ToString(CultureInfo.InvariantCulture);
+        return formatted.StartsWith(numberText, StringComparison.Ordinal)
+            ? formatted[numberText.Length..]
+            : string.Empty;
+    }
 
     private double MeasureSliderBadgeWidth(
         Border badge,

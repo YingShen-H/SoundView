@@ -708,6 +708,31 @@
       </Setter>
     </Style>
 
+    <Style x:Key="LayoutEditorInlineNumberTextBoxStyle" TargetType="TextBox">
+      <Setter Property="Foreground" Value="{DynamicResource MenuPrimaryTextBrush}" />
+      <Setter Property="CaretBrush" Value="{DynamicResource MenuPrimaryTextBrush}" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <ScrollViewer x:Name="PART_ContentHost"
+                          Margin="0"
+                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                          Focusable="False"
+                          Style="{x:Null}"
+                          HorizontalScrollBarVisibility="Hidden"
+                          VerticalScrollBarVisibility="Disabled" />
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
     <Style x:Key="LayoutEditorExpanderStyle" TargetType="Expander">
       <Setter Property="Foreground" Value="{DynamicResource MenuPrimaryTextBrush}" />
       <Setter Property="Background" Value="{DynamicResource MenuBackdropSurfaceBrush}" />

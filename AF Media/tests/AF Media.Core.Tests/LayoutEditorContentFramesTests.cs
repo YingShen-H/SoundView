@@ -558,14 +558,13 @@ public sealed class LayoutEditorContentFramesTests
                                 foreach (var slider in sliders)
                                 {
                                     var controlGroup = (Grid)VisualTreeHelper.GetParent(slider);
-                                    Assert.AreEqual(0, controlGroup.Children.OfType<TextBox>().Count(),
-                                        $"Slider row value display should not use editable/selectable TextBox (lang={languageUri}, item={item.Header}).");
                                     var badge = controlGroup.Children.OfType<Border>().Single();
-                                    var valueText = (TextBlock)badge.Child;
-                                    Assert.IsFalse(badge.Focusable);
-                                    Assert.IsFalse(badge.IsHitTestVisible);
-                                    Assert.IsFalse(valueText.Focusable);
-                                    Assert.IsFalse(valueText.IsHitTestVisible);
+                                    var valueContent = (Grid)badge.Child;
+                                    var numberInput = valueContent.Children.OfType<TextBox>().Single();
+                                    var unitText = valueContent.Children.OfType<TextBlock>().Single();
+                                    Assert.IsFalse(numberInput.AllowDrop);
+                                    Assert.IsFalse(unitText.Focusable);
+                                    Assert.IsFalse(unitText.IsHitTestVisible);
                                     totalSliderRowsChecked++;
 
                                     var samples = new List<double> { slider.Minimum, slider.Maximum };
@@ -579,22 +578,25 @@ public sealed class LayoutEditorContentFramesTests
                                         slider.Value = sample;
                                         Layout();
 
+                                        Assert.IsTrue(
+                                            int.TryParse(numberInput.Text.Trim(), out _),
+                                            $"Editable part '{numberInput.Text}' should be numeric only (lang={languageUri}, item={item.Header}).");
                                         Assert.IsFalse(
-                                            int.TryParse(valueText.Text.Trim(), out _),
-                                            $"Slider value '{valueText.Text}' is missing a unit (lang={languageUri}, item={item.Header}).");
+                                            string.IsNullOrWhiteSpace(unitText.Text),
+                                            $"Slider value '{numberInput.Text}' is missing a non-editable unit suffix (lang={languageUri}, item={item.Header}).");
 
                                         var typeface = new Typeface(
-                                            valueText.FontFamily,
-                                            valueText.FontStyle,
-                                            valueText.FontWeight,
-                                            valueText.FontStretch);
+                                            unitText.FontFamily,
+                                            unitText.FontStyle,
+                                            unitText.FontWeight,
+                                            unitText.FontStretch);
                                         var dpi = VisualTreeHelper.GetDpi(window).PixelsPerDip;
                                         var formatted = new FormattedText(
-                                            valueText.Text,
+                                            numberInput.Text + unitText.Text,
                                             System.Globalization.CultureInfo.CurrentUICulture,
-                                            valueText.FlowDirection,
+                                            unitText.FlowDirection,
                                             typeface,
-                                            valueText.FontSize,
+                                            unitText.FontSize,
                                             Brushes.Black,
                                             dpi);
 
@@ -604,8 +606,25 @@ public sealed class LayoutEditorContentFramesTests
                                         Assert.IsLessThanOrEqualTo(
                                             innerAvailableWidth + 0.5,
                                             formatted.WidthIncludingTrailingWhitespace,
-                                            $"Text '{valueText.Text}' clipped in badge (text={formatted.WidthIncludingTrailingWhitespace:F1}, inner={innerAvailableWidth:F1}, badgeWidth={badge.Width:F1}, lang={languageUri}, width={testWidth}).");
+                                            $"Text '{numberInput.Text}{unitText.Text}' clipped in badge (text={formatted.WidthIncludingTrailingWhitespace:F1}, inner={innerAvailableWidth:F1}, badgeWidth={badge.Width:F1}, lang={languageUri}, width={testWidth}).");
+                                        Assert.IsLessThanOrEqualTo(
+                                            innerAvailableWidth + 0.5,
+                                            valueContent.ActualWidth,
+                                            $"Content width exceeded badge inner width for '{numberInput.Text}{unitText.Text}' (content={valueContent.ActualWidth:F1}, inner={innerAvailableWidth:F1}, lang={languageUri}, width={testWidth}).");
                                     }
+
+                                    var editedTarget = (int)Math.Round(slider.Maximum);
+                                    numberInput.Text = editedTarget.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                                    numberInput.RaiseEvent(new System.Windows.Input.KeyEventArgs(
+                                        System.Windows.Input.Keyboard.PrimaryDevice,
+                                        PresentationSource.FromVisual(window)!,
+                                        0,
+                                        System.Windows.Input.Key.Enter)
+                                    {
+                                        RoutedEvent = UIElement.KeyDownEvent
+                                    });
+                                    Layout();
+                                    Assert.AreEqual(editedTarget, (int)Math.Round(slider.Value));
                                 }
                             }
                         }
