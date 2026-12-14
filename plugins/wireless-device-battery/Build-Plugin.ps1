@@ -31,6 +31,16 @@ Add-Content -LiteralPath (Join-Path $src 'Cargo.toml') -Value @'
 name = "SoundView"
 path = "src/bin/soundview_plugin.rs"
 '@
+# Register the additional keyboard driver in both full and receiver-only scans.
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'lofree.rs') -Destination (Join-Path $src 'src/drivers/lofree.rs')
+Replace-SourceText 'src/drivers/mod.rs' 'pub mod sonix;' @'
+pub mod sonix;
+pub mod lofree;
+'@
+Replace-SourceText 'src/device.rs' '    drivers::sonix::poll(&mut ctx);' @'
+    drivers::sonix::poll(&mut ctx);
+    drivers::lofree::poll(&mut ctx);
+'@
 # A sleeping receiver slot reports the paired serial, even when the mouse does not reply.
 # The standalone taskbar app deliberately uses a slot key. Only the plugin uses the unit key here.
 Replace-SourceText 'src/drivers/logitech.rs' @'
@@ -41,12 +51,18 @@ Replace-SourceText 'src/drivers/logitech.rs' @'
                 s.key = format!("logi:unit:{serial:08X}");
             }
 '@
-Replace-SourceText 'build.rs' '"BatteryHub - battery levels of wireless devices", None' '"SoundView Wireless Battery Plugin", Some("SoundView.exe")'
+# The resource description and the upstream helper's lookup must match.
+$upstreamDescription = '"BatteryHub - battery levels of wireless devices"'
+$pluginDescription = '"SoundView Wireless Battery Plugin"'
+Replace-SourceText 'build.rs' ($upstreamDescription + ', None') ($pluginDescription + ', Some("SoundView.exe")')
+Replace-SourceText 'src/cpuhelper.rs' $upstreamDescription $pluginDescription
 Replace-SourceText 'res/resources.rs' '"BatteryHub"' '"SoundView"'
 Copy-Item -LiteralPath (Join-Path $root 'src/SoundView/icon.ico') -Destination (Join-Path $src 'res/batteryhub.ico') -Force
 [IO.File]::WriteAllText((Join-Path $src 'VERSION'), $manifest.version)
 Push-Location -LiteralPath $src
 try {
+    & $cargo test --locked --release --lib drivers::lofree::
+    if ($LASTEXITCODE) { throw 'Lofree receiver tests failed.' }
     & $cargo test --locked --release --bin SoundView
     if ($LASTEXITCODE) { throw 'Battery plugin tests failed.' }
     & $cargo build --locked --release --bin SoundView

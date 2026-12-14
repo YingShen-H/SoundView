@@ -538,7 +538,8 @@ fn snapshot_to_json(
 // Only restore the paired unit reported by this scan, never all devices in history.
 // A cached level keeps its measurement time and must not trigger DPI writes or alerts.
 fn sleeping_reading(mut status: DeviceStatus, history: &History, keep_secs: u64, now: u64) -> Option<TrackedDevice> {
-    if status.connected || status.hw.is_none() || !status.key.starts_with("logi:unit:") {
+    let known_unit = status.key.starts_with("logi:unit:") || status.key.starts_with("lofree:");
+    if status.connected || status.hw.is_none() || !known_unit {
         return None;
     }
     let point = history.latest(&status.key)?;
@@ -594,9 +595,14 @@ fn update_tracked(
                     tracked.remove(&s.key);
                 }
             } else if config.history_enabled
-                && let Some(entry) = sleeping_reading(s, history, keep_asleep_sec, now_unix_secs())
+                && let Some(entry) = sleeping_reading(s.clone(), history, keep_asleep_sec, now_unix_secs())
             {
                 tracked.insert(entry.status.key.clone(), entry);
+            }
+            // An explicit link-down response identifies the keyboard even before its first
+            // reading. Never turn a missing measurement into 0% or a new history point.
+            if keep_asleep_sec > 0 && s.asleep && s.key.starts_with("lofree:") {
+                tracked.entry(s.key.clone()).or_insert(TrackedDevice { status: s, seen: now });
             }
             continue;
         }
@@ -1108,6 +1114,57 @@ mod tests {
             connected: false,
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn lofree_sleep_restores_only_the_last_reading_for_that_receiver() {
+        let mut history = History::default();
+        let key = "lofree:flow:05ac:024f:container:{one}";
+        history.record(key, 1_000, 35, true, false, 60);
+        let sleeping = DeviceStatus {
+            key: key.into(),
+            kind: batteryhub::DeviceKind::Keyboard,
+            hw: Some((0x05ac, 0x024f)),
+            connected: false,
+            ..Default::default()
+        };
+        let restored = sleeping_reading(sleeping.clone(), &history, 300, 1_030).expect("same sleeping receiver");
+        assert_eq!(restored.status.percent, 35);
+        assert_eq!(restored.status.measured_at, Some(1_000));
+        assert!(restored.status.asleep && !restored.status.charging);
+        assert!(sleeping_reading(sleeping.clone(), &history, 300, 1_301).is_none());
+        let other = DeviceStatus { key: "lofree:flow:05ac:024f:container:{two}".into(), ..sleeping };
+        assert!(sleeping_reading(other, &history, 300, 1_030).is_none());
+    }
+
+    #[test]
+    fn lofree_sleep_before_first_measurement_is_visible_but_never_zero() {
+        let mut history = History::default();
+        let mut tracked = BTreeMap::new();
+        let config = PluginConfig { history_enabled: true, keep_asleep_sec: 120, ..Default::default() };
+        let idle = DeviceStatus {
+            key: "lofree:flow:05ac:024f:container:{first}".into(),
+            kind: batteryhub::DeviceKind::Keyboard,
+            hw: Some((0x05ac, 0x024f)),
+            connected: false,
+            asleep: true,
+            ..Default::default()
+        };
+        for _ in 0..2 {
+            update_tracked(&mut tracked, vec![idle.clone()], &config, &history);
+            let item = &tracked[&idle.key].status;
+            assert!(item.asleep && !item.connected && item.measured_at.is_none());
+            assert!(device_to_json(item, &history, true, 1_000).contains("\"percent\":null"));
+            record_history(&tracked, &mut history, &config, 1_000);
+            assert!(history.latest(&idle.key).is_none());
+        }
+        let live = DeviceStatus { connected: true, asleep: false, percent: 35, ..idle.clone() };
+        update_tracked(&mut tracked, vec![live], &config, &history);
+        assert_eq!(tracked.len(), 1);
+        assert_eq!(tracked[&idle.key].status.percent, 35);
+        assert!(!tracked[&idle.key].status.asleep);
+        update_tracked(&mut tracked, vec![idle], &PluginConfig { keep_asleep_sec: 0, ..config }, &history);
+        assert!(tracked.is_empty());
     }
 
     #[test]
