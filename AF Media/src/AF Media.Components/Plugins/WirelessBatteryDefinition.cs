@@ -21,19 +21,31 @@ public sealed class WirelessBatteryDefinition : ComponentDefinitionBase<Wireless
 
     public override WirelessBatterySettings CreateDefault() => new();
 
+    public static double IconSizeDip(WirelessBatteryIconStyle style, int fontSizeDip)
+    {
+        var size = MetricDisplaySettings.NormalizeFontSizeDip(fontSizeDip);
+        return style == WirelessBatteryIconStyle.Plain
+            ? Math.Clamp(Math.Round(size * 1.27, 1), 14, 30)
+            : Math.Clamp(Math.Round(size * 1.65, 1), 18, 30);
+    }
+
     public override ComponentMeasureResult Measure(
         WirelessBatterySettings settings,
         ComponentMeasureContext context)
     {
-        var preferredDip = settings.DisplayMode switch
+        var font = MetricDisplaySettings.NormalizeFontSizeDip(settings.FontSizeDip);
+        var icon = IconSizeDip(settings.IconStyle, font);
+        // Size the grid for a typical two-digit percentage. The view scales wider
+        // readings (100%, bold fonts) within that footprint instead of moving neighbors.
+        var (width, height) = settings.DisplayMode switch
         {
-            WirelessBatteryDisplayMode.IconOnly => 24,
-            WirelessBatteryDisplayMode.PercentOnly => 36,
-            _ => 56
+            WirelessBatteryDisplayMode.IconOnly => (icon, icon),
+            WirelessBatteryDisplayMode.PercentOnly => (font * 2.1, font * 1.35),
+            _ => (56d, 24d)
         };
         return Result(
-            ToCells(preferredDip, context.CellSizeDip),
-            ToCells(24, context.CellSizeDip),
+            ToCells(width, context.CellSizeDip),
+            ToCells(height, context.CellSizeDip),
             1,
             1,
             true,

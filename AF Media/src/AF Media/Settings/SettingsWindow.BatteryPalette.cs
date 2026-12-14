@@ -97,7 +97,7 @@ public partial class SettingsWindow
         return preview ? settings : settings with
         {
             MatchMode = WirelessBatteryMatchMode.ByCategory, DeviceCategory = category,
-            TargetDeviceKey = null, TargetDeviceName = null
+            TargetDeviceKey = null, TargetDeviceName = null, CombinedSize = null
         };
     }
 

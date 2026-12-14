@@ -1,5 +1,7 @@
 using AFMedia.Components.BuiltIn.Audio;
 using AFMedia.Components.Abstractions;
+using AFMedia.Components.Plugins;
+using AFMedia.Components.Wpf.Plugins.WirelessBattery;
 using AFMedia.Components.BuiltIn.Media;
 using AFMedia.Components.BuiltIn.Playback;
 using AFMedia.Components.BuiltIn.System;
@@ -29,6 +31,46 @@ namespace AFMedia.Core.Tests;
 [DoNotParallelize]
 public sealed class ComponentViewModelTests
 {
+    [STATestMethod]
+    public void BatteryFitsShortTaskbarCellsWithoutLeavingHiddenContentOrPadding()
+    {
+        foreach (var mode in Enum.GetValues<WirelessBatteryDisplayMode>())
+        foreach (var style in Enum.GetValues<WirelessBatteryIconStyle>())
+        foreach (var (width, height, font) in new[] { (64, 16, 11), (8, 8, 24), (80, 40, 11) })
+        {
+            var model = new WirelessBatteryViewModel("mouse", new WirelessBatterySettings(
+                DeviceCategory: WirelessDeviceCategory.Mouse, DisplayMode: mode, FontSizeDip: font, IconStyle: style))
+            {
+                IsConnected = true, IsCharging = true, DisplayText = "100%", BatteryPercent = 100
+            };
+            var view = new WirelessBatteryView { DataContext = model };
+            var size = new Size(width, height);
+            view.Measure(size);
+            view.Arrange(new Rect(size));
+            view.UpdateLayout();
+
+            var button = (Button)view.FindName("BatteryButton");
+            var panel = FindVisualChildren<StackPanel>(view).Single();
+            var visible = panel.Children.OfType<FrameworkElement>().Where(e => e.Visibility == Visibility.Visible).ToList();
+            var context = $"{mode}, {style}, {width}x{height}";
+            Assert.HasCount(mode == WirelessBatteryDisplayMode.IconAndPercent ? 3 : 1, visible, context);
+            if (mode == WirelessBatteryDisplayMode.PercentOnly) Assert.AreEqual("100%", ((TextBlock)visible.Single()).Text);
+            if (mode == WirelessBatteryDisplayMode.IconOnly) Assert.IsInstanceOfType<Grid>(visible.Single());
+            var frame = new Rect(size);
+            frame.Inflate(0.05, 0.05);
+            foreach (var visual in visible.Append(button))
+            {
+                var content = visual.TransformToAncestor(view).TransformBounds(new Rect(visual.RenderSize));
+                Assert.IsTrue(content.Width > 0 && content.Height > 0 && frame.Contains(content), $"{context}: {content}");
+            }
+            if (mode != WirelessBatteryDisplayMode.IconAndPercent && width == 80)
+            {
+                Assert.AreEqual(visible.Single().ActualWidth, button.ActualWidth, 0.1, context);
+                Assert.AreEqual(visible.Single().ActualHeight, button.ActualHeight, 0.1, context);
+            }
+        }
+    }
+
     [STATestMethod]
     public void ArtworkViewClipsImageContentToConfiguredCornerRadius()
     {

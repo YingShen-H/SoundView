@@ -96,4 +96,11 @@ public sealed record WirelessBatteryWidgetSettings(
     WirelessBatteryDisplayMode DisplayMode = WirelessBatteryDisplayMode.IconAndPercent,
     int FontSizeDip = MetricDisplaySettings.DefaultFontSizeDip,
     int FontWeight = MetricDisplaySettings.DefaultFontWeight,
-    WirelessBatteryIconStyle IconStyle = WirelessBatteryIconStyle.Plain) : WidgetSettings;
+    WirelessBatteryIconStyle IconStyle = WirelessBatteryIconStyle.Plain) : WidgetSettings
+{
+    // A compact widget can outlive the editor or move to a different slot. Restore size, never position.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BatteryGridSize? CombinedSize { get; init; }
+}
+
+public sealed record BatteryGridSize(int Width, int Height);

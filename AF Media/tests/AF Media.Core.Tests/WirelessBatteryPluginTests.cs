@@ -8,6 +8,7 @@ using AFMedia.Controls;
 using SettingsWindow = AFMedia.Settings.SettingsWindow;
 using AFMedia.Components.Wpf.Plugins.WirelessBattery;
 using AFMedia.Layout.Defaults;
+using AFMedia.Layout.Editing;
 using AFMedia.Layout.Models;
 using AFMedia.Layout.Widgets;
 using AFMedia.LayoutEditor.Wpf.ViewModels;
@@ -110,6 +111,45 @@ public sealed class WirelessBatteryPluginTests
             {
                 Directory.Delete(root, recursive: true);
             }
+        }
+    }
+
+    [TestMethod]
+    public void CompactModesFreeGridCellsAndRestoreOnlyTheSpaceStillAvailable()
+    {
+        var settings = new WirelessBatteryWidgetSettings(DeviceCategory: WirelessDeviceCategory.Mouse);
+        var original = new LayoutGridRect(9, 0, 8, 2);
+        var widget = new LayoutWidgetElement("mouse", true, LayoutGeometry.Auto, ComponentTypeIds.WirelessBattery,
+            settings, GridBounds: original);
+        var container = LayoutGridConstraintService.CreateContainer(LayoutContainerKind.Static) with
+        {
+            InstanceId = "always-trailing", GridBounds = new LayoutGridRect(0, 0, 18, 5),
+            PrimarySlot = new LayoutSlot("primary", [widget])
+        };
+        var profile = new LayoutProfile(LayoutProfileKey.Horizontal, PlayerLayoutMode.Horizontal,
+            LayoutSurfaceSettings.Default, LayoutGridSettings.Default, [container], []);
+        Assert.AreEqual(original with { Width = 2 }, Switch(WirelessBatteryDisplayMode.IconOnly));
+        Assert.AreEqual(original with { Width = 3 }, Switch(WirelessBatteryDisplayMode.PercentOnly));
+        profile = JsonSerializer.Deserialize<LayoutProfile>(JsonSerializer.Serialize(profile))!;
+        Assert.AreEqual(original, Switch(WirelessBatteryDisplayMode.IconAndPercent));
+        Assert.AreEqual(settings, Current().Settings);
+
+        Switch(WirelessBatteryDisplayMode.IconOnly);
+        var neighbor = widget with { InstanceId = "other", GridBounds = new LayoutGridRect(13, 0, 3, 2) };
+        var add = LayoutGridConstraintService.TryAddWidget(profile, container.InstanceId, LayoutSlotKind.Primary, neighbor);
+        Assert.IsTrue(add.Success, add.Failure.ToString());
+        profile = add.Updated!;
+        Assert.AreEqual(original with { Width = 4 }, Switch(WirelessBatteryDisplayMode.IconAndPercent));
+        Assert.AreEqual(neighbor, LayoutElementQueryService.Find(profile, neighbor.InstanceId));
+        Assert.AreEqual(container.GridBounds, profile.Containers.Single().GridBounds);
+
+        LayoutWidgetElement Current() => (LayoutWidgetElement)LayoutElementQueryService.Find(profile, widget.InstanceId)!;
+        LayoutGridRect Switch(WirelessBatteryDisplayMode mode)
+        {
+            var next = ((WirelessBatteryWidgetSettings)Current().Settings) with { DisplayMode = mode };
+            Assert.IsTrue(LayoutPropertyEditService.TryUpdateWidgetSettings(profile, widget.InstanceId, next, out var updated));
+            profile = updated;
+            return Current().GridBounds!;
         }
     }
 

@@ -1,6 +1,7 @@
 using AFMedia.Layout.Models;
 using AFMedia.Layout.Widgets;
 using AFMedia.Components.Abstractions;
+using AFMedia.Components.Plugins;
 using AFMedia.Services;
 
 namespace AFMedia.Layout.Editing;
@@ -21,12 +22,41 @@ public static class LayoutPropertyEditService
         LayoutProfile profile,
         string instanceId,
         WidgetSettings settings,
-        out LayoutProfile updated) =>
-        TryUpdateElement(profile, instanceId,
+        out LayoutProfile updated)
+    {
+        if (settings is WirelessBatteryWidgetSettings next &&
+            LayoutElementQueryService.Find(profile, instanceId) is LayoutWidgetElement
+            { Settings: WirelessBatteryWidgetSettings previous, GridBounds: { } bounds } widget &&
+            (previous.DisplayMode != next.DisplayMode ||
+             (next.DisplayMode != WirelessBatteryDisplayMode.IconAndPercent &&
+              (previous.FontSizeDip != next.FontSizeDip || previous.IconStyle != next.IconStyle))))
+        {
+            var combined = previous.DisplayMode == WirelessBatteryDisplayMode.IconAndPercent
+                ? new BatteryGridSize(bounds.Width, bounds.Height)
+                : previous.CombinedSize;
+            var compact = next.DisplayMode != WirelessBatteryDisplayMode.IconAndPercent;
+            settings = next with { CombinedSize = compact ? combined : null };
+            var (width, height) = WidgetMeasurementService.MeasureRequiredCells(profile, widget with { Settings = settings });
+            if (!compact && combined is { Width: > 0 and <= LayoutGridSettings.MaximumColumns,
+                                           Height: > 0 and <= LayoutGridSettings.MaximumRows })
+            {
+                (width, height) = (combined.Width, combined.Height);
+            }
+
+            // The released cells may now belong to another widget. Use the editor's
+            // boundary solver, keeping the origin, siblings and container fixed.
+            var resize = LayoutGridConstraintService.TryResizeToBoundary(profile, instanceId,
+                0, 0, width - bounds.Width, height - bounds.Height,
+                expandWidgetOwner: false, reflowAdjacentContainers: false);
+            profile = resize.Updated ?? profile;
+        }
+
+        return TryUpdateElement(profile, instanceId,
             element => element is LayoutWidgetElement widget
                 ? widget with { Settings = settings }
                 : element,
             out updated);
+    }
 
     public static bool TryResetWidgetProperties(
         LayoutProfile profile,

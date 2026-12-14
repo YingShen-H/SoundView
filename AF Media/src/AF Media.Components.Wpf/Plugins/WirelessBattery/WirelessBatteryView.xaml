@@ -5,8 +5,9 @@
              HorizontalContentAlignment="Stretch"
              VerticalContentAlignment="Stretch">
   <Button x:Name="BatteryButton"
-          MinHeight="24"
-          Padding="5,0"
+          MinWidth="0"
+          MinHeight="0"
+          Padding="0"
           BorderThickness="0"
           Background="Transparent"
           HorizontalContentAlignment="Center"
@@ -22,6 +23,16 @@
           PreviewMouseRightButtonUp="BatteryButton_OnPreviewMouseRightButtonUp"
           ContextMenuOpening="BatteryButton_OnContextMenuOpening"
           IsEnabled="{Binding IsEnabled}">
+    <Button.Style>
+      <Style TargetType="Button">
+        <Style.Triggers>
+          <DataTrigger Binding="{Binding IsCompact}" Value="True">
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+          </DataTrigger>
+        </Style.Triggers>
+      </Style>
+    </Button.Style>
     <Button.Template>
       <ControlTemplate TargetType="Button">
         <Border x:Name="HostBorder"
@@ -90,7 +101,6 @@
                    FontFamily="{DynamicResource AppTextFontFamily}"
                    FontWeight="{Binding TextFontWeight}"
                    VerticalAlignment="Center"
-                   TextTrimming="CharacterEllipsis"
                    TextWrapping="NoWrap">
           <TextBlock.Style>
             <Style TargetType="TextBlock">

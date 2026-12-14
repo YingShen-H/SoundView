@@ -47,13 +47,12 @@ public partial class WirelessBatteryViewModel : ComponentViewModelBase
     public double FontSizeDip => MetricDisplaySettings.NormalizeFontSizeDip(Settings.FontSizeDip);
     public FontWeight TextFontWeight =>
         FontWeight.FromOpenTypeWeight(MetricDisplaySettings.NormalizeFontWeight(Settings.FontWeight));
-    public double IconBoxSizeDip => Settings.IconStyle == WirelessBatteryIconStyle.Plain
-        ? Math.Clamp(Math.Round(FontSizeDip * 1.27, 1), 14, 30)
-        : Math.Clamp(Math.Round(FontSizeDip * 1.65, 1), 18, 30);
+    public bool IsCompact => Settings.DisplayMode != WirelessBatteryDisplayMode.IconAndPercent;
+    public double IconBoxSizeDip => WirelessBatteryDefinition.IconSizeDip(Settings.IconStyle, Settings.FontSizeDip);
     public double IconFontSizeDip => Math.Clamp(Math.Round(FontSizeDip * 1.15, 1), 12, 26);
     public Thickness TextMargin => ShowIcon ? new Thickness(4, 0, 0, 0) : new Thickness(0);
     public double DisplayOpacity => !IsConnected ? 0.42 : IsAsleep ? 0.65 : 1.0;
-    public bool ShowChargingBolt => IsCharging && ShowChargingIndicator;
+    public bool ShowChargingBolt => !IsCompact && IsCharging && ShowChargingIndicator;
     public int BatteryTone
     {
         get
