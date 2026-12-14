@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using AFMedia.Layout.Defaults;
 using AFMedia.Layout.Serialization;
 
 namespace AFMedia.Services;
@@ -22,6 +23,7 @@ public sealed record LayoutPreviewConfigurationState(
 /// </summary>
 public static class LayoutPreviewConfigurationService
 {
+    public const string DefaultConfigurationName = "默认配置";
     private const string ConfigurationDirectoryName = "profiles";
     private const string ConfigurationFileName = "preview-configurations.json";
     private const string BackupFileName = "preview-configurations.json.bak";
@@ -45,6 +47,39 @@ public static class LayoutPreviewConfigurationService
     public static string ConfigurationFilePath => Path.Combine(
         ConfigurationDataPathService.GetAfMediaProfilesDirectory(),
         ConfigurationFileName);
+
+    public static bool IsDefaultConfigurationName(string? name) =>
+        !string.IsNullOrWhiteSpace(name) &&
+        string.Equals(name.Trim(), DefaultConfigurationName, StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsBuiltInDefault(LayoutPreviewConfiguration? configuration) =>
+        configuration is not null && IsDefaultConfigurationName(configuration.Name);
+
+    public static LayoutPreviewConfiguration CreateDefaultConfiguration() => new(
+        DefaultConfigurationName,
+        DateTimeOffset.MinValue,
+        LayoutDocumentNormalizer.Normalize(LayoutDefaultTemplates.LoadDocument()));
+
+    public static IReadOnlyList<LayoutPreviewConfiguration> ExcludeBuiltInDefault(
+        IEnumerable<LayoutPreviewConfiguration> configurations) =>
+        Normalize(configurations.Where(configuration => !IsBuiltInDefault(configuration)));
+
+    public static IReadOnlyList<LayoutPreviewConfiguration> MergeWithDefault(
+        IEnumerable<LayoutPreviewConfiguration> configurations)
+    {
+        var customConfigurations = ExcludeBuiltInDefault(configurations);
+        var merged = new List<LayoutPreviewConfiguration>(customConfigurations.Count + 1)
+        {
+            CreateDefaultConfiguration()
+        };
+        merged.AddRange(customConfigurations);
+        return merged;
+    }
+
+    public static LayoutPreviewConfigurationState WithBuiltInDefault(
+        LayoutPreviewConfigurationState state) => new(
+        MergeWithDefault(state.Configurations),
+        state.ActiveConfigurationName);
 
     public static LayoutPreviewConfigurationState LoadState()
     {
@@ -258,6 +293,11 @@ public static class LayoutPreviewConfigurationService
         if (activeConfigurationName is null or "")
         {
             return activeConfigurationName;
+        }
+
+        if (IsDefaultConfigurationName(activeConfigurationName))
+        {
+            return DefaultConfigurationName;
         }
 
         return configurations

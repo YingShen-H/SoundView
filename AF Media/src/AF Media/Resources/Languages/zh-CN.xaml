@@ -199,6 +199,8 @@
   <sys:String x:Key="Settings.Layout.EditorUndo">撤销</sys:String>
   <sys:String x:Key="Settings.Layout.EditorRedo">重做</sys:String>
   <sys:String x:Key="Settings.Layout.EditorConfiguration">配置选择</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorDefaultConfiguration">默认配置</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorDefaultConfigurationReserved">“{0}”为内置默认配置，不可删除或覆盖，请使用其他名称。</sys:String>
   <sys:String x:Key="Settings.Layout.EditorSaveConfiguration">保存配置</sys:String>
   <sys:String x:Key="Settings.Layout.EditorConfigurationName">保存预览配置</sys:String>
   <sys:String x:Key="Settings.Layout.EditorConfigurationNamePrompt">请输入配置名称</sys:String>

@@ -403,6 +403,11 @@ public static class ConfigurationTransferService
             return activeConfigurationName;
         }
 
+        if (LayoutPreviewConfigurationService.IsDefaultConfigurationName(activeConfigurationName))
+        {
+            return LayoutPreviewConfigurationService.DefaultConfigurationName;
+        }
+
         return configurations
             .FirstOrDefault(configuration => string.Equals(
                 configuration.Name,

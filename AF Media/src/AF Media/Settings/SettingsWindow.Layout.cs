@@ -204,19 +204,21 @@ public partial class SettingsWindow
         _layoutInputRouter.MouseLeave += LayoutEditorCanvas_OnMouseLeave;
         _layoutInputRouter.PreviewKeyDown += LayoutEditorCanvas_OnPreviewKeyDown;
         LayoutPaletteView.PreviewFactory = item => CreatePalettePreview(item.Token);
-        var configurationState = LayoutPreviewConfigurationService.LoadState();
+        var rawConfigurationState = LayoutPreviewConfigurationService.LoadState();
+        var configurationState = LayoutPreviewConfigurationService.WithBuiltInDefault(rawConfigurationState);
         _layoutPreviewConfigurations = configurationState.Configurations;
         _selectedLayoutPreviewConfigurationName =
             LayoutPreviewConfigurationService.ResolveInitialActiveName(
                 configurationState,
                 _coordinator.Current.Layout);
-        if (configurationState.ActiveConfigurationName is null &&
-            _selectedLayoutPreviewConfigurationName is not null)
+        if (rawConfigurationState.ActiveConfigurationName is null &&
+            _selectedLayoutPreviewConfigurationName is not null &&
+            System.IO.File.Exists(LayoutPreviewConfigurationService.ConfigurationFilePath))
         {
             try
             {
                 LayoutPreviewConfigurationService.Save(
-                    _layoutPreviewConfigurations,
+                    LayoutPreviewConfigurationService.ExcludeBuiltInDefault(_layoutPreviewConfigurations),
                     _selectedLayoutPreviewConfigurationName);
             }
             catch (Exception exception)
@@ -2118,6 +2120,7 @@ public partial class SettingsWindow
         // 删除按钮默认折叠：选择框收起时只显示配置名称，展开下拉后才出现。
         // The delete button starts collapsed: the closed combo shows only the name and
         // the button appears once the dropdown opens.
+        var isBuiltInDefault = LayoutPreviewConfigurationService.IsBuiltInDefault(configuration);
         var isActive = string.Equals(
             configuration.Name,
             _selectedLayoutPreviewConfigurationName,
@@ -2126,25 +2129,12 @@ public partial class SettingsWindow
             !LayoutPreviewConfigurationService.AreLayoutsEquivalent(
                 configuration.Layout,
                 _coordinator.Current.Layout);
-        var displayName = isModified
-            ? $"{configuration.Name}{Loc.Get("Settings.Layout.EditorConfigurationModifiedSuffix")}"
+        var baseName = isBuiltInDefault
+            ? Loc.Get("Settings.Layout.EditorDefaultConfiguration")
             : configuration.Name;
-        var deleteButton = new Button
-        {
-            Content = "X",
-            Width = 24,
-            Height = 24,
-            Padding = new Thickness(0),
-            Margin = new Thickness(4, 0, 0, 0),
-            Tag = configuration,
-            Visibility = LayoutPreviewConfigurationComboBox?.IsDropDownOpen == true
-                ? Visibility.Visible
-                : Visibility.Collapsed,
-            ToolTip = Loc.Get("Settings.Layout.EditorDeleteConfiguration"),
-            Style = TryFindResource("LayoutConfigurationDeleteButtonStyle") as Style
-        };
-        deleteButton.Click += LayoutPreviewConfigurationDeleteButton_OnClick;
-        _layoutPreviewConfigurationDeleteButtons.Add(deleteButton);
+        var displayName = isModified
+            ? $"{baseName}{Loc.Get("Settings.Layout.EditorConfigurationModifiedSuffix")}"
+            : baseName;
 
         var row = new Grid { Width = 168, Height = 30 };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -2155,8 +2145,27 @@ public partial class SettingsWindow
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis
         });
-        row.Children.Add(deleteButton);
-        Grid.SetColumn(deleteButton, 1);
+        if (!isBuiltInDefault)
+        {
+            var deleteButton = new Button
+            {
+                Content = "X",
+                Width = 24,
+                Height = 24,
+                Padding = new Thickness(0),
+                Margin = new Thickness(4, 0, 0, 0),
+                Tag = configuration,
+                Visibility = LayoutPreviewConfigurationComboBox?.IsDropDownOpen == true
+                    ? Visibility.Visible
+                    : Visibility.Collapsed,
+                ToolTip = Loc.Get("Settings.Layout.EditorDeleteConfiguration"),
+                Style = TryFindResource("LayoutConfigurationDeleteButtonStyle") as Style
+            };
+            deleteButton.Click += LayoutPreviewConfigurationDeleteButton_OnClick;
+            _layoutPreviewConfigurationDeleteButtons.Add(deleteButton);
+            row.Children.Add(deleteButton);
+            Grid.SetColumn(deleteButton, 1);
+        }
 
         return new ComboBoxItem
         {
@@ -2171,6 +2180,11 @@ public partial class SettingsWindow
     {
         e.Handled = true;
         if (sender is not Button { Tag: LayoutPreviewConfiguration configuration })
+        {
+            return;
+        }
+
+        if (LayoutPreviewConfigurationService.IsBuiltInDefault(configuration))
         {
             return;
         }
@@ -2285,7 +2299,14 @@ public partial class SettingsWindow
             return;
         }
 
-        var remaining = _layoutPreviewConfigurations
+        if (LayoutPreviewConfigurationService.IsBuiltInDefault(configuration))
+        {
+            CloseLayoutPreviewConfigurationDeletePopup();
+            return;
+        }
+
+        var remaining = LayoutPreviewConfigurationService
+            .ExcludeBuiltInDefault(_layoutPreviewConfigurations)
             .Where(item => !string.Equals(item.Name, configuration.Name, StringComparison.OrdinalIgnoreCase))
             .ToArray();
         var deletingActive = string.Equals(
@@ -2299,7 +2320,7 @@ public partial class SettingsWindow
                 deletingActive
                     ? string.Empty
                     : _selectedLayoutPreviewConfigurationName ?? string.Empty);
-            _layoutPreviewConfigurations = remaining;
+            _layoutPreviewConfigurations = LayoutPreviewConfigurationService.MergeWithDefault(remaining);
             if (deletingActive)
             {
                 _selectedLayoutPreviewConfigurationName = null;
@@ -2359,7 +2380,7 @@ public partial class SettingsWindow
             try
             {
                 LayoutPreviewConfigurationService.Save(
-                    _layoutPreviewConfigurations,
+                    LayoutPreviewConfigurationService.ExcludeBuiltInDefault(_layoutPreviewConfigurations),
                     configuration.Name);
             }
             catch (Exception exception)
@@ -2379,14 +2400,24 @@ public partial class SettingsWindow
 
     private void LayoutSaveConfigurationButton_OnClick(object sender, RoutedEventArgs e)
     {
-        var name = ShowLayoutPreviewConfigurationNameDialog(_selectedLayoutPreviewConfigurationName);
+        var initialName = LayoutPreviewConfigurationService.IsDefaultConfigurationName(_selectedLayoutPreviewConfigurationName)
+            ? string.Empty
+            : _selectedLayoutPreviewConfigurationName;
+        var name = ShowLayoutPreviewConfigurationNameDialog(initialName);
         if (string.IsNullOrWhiteSpace(name))
         {
             return;
         }
 
         name = name.Trim();
-        var configurations = _layoutPreviewConfigurations.ToList();
+        if (IsReservedDefaultConfigurationName(name))
+        {
+            return;
+        }
+
+        var configurations = LayoutPreviewConfigurationService
+            .ExcludeBuiltInDefault(_layoutPreviewConfigurations)
+            .ToList();
         var existingIndex = configurations.FindIndex(configuration =>
             string.Equals(configuration.Name, name, StringComparison.OrdinalIgnoreCase));
         var saved = new LayoutPreviewConfiguration(
@@ -2405,9 +2436,7 @@ public partial class SettingsWindow
         try
         {
             LayoutPreviewConfigurationService.Save(configurations, name);
-            _layoutPreviewConfigurations = configurations
-                .OrderBy(configuration => configuration.Name, StringComparer.CurrentCultureIgnoreCase)
-                .ToArray();
+            _layoutPreviewConfigurations = LayoutPreviewConfigurationService.MergeWithDefault(configurations);
             _selectedLayoutPreviewConfigurationName = name;
             PopulateLayoutEditorOptions();
         }
@@ -2424,14 +2453,17 @@ public partial class SettingsWindow
 
     private void ClearActiveLayoutPreviewConfiguration()
     {
-        LayoutPreviewConfigurationService.Save(_layoutPreviewConfigurations, string.Empty);
-        _selectedLayoutPreviewConfigurationName = null;
+        LayoutPreviewConfigurationService.Save(
+            LayoutPreviewConfigurationService.ExcludeBuiltInDefault(_layoutPreviewConfigurations),
+            LayoutPreviewConfigurationService.DefaultConfigurationName);
+        _selectedLayoutPreviewConfigurationName = LayoutPreviewConfigurationService.DefaultConfigurationName;
         PopulateLayoutEditorOptions();
     }
 
     private void ReloadLayoutPreviewConfigurations(LayoutPreviewConfigurationState? state = null)
     {
-        var resolvedState = state ?? LayoutPreviewConfigurationService.LoadState();
+        var resolvedState = LayoutPreviewConfigurationService.WithBuiltInDefault(
+            state ?? LayoutPreviewConfigurationService.LoadState());
         _layoutPreviewConfigurations = resolvedState.Configurations;
         _selectedLayoutPreviewConfigurationName =
             LayoutPreviewConfigurationService.ResolveInitialActiveName(
@@ -2439,6 +2471,14 @@ public partial class SettingsWindow
                 _coordinator.Current.Layout);
         PopulateLayoutEditorOptions();
     }
+
+    private static bool IsReservedDefaultConfigurationName(string? name) =>
+        LayoutPreviewConfigurationService.IsDefaultConfigurationName(name) ||
+        (!string.IsNullOrWhiteSpace(name) &&
+         string.Equals(
+             name.Trim(),
+             Loc.Get("Settings.Layout.EditorDefaultConfiguration"),
+             StringComparison.OrdinalIgnoreCase));
 
     private string? ShowLayoutPreviewConfigurationNameDialog(string? initialName)
     {
@@ -2575,10 +2615,27 @@ public partial class SettingsWindow
         cancel.Click += (_, _) => dialog.DialogResult = false;
         save.Click += (_, _) =>
         {
-            if (!string.IsNullOrWhiteSpace(input.Text))
+            if (string.IsNullOrWhiteSpace(input.Text))
             {
-                dialog.DialogResult = true;
+                return;
             }
+
+            if (IsReservedDefaultConfigurationName(input.Text))
+            {
+                MessageBox.Show(
+                    dialog,
+                    Loc.Get(
+                        "Settings.Layout.EditorDefaultConfigurationReserved",
+                        Loc.Get("Settings.Layout.EditorDefaultConfiguration")),
+                    Loc.Get("Settings.Layout.EditorSaveConfiguration"),
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+                input.Focus();
+                input.SelectAll();
+                return;
+            }
+
+            dialog.DialogResult = true;
         };
         buttons.Children.Add(cancel);
         buttons.Children.Add(save);

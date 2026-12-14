@@ -126,4 +126,62 @@ public sealed class LayoutPreviewConfigurationServiceTests
             original));
     }
 
+    [TestMethod]
+    public void WithBuiltInDefault_PrependsDefaultDeduplicatesStoredDefaultAndPreservesActiveName()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"AFMediaBar-{Guid.NewGuid():N}");
+        var path = Path.Combine(directory, "preview-configurations.json");
+        var defaultLayout = LayoutDefaultTemplates.LoadDocument();
+        var customLayout = defaultLayout with
+        {
+            Horizontal = defaultLayout.Horizontal with
+            {
+                Surface = defaultLayout.Horizontal.Surface with
+                {
+                    GapDip = defaultLayout.Horizontal.Surface.GapDip + 2
+                }
+            }
+        };
+
+        try
+        {
+            LayoutPreviewConfigurationService.SaveFile(
+                path,
+                [
+                    new LayoutPreviewConfiguration(" 默认配置 ", DateTimeOffset.UnixEpoch, customLayout),
+                    new LayoutPreviewConfiguration("日常", DateTimeOffset.UnixEpoch.AddMinutes(1), customLayout)
+                ],
+                LayoutPreviewConfigurationService.DefaultConfigurationName);
+
+            var loaded = LayoutPreviewConfigurationService.LoadStateFile(path);
+            Assert.AreEqual(LayoutPreviewConfigurationService.DefaultConfigurationName, loaded.ActiveConfigurationName);
+
+            var editorState = LayoutPreviewConfigurationService.WithBuiltInDefault(loaded);
+            Assert.HasCount(2, editorState.Configurations);
+            Assert.AreEqual(LayoutPreviewConfigurationService.DefaultConfigurationName, editorState.Configurations[0].Name);
+            Assert.IsTrue(LayoutPreviewConfigurationService.IsBuiltInDefault(editorState.Configurations[0]));
+            Assert.IsTrue(LayoutPreviewConfigurationService.AreLayoutsEquivalent(
+                defaultLayout,
+                editorState.Configurations[0].Layout));
+            Assert.AreEqual("日常", editorState.Configurations[1].Name);
+            Assert.IsFalse(LayoutPreviewConfigurationService.IsBuiltInDefault(editorState.Configurations[1]));
+
+            var persistedWithoutDefault = LayoutPreviewConfigurationService.ExcludeBuiltInDefault(editorState.Configurations);
+            LayoutPreviewConfigurationService.SaveFile(
+                path,
+                persistedWithoutDefault,
+                LayoutPreviewConfigurationService.DefaultConfigurationName);
+            var reloaded = LayoutPreviewConfigurationService.LoadStateFile(path);
+            Assert.HasCount(1, reloaded.Configurations);
+            Assert.AreEqual("日常", reloaded.Configurations[0].Name);
+            Assert.AreEqual(LayoutPreviewConfigurationService.DefaultConfigurationName, reloaded.ActiveConfigurationName);
+        }
+        finally
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
 }

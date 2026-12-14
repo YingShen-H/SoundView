@@ -250,7 +250,7 @@ public partial class SettingsWindow
         try
         {
             var previewState = new LayoutPreviewConfigurationState(
-                _layoutPreviewConfigurations,
+                LayoutPreviewConfigurationService.ExcludeBuiltInDefault(_layoutPreviewConfigurations),
                 _selectedLayoutPreviewConfigurationName ?? string.Empty);
             ConfigurationTransferService.ExportToFile(dialog.FileName, _coordinator, previewState);
             ShowConfigTransferStatus(

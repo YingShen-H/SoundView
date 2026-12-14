@@ -200,6 +200,8 @@
   <sys:String x:Key="Settings.Layout.EditorUndo">Undo</sys:String>
   <sys:String x:Key="Settings.Layout.EditorRedo">Redo</sys:String>
   <sys:String x:Key="Settings.Layout.EditorConfiguration">Choose configuration</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorDefaultConfiguration">Default</sys:String>
+  <sys:String x:Key="Settings.Layout.EditorDefaultConfigurationReserved">“{0}” is the built-in default configuration and cannot be deleted or overwritten. Please choose another name.</sys:String>
   <sys:String x:Key="Settings.Layout.EditorSaveConfiguration">Save configuration</sys:String>
   <sys:String x:Key="Settings.Layout.EditorConfigurationName">Save preview configuration</sys:String>
   <sys:String x:Key="Settings.Layout.EditorConfigurationNamePrompt">Enter a configuration name</sys:String>
