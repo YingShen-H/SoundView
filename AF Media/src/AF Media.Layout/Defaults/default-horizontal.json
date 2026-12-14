@@ -93,7 +93,7 @@
       "contentAlignment": "center",
       "secondaryContentAlignment": "center",
       "trigger": "pointerNear",
-      "proximityDip": 0,
+      "proximityDip": 48,
       "animation": {
         "enabled": true,
         "durationMilliseconds": 220,
@@ -135,10 +135,10 @@
             "settings": {
               "type": "lyrics",
               "displayMode": "floatingThreeLine",
-              "transition": "fade",
+              "transition": "slideUp",
               "fontSizeDip": 14,
               "offsetMilliseconds": 0,
-              "enableArcScroll": false
+              "enableArcScroll": true
             },
             "instanceId": "widget-eb7158f4939343cc80f24b95f3a095eb",
             "enabled": true,
@@ -301,7 +301,7 @@
               "type": "dedicated-metric",
               "openTaskManagerOnClick": false,
               "refreshIntervalMilliseconds": 1000,
-              "fontSizeDip": 11,
+              "fontSizeDip": 10,
               "fontWeight": 400
             },
             "instanceId": "widget-02f559b067bf4e2fb792c74525b34fe5",
@@ -328,8 +328,8 @@
               "type": "dedicated-metric",
               "openTaskManagerOnClick": false,
               "refreshIntervalMilliseconds": 1000,
-              "fontSizeDip": 11,
-              "fontWeight": 400
+              "fontSizeDip": 10,
+              "fontWeight": 398
             },
             "instanceId": "widget-dcd937d720a842389b56c1c8806b3bbe",
             "enabled": true,
@@ -355,7 +355,7 @@
               "type": "dedicated-metric",
               "openTaskManagerOnClick": false,
               "refreshIntervalMilliseconds": 1000,
-              "fontSizeDip": 11,
+              "fontSizeDip": 10,
               "fontWeight": 400
             },
             "instanceId": "widget-46bbf6e69d014fdaae5c13daf1135dfa",
@@ -382,7 +382,7 @@
               "type": "dedicated-metric",
               "openTaskManagerOnClick": false,
               "refreshIntervalMilliseconds": 1000,
-              "fontSizeDip": 11,
+              "fontSizeDip": 10,
               "fontWeight": 400
             },
             "instanceId": "widget-ca708d6ba2be4ad8ad9ad96f54dcb6dd",
@@ -495,7 +495,7 @@
               "type": "dedicated-metric",
               "openTaskManagerOnClick": false,
               "refreshIntervalMilliseconds": 1000,
-              "fontSizeDip": 11,
+              "fontSizeDip": 10,
               "fontWeight": 400
             },
             "instanceId": "metrics",
