@@ -1,6 +1,7 @@
 <Window x:Class="AFMedia.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:localControls="clr-namespace:AFMedia.Controls"
         xmlns:artwork="urn:soundview:af-media:components"
         Title="AF Media"
         Icon="{DynamicResource SoundViewWindowIcon}"
@@ -943,7 +944,7 @@
            PopupAnimation="Fade"
            Opened="AudioControlPopup_OnOpened"
            Closed="WirelessBatteryPopup_OnClosed">
-      <Border Margin="10,8,10,12"
+      <Border x:Name="WirelessBatteryPopupRoot" Margin="10,8,10,12"
               Width="368"
               MaxHeight="560"
               Padding="6"
@@ -955,8 +956,8 @@
               SnapsToDevicePixels="True"
               MouseEnter="WirelessBatteryPopupRoot_OnMouseEnter"
               MouseLeave="WirelessBatteryPopupRoot_OnMouseLeave">
-        <StackPanel>
-          <Border Margin="1,1,1,5"
+        <DockPanel>
+          <Border DockPanel.Dock="Top" Margin="1,1,1,5"
                   Padding="10,8"
                   Background="{DynamicResource ContextMenuHeaderBrush}"
                   BorderBrush="{DynamicResource ContextMenuHeaderBorderBrush}"
@@ -1020,7 +1021,7 @@
               </Button>
             </Grid>
           </Border>
-          <TextBlock x:Name="WirelessBatteryEmptyText"
+          <TextBlock x:Name="WirelessBatteryEmptyText" DockPanel.Dock="Top"
                      Margin="10,12,10,14"
                      TextWrapping="Wrap"
                      TextAlignment="Center"
@@ -1029,10 +1030,14 @@
                      FontSize="12"
                      Visibility="Collapsed" />
           <ScrollViewer x:Name="WirelessBatteryScrollViewer"
-                        MaxHeight="476"
                         VerticalScrollBarVisibility="Auto"
                         HorizontalScrollBarVisibility="Disabled">
             <ItemsControl x:Name="WirelessBatteryDeviceList">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <localControls:WirelessBatteryCardPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
                   <Border Margin="1,1,1,5"
@@ -1282,7 +1287,7 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
           </ScrollViewer>
-        </StackPanel>
+        </DockPanel>
       </Border>
     </Popup>
   </Grid>

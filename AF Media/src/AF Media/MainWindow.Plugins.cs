@@ -16,6 +16,7 @@ namespace AFMedia;
 
 public partial class MainWindow
 {
+    private readonly Dictionary<string, string> _wirelessBatterySelections = new(StringComparer.Ordinal);
     private WirelessDeviceBatterySnapshot _lastWirelessBatterySnapshot = WirelessDeviceBatterySnapshot.Empty;
     private DispatcherTimer? _wirelessBatteryHoverOpenTimer;
     private DispatcherTimer? _wirelessBatteryHoverCloseTimer;
@@ -150,6 +151,16 @@ public partial class MainWindow
         }
     }
 
+    private void ComponentSurface_OnWirelessBatterySelectionChanged(WirelessBatteryViewModel battery)
+    {
+        if (_wirelessBatteryOpenedByHover && WirelessBatteryPopup.IsOpen &&
+            WirelessBatteryPopup.PlacementTarget is FrameworkElement target && ReferenceEquals(target.DataContext, battery))
+        {
+            RefreshWirelessBatteryPopupItems(_lastWirelessBatterySnapshot);
+            WirelessBatteryScrollViewer.ScrollToTop();
+        }
+    }
+
     private void ComponentSurface_OnWirelessBatteryRequested(
         object? sender,
         LayoutWirelessBatteryEventArgs e)
@@ -240,6 +251,7 @@ public partial class MainWindow
 
         RefreshWirelessBatteryPopupItems(_lastWirelessBatterySnapshot);
         WirelessBatteryScrollViewer.ScrollToTop();
+        WirelessBatteryScrollViewer.ScrollToLeftEnd();
         WirelessBatteryPopup.IsOpen = true;
         _ = _wirelessBatteryPluginService.RequestRefreshAsync();
     }
@@ -323,21 +335,37 @@ public partial class MainWindow
         menu.Items.Add(CreateQuickMenuSeparator());
 
         var settings = _wirelessBatteryPluginService.CurrentSettings;
-        var currentKey = (placementTarget?.DataContext as WirelessBatteryViewModel)?.DeviceKey;
+        var target = placementTarget?.DataContext as WirelessBatteryViewModel;
         var devices = _lastWirelessBatterySnapshot.Devices;
-        if (devices.Count == 0)
+        if (target is { IsAutomatic: true })
         {
-            menu.Items.Add(new MenuItem
+            var current = devices.FirstOrDefault(d => string.Equals(d.Key, target.DeviceKey, StringComparison.OrdinalIgnoreCase));
+            if (current is not null)
             {
-                Header = Loc.Get("Main.Plugin.WirelessBatteryNoDevice"),
-                IsEnabled = false
-            });
+                var heading = CreateDeviceMenuHeader(current, settings);
+                heading.IsEnabled = false;
+                menu.Items.Add(heading);
+                AddQuickDeviceSettings(menu.Items, current, settings);
+            }
+            else
+            {
+                menu.Items.Add(new MenuItem { Header = Loc.Get(devices.Count == 0
+                    ? "Main.Plugin.WirelessBatteryNoDevice" : "Main.Plugin.WirelessBatteryAllHidden"), IsEnabled = false });
+            }
         }
-
-        foreach (var device in devices.OrderByDescending(device =>
-                     string.Equals(device.Key, currentKey, StringComparison.OrdinalIgnoreCase)))
+        else if (devices.Count == 0)
         {
-            menu.Items.Add(BuildQuickDeviceSubmenu(device, settings));
+            menu.Items.Add(new MenuItem { Header = Loc.Get("Main.Plugin.WirelessBatteryNoDevice"), IsEnabled = false });
+        }
+        else
+        {
+            foreach (var device in devices.OrderByDescending(d =>
+                         string.Equals(d.Key, target?.DeviceKey, StringComparison.OrdinalIgnoreCase)))
+            {
+                var submenu = CreateDeviceMenuHeader(device, settings);
+                AddQuickDeviceSettings(submenu.Items, device, settings);
+                menu.Items.Add(submenu);
+            }
         }
 
         menu.Items.Add(CreateQuickMenuSeparator());
@@ -361,12 +389,10 @@ public partial class MainWindow
         return menu;
     }
 
-    private MenuItem BuildQuickDeviceSubmenu(
+    private MenuItem CreateDeviceMenuHeader(
         WirelessDeviceBatteryInfo live,
         WirelessBatteryPluginSettings settings)
     {
-        var deviceKey = live.Key;
-        var pref = settings.GetDevicePreferences(deviceKey);
         var displayName = settings.ResolveDisplayName(live);
         var status = WirelessBatteryPopupItem.FormatStatus(live);
         var level = WirelessBatteryPopupItem.FormatLevel(live);
@@ -382,14 +408,22 @@ public partial class MainWindow
         };
         System.Windows.Automation.AutomationProperties.SetName(deviceMenu, $"{displayName}  ({level}, {status})");
 
+        return deviceMenu;
+    }
+
+    private void AddQuickDeviceSettings(ItemCollection items, WirelessDeviceBatteryInfo live,
+        WirelessBatteryPluginSettings settings)
+    {
+        var deviceKey = live.Key;
+        var pref = settings.GetDevicePreferences(deviceKey);
         var remaining = WirelessBatteryPopupItem.FormatRemainingText(live);
-        var details = new[] { displayName, live.Via, remaining }.Where(text => !string.IsNullOrWhiteSpace(text));
-        deviceMenu.Items.Add(new MenuItem
+        var details = new[] { live.Via, remaining }.Where(text => !string.IsNullOrWhiteSpace(text));
+        items.Add(new MenuItem
         {
             Header = new TextBlock { Text = string.Join(Environment.NewLine, details), TextWrapping = TextWrapping.Wrap },
             IsEnabled = false
         });
-        deviceMenu.Items.Add(CreateQuickMenuSeparator());
+        items.Add(CreateQuickMenuSeparator());
 
         if (live.Connected && !live.Asleep && live.Dpi is { Stages.Count: > 0 } dpi)
         {
@@ -412,7 +446,7 @@ public partial class MainWindow
                     _ = _wirelessBatteryPluginService.SetDpiAsync(deviceKey, stageIndex, stageValue, edit: false);
                 dpiMenu.Items.Add(stageItem);
             }
-            deviceMenu.Items.Add(dpiMenu);
+            items.Add(dpiMenu);
         }
 
         var thresholdMenu = new MenuItem
@@ -443,7 +477,7 @@ public partial class MainWindow
                 _wirelessBatteryPluginService.UpdateDevicePreferences(deviceKey, p => p with { LowBatteryThreshold = th });
             thresholdMenu.Items.Add(thItem);
         }
-        deviceMenu.Items.Add(thresholdMenu);
+        items.Add(thresholdMenu);
 
         var hideCardItem = new MenuItem
         {
@@ -453,7 +487,7 @@ public partial class MainWindow
         };
         hideCardItem.Click += (_, _) =>
             _wirelessBatteryPluginService.UpdateDevicePreferences(deviceKey, p => p with { HiddenInList = !p.HiddenInList });
-        deviceMenu.Items.Add(hideCardItem);
+        items.Add(hideCardItem);
 
         if (live.Dpi is not null)
         {
@@ -465,10 +499,8 @@ public partial class MainWindow
             };
             hideDpiItem.Click += (_, _) =>
                 _wirelessBatteryPluginService.UpdateDevicePreferences(deviceKey, p => p with { HideDpi = !p.HideDpi });
-            deviceMenu.Items.Add(hideDpiItem);
+            items.Add(hideDpiItem);
         }
-
-        return deviceMenu;
     }
 
     private MenuItem BuildQuickWidgetSubmenu(
@@ -738,41 +770,47 @@ public partial class MainWindow
         ScheduleCollapse();
     }
 
+    private void SizeWirelessBatteryPopup(int count)
+    {
+        var workArea = SystemParameters.WorkArea.Size;
+        if (TryGetTargetWorkArea(out var bounds, out var scale) && scale > 0)
+        {
+            workArea = new Size(bounds.Width / scale, bounds.Height / scale);
+        }
+
+        // Reserve the shadow and the popup gap. Keep a readable minimum card width
+        // and scroll horizontally only when both rows cannot fit the monitor.
+        const double chrome = 14; // padding and borders
+        var desiredWidth = WirelessBatteryCardPanel.RowWidth(count, 354) + chrome;
+        var availableWidth = Math.Max(1, workArea.Width - 40);
+        WirelessBatteryPopupRoot.Width = Math.Min(availableWidth, desiredWidth);
+        WirelessBatteryPopupRoot.MaxHeight = Math.Max(1, workArea.Height - 40);
+        var minimumWidth = WirelessBatteryCardPanel.RowWidth(count, 260);
+        var overflow = minimumWidth + chrome + SystemParameters.VerticalScrollBarWidth > availableWidth;
+        WirelessBatteryDeviceList.Width = overflow ? minimumWidth : double.NaN;
+        WirelessBatteryScrollViewer.HorizontalScrollBarVisibility = overflow
+            ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
+    }
+
     private void RefreshWirelessBatteryPopupItems(WirelessDeviceBatterySnapshot snapshot)
     {
-        if (!snapshot.IsPluginInstalled)
-        {
-            WirelessBatteryDeviceList.ItemsSource = null;
-            WirelessBatteryEmptyText.Text = Loc.Get("Main.Plugin.WirelessBatteryNotInstalled");
-            WirelessBatteryEmptyText.Visibility = Visibility.Visible;
-            return;
-        }
-
-        if (!snapshot.IsPluginEnabled)
-        {
-            WirelessBatteryDeviceList.ItemsSource = null;
-            WirelessBatteryEmptyText.Text = Loc.Get("Main.Plugin.WirelessBatteryDisabled");
-            WirelessBatteryEmptyText.Visibility = Visibility.Visible;
-            return;
-        }
-
-        if (snapshot.Devices.Count == 0)
-        {
-            WirelessBatteryDeviceList.ItemsSource = null;
-            WirelessBatteryEmptyText.Text = Loc.Get("Main.Plugin.WirelessBatteryNoDevice");
-            WirelessBatteryEmptyText.Visibility = Visibility.Visible;
-            return;
-        }
-
         var settings = _wirelessBatteryPluginService.CurrentSettings;
         var target = (WirelessBatteryPopup.PlacementTarget as FrameworkElement)?.DataContext as WirelessBatteryViewModel;
-        var visibleDevices = settings.GetCardDevices(snapshot.Devices, _wirelessBatteryOpenedByHover, target?.DeviceKey);
+        var visibleDevices = snapshot.IsPluginInstalled && snapshot.IsPluginEnabled
+            ? settings.GetCardDevices(snapshot.Devices, _wirelessBatteryOpenedByHover, target?.DeviceKey)
+            : Array.Empty<WirelessDeviceBatteryInfo>();
+        SizeWirelessBatteryPopup(visibleDevices.Count);
         if (visibleDevices.Count == 0)
         {
             WirelessBatteryDeviceList.ItemsSource = null;
-            WirelessBatteryEmptyText.Text = Loc.Get(_wirelessBatteryOpenedByHover && target?.DeviceKey is null
-                ? "Main.Plugin.WirelessBatteryOffline"
-                : "Main.Plugin.WirelessBatteryAllHidden");
+            WirelessBatteryEmptyText.Text = Loc.Get(snapshot switch
+            {
+                { IsPluginInstalled: false } => "Main.Plugin.WirelessBatteryNotInstalled",
+                { IsPluginEnabled: false } => "Main.Plugin.WirelessBatteryDisabled",
+                { Devices.Count: 0 } => "Main.Plugin.WirelessBatteryNoDevice",
+                _ when _wirelessBatteryOpenedByHover && target?.DeviceKey is null => "Main.Plugin.WirelessBatteryOffline",
+                _ => "Main.Plugin.WirelessBatteryAllHidden"
+            });
             WirelessBatteryEmptyText.Visibility = Visibility.Visible;
             return;
         }

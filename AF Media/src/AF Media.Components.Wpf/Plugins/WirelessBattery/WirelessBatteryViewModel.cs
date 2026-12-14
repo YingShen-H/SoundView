@@ -41,6 +41,8 @@ public partial class WirelessBatteryViewModel : ComponentViewModelBase
     [ObservableProperty] private bool colorByBatteryLevel = true;
     [ObservableProperty] private bool showChargingIndicator = true;
 
+    public bool IsAutomatic => Settings is
+        { MatchMode: WirelessBatteryMatchMode.ByCategory, DeviceCategory: WirelessDeviceCategory.Any };
     public bool ShowIcon => Settings.DisplayMode != WirelessBatteryDisplayMode.PercentOnly;
     public bool ShowText => Settings.DisplayMode != WirelessBatteryDisplayMode.IconOnly;
     public double FontSizeDip => MetricDisplaySettings.NormalizeFontSizeDip(Settings.FontSizeDip);
@@ -107,8 +109,7 @@ public partial class WirelessBatteryViewModel : ComponentViewModelBase
 
     public void UpdateDeviceIcon(string? kind)
     {
-        // Automatic is a cross-category binding, even when it currently points to a mouse or earbuds.
-        if (Settings is { MatchMode: WirelessBatteryMatchMode.ByCategory, DeviceCategory: WirelessDeviceCategory.Any })
+        if (IsAutomatic && string.IsNullOrWhiteSpace(kind))
         {
             IconGlyph = "\uE895";
             IsEarbuds = false;

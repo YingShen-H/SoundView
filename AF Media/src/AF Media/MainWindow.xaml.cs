@@ -16,6 +16,7 @@ using AFMedia.Layout.Widgets;
 using AFMedia.Components.Wpf.BuiltIn.InputDevice;
 using AFMedia.Components.Wpf.BuiltIn.OutputDevice;
 using AFMedia.Components.Wpf.BuiltIn.Volume;
+using AFMedia.Components.Wpf.Plugins.WirelessBattery;
 using AFMedia.Interop;
 using AFMedia.Models;
 using AFMedia.Services;
@@ -1414,7 +1415,8 @@ public partial class MainWindow : Window
     {
         for (var current = source; current is not null; current = VisualTreeHelper.GetParent(current))
         {
-            if (current is FrameworkElement { DataContext: OutputDeviceViewModel or InputDeviceViewModel or VolumeViewModel })
+            if (current is FrameworkElement { DataContext: OutputDeviceViewModel or InputDeviceViewModel or VolumeViewModel
+                or WirelessBatteryViewModel { IsAutomatic: true } })
             {
                 return true;
             }

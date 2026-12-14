@@ -179,6 +179,7 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
     private readonly DispatcherTimer _pointerStateTimer;
     private LayoutProfile? _profile;
     private MediaSnapshot _mediaSnapshot = MediaSnapshot.Disconnected;
+    private readonly Dictionary<string, string> _wirelessBatterySelections;
     private WirelessDeviceBatterySnapshot _wirelessBatterySnapshot = WirelessDeviceBatterySnapshot.Empty;
     private WirelessBatteryPluginSettings _wirelessBatterySettings = WirelessBatteryPluginSettings.Default;
     private long _mediaSnapshotReceivedTick;
@@ -210,7 +211,14 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
     internal ComponentLayoutSurface(
         IComponentSettingsMapper? settingsMapper = null,
         IComponentViewFactory? viewFactory = null)
+        : this(settingsMapper, viewFactory, new Dictionary<string, string>(StringComparer.Ordinal))
     {
+    }
+
+    internal ComponentLayoutSurface(IComponentSettingsMapper? settingsMapper,
+        IComponentViewFactory? viewFactory, Dictionary<string, string> wirelessBatterySelections)
+    {
+        _wirelessBatterySelections = wirelessBatterySelections;
         var resolvedSettingsMapper = settingsMapper ?? ComponentDefinitionAdapter.Default;
         _componentSettingsMapper = resolvedSettingsMapper;
         _compositionService = new LayoutCompositionService(new ComponentInteractionCallbacks(
@@ -353,6 +361,7 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
     internal event EventHandler<LayoutWheelEventArgs>? WheelRequested;
     internal event EventHandler<LayoutVolumeHoverEventArgs>? VolumeHoverChanged;
     internal event EventHandler<LayoutInputDeviceHoverEventArgs>? InputDeviceHoverChanged;
+    internal event Action<WirelessBatteryViewModel>? WirelessBatterySelectionChanged;
     internal event EventHandler<LayoutWirelessBatteryEventArgs>? WirelessBatteryRequested;
     internal event EventHandler<LayoutWirelessBatteryHoverEventArgs>? WirelessBatteryHoverChanged;
     internal event EventHandler<LayoutWirelessBatteryContextMenuEventArgs>? WirelessBatteryContextMenuRequested;
@@ -1700,6 +1709,10 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
                 Background = Brushes.Transparent
             };
             SetIsInteractiveElement(view, IsInteractive(viewModel));
+            if (viewModel is WirelessBatteryViewModel { IsAutomatic: true })
+            {
+                view.PreviewMouseWheel += AutomaticBattery_OnPreviewMouseWheel;
+            }
             if (viewModel is MediaTextViewModel { Settings.EnableMarquee: true, Settings.MaxLines: <= 1 } mediaText)
             {
                 _componentMarqueeStates[widget.InstanceId] = new(mediaText, string.Empty, 0);
@@ -1788,14 +1801,60 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
         RefreshWirelessBatteryViews();
     }
 
+    private void AutomaticBattery_OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (_designMode || _disposed || e.Delta == 0 ||
+            sender is not ContentControl { Content: WirelessBatteryViewModel { IsEnabled: true } battery })
+        {
+            return;
+        }
+
+        e.Handled = true;
+        var devices = _wirelessBatterySettings.GetCardDevices(_wirelessBatterySnapshot.Devices, false, null);
+        if (devices.Count < 2) return;
+
+        var index = 0;
+        while (index < devices.Count && !string.Equals(devices[index].Key, battery.DeviceKey, StringComparison.OrdinalIgnoreCase))
+        {
+            index++;
+        }
+        if (index == devices.Count) return;
+
+        var steps = WheelInput.GetStepCount(e.Delta);
+        var next = WheelInput.MoveCircular(index, e.Delta > 0 ? -steps : steps, devices.Count);
+        _wirelessBatterySelections[battery.InstanceId] = devices[next].Key;
+        RefreshWirelessBatteryViews();
+        WirelessBatterySelectionChanged?.Invoke(battery);
+    }
+
+    private WirelessDeviceBatteryInfo? ResolveAutomaticBattery(WirelessBatteryViewModel battery,
+        IReadOnlyList<WirelessDeviceBatteryInfo> visible)
+    {
+        // Keep a manual choice through polling, reordering and sleep. A removed or hidden
+        // device releases the choice and restores the normal awake-first policy.
+        if (_wirelessBatterySelections.TryGetValue(battery.InstanceId, out var key))
+        {
+            var selected = visible.FirstOrDefault(d => string.Equals(d.Key, key, StringComparison.OrdinalIgnoreCase));
+            if (selected is not null) return selected;
+            if (_wirelessBatterySnapshot != WirelessDeviceBatterySnapshot.Empty)
+            {
+                _wirelessBatterySelections.Remove(battery.InstanceId);
+            }
+        }
+        return MatchWirelessDevice(battery.Settings, visible);
+    }
+
     private void RefreshWirelessBatteryViews()
     {
         var devices = _wirelessBatterySnapshot.Devices;
+        IReadOnlyList<WirelessDeviceBatteryInfo>? visible = null;
         foreach (var battery in _componentViewModels.Values.OfType<WirelessBatteryViewModel>())
         {
             battery.ColorByBatteryLevel = _wirelessBatterySettings.ColorByBatteryLevel;
             battery.ShowChargingIndicator = _wirelessBatterySettings.ShowChargingIndicator;
-            var matched = MatchWirelessDevice(battery.Settings, devices);
+            var matched = battery.IsAutomatic
+                ? ResolveAutomaticBattery(battery, visible ??= _wirelessBatterySettings.GetCardDevices(devices, false, null))
+                : MatchWirelessDevice(battery.Settings, devices);
             battery.UpdateDeviceIcon(matched?.Kind);
             if (matched is null)
             {

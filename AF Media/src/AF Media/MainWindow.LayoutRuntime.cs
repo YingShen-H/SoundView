@@ -47,7 +47,7 @@ public partial class MainWindow
             OnLayoutEdgePointerTimerTick,
             Dispatcher);
         _layoutEdgePointerTimer.Stop();
-        _componentSurface = new ComponentLayoutSurface(_componentSettingsMapper, _componentViewFactory);
+        _componentSurface = new ComponentLayoutSurface(_componentSettingsMapper, _componentViewFactory, _wirelessBatterySelections);
         _applicationTriggerMonitorService.StateChanged += ApplicationTriggerMonitor_OnStateChanged;
         _componentSurface.CommandRequested += ComponentSurface_OnCommandRequested;
         _componentSurface.MetricsRequested += ComponentSurface_OnMetricsRequested;
@@ -56,6 +56,7 @@ public partial class MainWindow
         _componentSurface.InputDeviceHoverChanged += ComponentSurface_OnInputDeviceHoverChanged;
         _componentSurface.WirelessBatteryRequested += ComponentSurface_OnWirelessBatteryRequested;
         _componentSurface.WirelessBatteryHoverChanged += ComponentSurface_OnWirelessBatteryHoverChanged;
+        _componentSurface.WirelessBatterySelectionChanged += ComponentSurface_OnWirelessBatterySelectionChanged;
         _componentSurface.WirelessBatteryContextMenuRequested += ComponentSurface_OnWirelessBatteryContextMenuRequested;
         _componentSurface.SourceRequested += ComponentSurface_OnSourceRequested;
         ComponentSurfaceHost.Child = _componentSurface;
@@ -200,7 +201,7 @@ public partial class MainWindow
                 continue;
             }
 
-            var surface = new ComponentLayoutSurface(_componentSettingsMapper, _componentViewFactory);
+            var surface = new ComponentLayoutSurface(_componentSettingsMapper, _componentViewFactory, _wirelessBatterySelections);
             surface.CommandRequested += ComponentSurface_OnCommandRequested;
             surface.MetricsRequested += ComponentSurface_OnMetricsRequested;
             surface.WheelRequested += ComponentSurface_OnWheelRequested;
@@ -208,6 +209,7 @@ public partial class MainWindow
             surface.InputDeviceHoverChanged += ComponentSurface_OnInputDeviceHoverChanged;
             surface.WirelessBatteryRequested += ComponentSurface_OnWirelessBatteryRequested;
             surface.WirelessBatteryHoverChanged += ComponentSurface_OnWirelessBatteryHoverChanged;
+            surface.WirelessBatterySelectionChanged += ComponentSurface_OnWirelessBatterySelectionChanged;
             surface.WirelessBatteryContextMenuRequested += ComponentSurface_OnWirelessBatteryContextMenuRequested;
             surface.SourceRequested += ComponentSurface_OnSourceRequested;
             surface.ApplyEdge(profile, model);
@@ -904,6 +906,7 @@ public partial class MainWindow
             state.Surface.InputDeviceHoverChanged -= ComponentSurface_OnInputDeviceHoverChanged;
             state.Surface.WirelessBatteryRequested -= ComponentSurface_OnWirelessBatteryRequested;
             state.Surface.WirelessBatteryHoverChanged -= ComponentSurface_OnWirelessBatteryHoverChanged;
+            state.Surface.WirelessBatterySelectionChanged -= ComponentSurface_OnWirelessBatterySelectionChanged;
             state.Surface.WirelessBatteryContextMenuRequested -= ComponentSurface_OnWirelessBatteryContextMenuRequested;
             state.Surface.SourceRequested -= ComponentSurface_OnSourceRequested;
             state.Surface.Dispose();

@@ -444,7 +444,7 @@ public sealed class ComponentLayoutSurfaceTests
     }
 
     [STATestMethod]
-    public void AutomaticBatteryFollowsAwakeDevicesButKeepsItsOwnIcon()
+    public void AutomaticBatteryFollowsAwakeDevicesAndUsesTheirIcons()
     {
         _ = Application.Current ?? new Application();
         var baseline = LayoutDefaultTemplates.LoadDocument().Get(LayoutProfileKey.Horizontal);
@@ -473,20 +473,101 @@ public sealed class ComponentLayoutSurfaceTests
         var buds = mouse with { Key = "buds", Name = "Buds", Kind = "earbuds", Percent = 86 };
         surface.SetWirelessBatterySnapshot(WirelessDeviceBatterySnapshot.Empty with { Devices = [mouse, buds] });
         Assert.AreEqual("32%", automatic.DisplayText);
-        Assert.AreNotEqual(views["mouse"].IconGlyph, automatic.IconGlyph);
-        Assert.AreEqual(glyph, automatic.IconGlyph);
+        Assert.AreEqual(views["mouse"].IconGlyph, automatic.IconGlyph);
+        Assert.AreNotEqual(glyph, automatic.IconGlyph);
         Assert.IsTrue(views["specific"].IsEarbuds);
 
         surface.SetWirelessBatterySnapshot(WirelessDeviceBatterySnapshot.Empty with { Devices = [mouse with { Asleep = true }, buds] });
         Assert.AreEqual("buds", automatic.DeviceKey);
         Assert.AreEqual("86%", automatic.DisplayText);
         Assert.AreEqual("32%", views["mouse"].DisplayText);
-        Assert.IsFalse(automatic.IsEarbuds);
-        Assert.AreEqual(glyph, automatic.IconGlyph);
+        Assert.IsTrue(automatic.IsEarbuds);
+        Assert.AreEqual(views["specific"].IconGlyph, automatic.IconGlyph);
         surface.SetWirelessBatterySnapshot(WirelessDeviceBatterySnapshot.Empty);
         Assert.IsNull(automatic.DeviceKey);
         Assert.AreEqual(glyph, automatic.IconGlyph);
         Assert.AreNotEqual(views["specific"].IconGlyph, glyph);
+    }
+
+    [STATestMethod]
+    public void AutomaticBatteryWheelCyclesOnlyVisibleCardsAndKeepsSelectionByKey()
+    {
+        _ = Application.Current ?? new Application();
+        var baseline = LayoutDefaultTemplates.LoadDocument().Get(LayoutProfileKey.Horizontal);
+        static LayoutWidgetElement Widget(string id, int x, WirelessBatteryWidgetSettings settings) =>
+            new(id, true, LayoutGeometry.Auto, AFMedia.Components.Abstractions.ComponentTypeIds.WirelessBattery,
+                settings, GridBounds: new LayoutGridRect(x, 0, 10, 5));
+        var container = baseline.Containers.First(c => c.ContainerKind == LayoutContainerKind.Static) with
+        {
+            GridBounds = new LayoutGridRect(0, 0, 40, 5),
+            PrimarySlot = new LayoutSlot("content", [
+                Widget("first", 0, new()), Widget("second", 10, new()),
+                Widget("mouse", 20, new(DeviceCategory: WirelessDeviceCategory.Mouse)),
+                Widget("fixed", 30, new(WirelessBatteryMatchMode.SpecificDevice, TargetDeviceKey: "buds"))
+            ])
+        };
+        using var surface = new ComponentLayoutSurface();
+        var profile = baseline with { Containers = [container], CollapseContainers = [] };
+        surface.Apply(profile, pointerNear: false);
+        surface.SetWirelessBatterySettings(new(DevicePreferences: new()
+        {
+            ["hidden"] = new(HiddenInList: true),
+            ["keyboard"] = new(CustomName: "Office", LowBatteryThreshold: 42)
+        }));
+        var mouse = new WirelessDeviceBatteryInfo("mouse", "Mouse", "USB", "mouse", 32, null, null, false, false, false, true);
+        var keyboard = mouse with { Key = "keyboard", Name = "Keyboard", Kind = "keyboard", Percent = 35 };
+        var buds = mouse with { Key = "buds", Name = "Buds", Kind = "earbuds", Percent = 86, Charging = true };
+        var hidden = mouse with { Key = "hidden" };
+        var snapshot = WirelessDeviceBatterySnapshot.Empty with { Devices = [hidden, mouse, keyboard, buds] };
+        surface.SetWirelessBatterySnapshot(snapshot);
+        Dictionary<string, Button> Buttons()
+        {
+            surface.Measure(new Size(560, 120));
+            surface.Arrange(new Rect(0, 0, 560, 120));
+            surface.UpdateLayout();
+            return EnumerateVisualDescendants(surface).OfType<Button>().Where(b => b.Name == "BatteryButton")
+                .ToDictionary(b => ((WirelessBatteryViewModel)b.DataContext).InstanceId);
+        }
+        var buttons = Buttons();
+        WirelessBatteryViewModel Vm(string id) => (WirelessBatteryViewModel)buttons[id].DataContext;
+        bool Scroll(string id, int delta)
+        {
+            var args = new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, delta)
+                { RoutedEvent = UIElement.PreviewMouseWheelEvent, Source = buttons[id] };
+            buttons[id].RaiseEvent(args);
+            return args.Handled;
+        }
+
+        Assert.IsTrue(Scroll("first", 120));
+        Assert.AreEqual("buds", Vm("first").DeviceKey);
+        Assert.IsTrue(Vm("first").IsEarbuds && Vm("first").IsCharging);
+        Assert.AreEqual("mouse", Vm("second").DeviceKey);
+        Assert.IsTrue(Scroll("first", -120));
+        Assert.AreEqual("mouse", Vm("first").DeviceKey);
+        Assert.IsTrue(Scroll("first", -120));
+        Assert.AreEqual("Office", Vm("first").DeviceName);
+        Assert.AreEqual("35%", Vm("first").DisplayText);
+        Assert.AreEqual(42, Vm("first").LowBatteryThreshold);
+        Assert.AreEqual("\uE765", Vm("first").IconGlyph);
+        Assert.IsFalse(Vm("first").IsEarbuds || Vm("first").IsCharging);
+        Scroll("mouse", 120);
+        Scroll("fixed", -120);
+        Assert.AreEqual("hidden", Vm("mouse").DeviceKey);
+        Assert.AreEqual("buds", Vm("fixed").DeviceKey);
+        surface.SetWirelessBatterySnapshot(snapshot with { Devices = [buds, keyboard with { Asleep = true, Percent = 34 }, mouse] });
+        surface.Apply(profile, pointerNear: false);
+        buttons = Buttons();
+        Assert.AreEqual("keyboard", Vm("first").DeviceKey);
+        Assert.IsTrue(Vm("first").IsAsleep);
+        Assert.AreEqual("34%", Vm("first").DisplayText);
+        surface.SetWirelessBatterySnapshot(snapshot with { Devices = [hidden, buds] });
+        Assert.AreEqual("buds", Vm("first").DeviceKey);
+        Scroll("first", 120);
+        Assert.AreEqual("buds", Vm("first").DeviceKey);
+        surface.SetWirelessBatterySnapshot(snapshot with { Devices = [hidden] });
+        Scroll("first", -120);
+        Assert.IsNull(Vm("first").DeviceKey);
+        Assert.AreEqual("--%", Vm("first").DisplayText);
     }
 
     [STATestMethod]
