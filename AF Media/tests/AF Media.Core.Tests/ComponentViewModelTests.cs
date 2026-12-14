@@ -432,6 +432,31 @@ public sealed class ComponentViewModelTests
     }
 
     [STATestMethod]
+    public void OutputSwitchHasATransparentCenterAndVisibleRaysAtTaskbarScale()
+    {
+        var view = new OutputDeviceView();
+        var icon = (CenteredIconGlyph)((Button)view.Content).Content;
+        foreach (var pixels in new[] { 16, 20, 24, 32 })
+        foreach (var brush in new[] { Brushes.Black, Brushes.White })
+        {
+            icon.Foreground = brush;
+            icon.Measure(new Size(16, 16));
+            icon.Arrange(new Rect(0, 0, 16, 16));
+            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(pixels, pixels,
+                pixels * 6, pixels * 6, PixelFormats.Pbgra32);
+            bitmap.Render(icon);
+            var data = new byte[pixels * pixels * 4];
+            bitmap.CopyPixels(data, pixels * 4, 0);
+            byte Alpha(int x, int y) => data[(y * pixels + x) * 4 + 3];
+            var center = pixels / 2;
+            Assert.AreEqual(0, Alpha(center, center), $"Star center at {pixels}px");
+            Assert.AreEqual(0, Alpha(0, 0));
+            Assert.IsTrue(Enumerable.Range(0, center).Any(y => Alpha(center, y) >= 128));
+            Assert.IsTrue(Enumerable.Range(0, pixels / 5).Any(y => Alpha((int)(0.3 * pixels), y) > 0));
+        }
+    }
+
+    [STATestMethod]
     public void MetricComponentsKeepTheConfiguredVisualFontSizeAcrossDifferentWidths()
     {
         var cases = new (ComponentMetricKind Metric, string Text, double Width)[]

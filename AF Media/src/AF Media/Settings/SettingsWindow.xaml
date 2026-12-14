@@ -4,7 +4,7 @@
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
         xmlns:editorViews="urn:soundview:af-media:layout-editor"
         Title="{DynamicResource Settings.WindowTitle}"
-        Icon="/AF Media;component/icon.ico"
+        Icon="{DynamicResource SoundViewWindowIcon}"
         Width="1080"
         Height="800"
         MinWidth="900"
@@ -50,7 +50,7 @@
                  Title="{DynamicResource Settings.WindowTitle}"
                  HorizontalContentAlignment="Center">
       <ui:TitleBar.Icon>
-        <ui:ImageIcon Source="/AF Media;component/icon.ico" />
+        <ui:ImageIcon Source="{DynamicResource SoundViewMenuIcon}" />
       </ui:TitleBar.Icon>
       <ui:TitleBar.CenterContent>
         <Grid Width="360" VerticalAlignment="Center">

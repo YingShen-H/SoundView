@@ -19,6 +19,7 @@
                                 VerticalAlignment="Center"
                                 FontFamily="{DynamicResource AppIconFontFamily}"
                                 FontSize="{Binding IconFontSizeDip, FallbackValue=14, TargetNullValue=14}"
+                                IconGeometry="{Binding IconGeometry}"
                                 Glyph="{Binding Glyph}" />
   </Button>
 </UserControl>

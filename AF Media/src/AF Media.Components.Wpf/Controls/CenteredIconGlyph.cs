@@ -16,6 +16,16 @@ public sealed class CenteredIconGlyph : Control
         typeof(CenteredIconGlyph),
         new FrameworkPropertyMetadata(string.Empty, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty IconGeometryProperty = DependencyProperty.Register(
+        nameof(IconGeometry), typeof(Geometry), typeof(CenteredIconGlyph),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public Geometry? IconGeometry
+    {
+        get => (Geometry?)GetValue(IconGeometryProperty);
+        set => SetValue(IconGeometryProperty, value);
+    }
+
     public string Glyph
     {
         get => (string)GetValue(GlyphProperty);
@@ -25,11 +35,25 @@ public sealed class CenteredIconGlyph : Control
     protected override void OnRender(DrawingContext drawingContext)
     {
         base.OnRender(drawingContext);
-        if (string.IsNullOrEmpty(Glyph) || Foreground is null || RenderSize.Width <= 0 || RenderSize.Height <= 0)
+        if (Foreground is null || RenderSize.Width <= 0 || RenderSize.Height <= 0)
         {
             return;
         }
 
+        if (IconGeometry is { } icon)
+        {
+            var box = icon.Bounds;
+            if (box.IsEmpty || box.Width == 0 || box.Height == 0) return;
+            var scale = Math.Min(RenderSize.Width / box.Width, RenderSize.Height / box.Height);
+            drawingContext.PushTransform(new MatrixTransform(scale, 0, 0, scale,
+                (RenderSize.Width - box.Width * scale) / 2 - box.X * scale,
+                (RenderSize.Height - box.Height * scale) / 2 - box.Y * scale));
+            drawingContext.DrawGeometry(Foreground, null, icon);
+            drawingContext.Pop();
+            return;
+        }
+
+        if (string.IsNullOrEmpty(Glyph)) return;
         var dpi = VisualTreeHelper.GetDpi(this);
         var text = new FormattedText(
             Glyph,

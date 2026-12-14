@@ -304,7 +304,8 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
             definition,
             token,
             _localize(nameResourceKey),
-            _localize(definition.Metadata.DescriptionResourceKey))
+            _localize(batteryCategory == WirelessDeviceCategory.Any
+                ? "Settings.Layout.BatteryPaletteAutomaticDescription" : definition.Metadata.DescriptionResourceKey))
         {
             BatteryCategory = batteryCategory,
             BatteryStyles = batteryCategory.HasValue ? Enum.GetValues<WirelessBatteryIconStyle>()

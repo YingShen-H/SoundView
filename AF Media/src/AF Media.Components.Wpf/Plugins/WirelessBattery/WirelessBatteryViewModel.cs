@@ -23,8 +23,7 @@ public partial class WirelessBatteryViewModel : ComponentViewModelBase
         _popupRequested = popupRequested;
         _hoverRequested = hoverRequested;
         _contextMenuRequested = contextMenuRequested;
-        iconGlyph = ResolveDefaultGlyph(settings.DeviceCategory);
-        isEarbuds = settings.DeviceCategory == WirelessDeviceCategory.Earbuds;
+        UpdateDeviceIcon(null);
     }
 
     public WirelessBatterySettings Settings { get; }
@@ -105,6 +104,23 @@ public partial class WirelessBatteryViewModel : ComponentViewModelBase
 
     public void RequestHover(bool isHovered, object? anchor) => _hoverRequested?.Invoke(isHovered, anchor);
     public void RequestContextMenu(object? anchor) => _contextMenuRequested?.Invoke(InstanceId, anchor);
+
+    public void UpdateDeviceIcon(string? kind)
+    {
+        // Automatic is a cross-category binding, even when it currently points to a mouse or earbuds.
+        if (Settings is { MatchMode: WirelessBatteryMatchMode.ByCategory, DeviceCategory: WirelessDeviceCategory.Any })
+        {
+            IconGlyph = "\uE895";
+            IsEarbuds = false;
+            return;
+        }
+
+        var category = Settings.MatchMode == WirelessBatteryMatchMode.ByCategory
+            ? Settings.DeviceCategory : WirelessDeviceCategory.Any;
+        IconGlyph = kind is null ? ResolveDefaultGlyph(category) : ResolveGlyphForKind(kind);
+        IsEarbuds = kind is null ? category == WirelessDeviceCategory.Earbuds
+            : string.Equals(kind, "earbuds", StringComparison.OrdinalIgnoreCase);
+    }
 
     public static string ResolveGlyphForKind(string? kind) => kind?.Trim().ToLowerInvariant() switch
     {

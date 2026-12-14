@@ -542,6 +542,7 @@
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategory">设备类别</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryAny">自动（任意外设）</sys:String>
   <sys:String x:Key="Settings.Layout.BatteryPaletteAutomatic">自动匹配</sys:String>
+  <sys:String x:Key="Settings.Layout.BatteryPaletteAutomaticDescription">跨类别优先匹配已连接且未休眠的外设。悬停查看当前设备，单击查看全部。</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryMouse">鼠标</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryHeadset">头戴耳机</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryEarbuds">真无线耳机</sys:String>

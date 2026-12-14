@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:artwork="urn:soundview:af-media:components"
         Title="AF Media"
-        Icon="icon.ico"
+        Icon="{DynamicResource SoundViewWindowIcon}"
         Height="52"
         SizeToContent="Width"
         WindowStyle="None"
@@ -90,11 +90,7 @@
                 Header="SoundView"
                 Click="OpenSoundView_OnClick">
         <MenuItem.Icon>
-          <TextBlock Text="&#xE9E9;"
-                     FontFamily="{StaticResource AppIconFontFamily}"
-                     FontSize="13.5"
-                     HorizontalAlignment="Center"
-                     VerticalAlignment="Center" />
+          <Image Source="{DynamicResource SoundViewMenuIcon}" Width="16" Height="16" />
         </MenuItem.Icon>
       </MenuItem>
       <MenuItem Header="{DynamicResource Main.Menu.Reconnect}"
@@ -354,9 +350,8 @@
               Height="30"
               Style="{StaticResource TransportButtonStyle}"
               Click="OutputDeviceButton_OnClick">
-        <TextBlock Text="&#xE7F5;"
-                   FontFamily="{StaticResource AppIconFontFamily}"
-                   FontSize="14" />
+        <artwork:CenteredIconGlyph Width="16" Height="16"
+                                   IconGeometry="{x:Static artwork:StarTrailArtworkMark.HollowTraySpark}" />
       </Button>
     </Border>
 
@@ -546,9 +541,8 @@
                   Height="30"
                   Style="{StaticResource TransportButtonStyle}"
                   Click="OutputDeviceButton_OnClick">
-            <TextBlock Text="&#xE7F5;"
-                       FontFamily="{StaticResource AppIconFontFamily}"
-                       FontSize="14" />
+            <artwork:CenteredIconGlyph Width="16" Height="16"
+                                       IconGeometry="{x:Static artwork:StarTrailArtworkMark.HollowTraySpark}" />
           </Button>
         </Border>
         <Border x:Name="VerticalVolumeControlHost"
@@ -741,12 +735,7 @@
                       Margin="0,0,9,0"
                       CornerRadius="6"
                       Background="{DynamicResource ContextMenuSelectionBrush}">
-                <TextBlock Text="&#xE7F5;"
-                           FontFamily="{StaticResource AppIconFontFamily}"
-                           FontSize="12"
-                           Foreground="{DynamicResource ContextMenuAccentBrush}"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center" />
+                <Image Source="{DynamicResource SoundViewMenuIcon}" Width="16" Height="16" />
               </Border>
               <TextBlock Grid.Column="1"
                          Text="{DynamicResource Main.Device.Output}"

@@ -5,6 +5,9 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using AFMedia.Components.Wpf.BuiltIn.InputDevice;
+using AFMedia.Components.Plugins;
+using AFMedia.Components.Wpf.Plugins.WirelessBattery;
+using AFMedia.Models;
 using AFMedia.Controls;
 using AFMedia.Layout.Defaults;
 using AFMedia.Layout.Models;
@@ -438,6 +441,52 @@ public sealed class ComponentLayoutSurfaceTests
                 "空容器也应按网格缩小，不能被运行时的占位最小宽度锁住。");
             Assert.AreEqual((double)(height * profile.Grid.CellSizeDip), frame.ActualHeight, 0.001);
         }
+    }
+
+    [STATestMethod]
+    public void AutomaticBatteryFollowsAwakeDevicesButKeepsItsOwnIcon()
+    {
+        _ = Application.Current ?? new Application();
+        var baseline = LayoutDefaultTemplates.LoadDocument().Get(LayoutProfileKey.Horizontal);
+        var container = baseline.Containers.First(c => c.ContainerKind == LayoutContainerKind.Static) with
+        {
+            GridBounds = new LayoutGridRect(0, 0, 30, 5),
+            PrimarySlot = new LayoutSlot("content", [
+                Widget("auto", 0, new()),
+                Widget("mouse", 10, new(DeviceCategory: WirelessDeviceCategory.Mouse)),
+                Widget("specific", 20, new(WirelessBatteryMatchMode.SpecificDevice, TargetDeviceKey: "buds"))
+            ])
+        };
+        static LayoutWidgetElement Widget(string id, int x, WirelessBatteryWidgetSettings settings) =>
+            new(id, true, LayoutGeometry.Auto, AFMedia.Components.Abstractions.ComponentTypeIds.WirelessBattery,
+                settings, GridBounds: new LayoutGridRect(x, 0, 10, 5));
+        using var surface = new ComponentLayoutSurface();
+        surface.Apply(baseline with { Containers = [container], CollapseContainers = [] }, pointerNear: false);
+        surface.Measure(new Size(480, 120));
+        surface.Arrange(new Rect(0, 0, 480, 120));
+        surface.UpdateLayout();
+        var views = EnumerateVisualDescendants(surface).OfType<WirelessBatteryView>()
+            .Select(v => (WirelessBatteryViewModel)v.DataContext).ToDictionary(vm => vm.InstanceId);
+        var automatic = views["auto"];
+        var glyph = automatic.IconGlyph;
+        var mouse = new WirelessDeviceBatteryInfo("m", "Mouse", "USB", "mouse", 32, null, null, false, false, false, true);
+        var buds = mouse with { Key = "buds", Name = "Buds", Kind = "earbuds", Percent = 86 };
+        surface.SetWirelessBatterySnapshot(WirelessDeviceBatterySnapshot.Empty with { Devices = [mouse, buds] });
+        Assert.AreEqual("32%", automatic.DisplayText);
+        Assert.AreNotEqual(views["mouse"].IconGlyph, automatic.IconGlyph);
+        Assert.AreEqual(glyph, automatic.IconGlyph);
+        Assert.IsTrue(views["specific"].IsEarbuds);
+
+        surface.SetWirelessBatterySnapshot(WirelessDeviceBatterySnapshot.Empty with { Devices = [mouse with { Asleep = true }, buds] });
+        Assert.AreEqual("buds", automatic.DeviceKey);
+        Assert.AreEqual("86%", automatic.DisplayText);
+        Assert.AreEqual("32%", views["mouse"].DisplayText);
+        Assert.IsFalse(automatic.IsEarbuds);
+        Assert.AreEqual(glyph, automatic.IconGlyph);
+        surface.SetWirelessBatterySnapshot(WirelessDeviceBatterySnapshot.Empty);
+        Assert.IsNull(automatic.DeviceKey);
+        Assert.AreEqual(glyph, automatic.IconGlyph);
+        Assert.AreNotEqual(views["specific"].IconGlyph, glyph);
     }
 
     [STATestMethod]

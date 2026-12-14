@@ -285,29 +285,29 @@ public sealed class StarTrailArtworkMark : FrameworkElement
         }
     }
 
-    private static StreamGeometry BuildCenterSparkGeometry(double cx, double cy, double radius)
+    // The notification-area mark uses just the central spark and its eight detached petals.
+    public static Geometry HollowTraySpark { get; } = BuildCenterSparkGeometry(12, 12, 12.8, hollow: true);
+
+    private static StreamGeometry BuildCenterSparkGeometry(double cx, double cy, double radius, bool hollow = false)
     {
-        var geometry = new StreamGeometry { FillRule = FillRule.Nonzero };
+        var geometry = new StreamGeometry { FillRule = FillRule.EvenOdd };
         using (var ctx = geometry.Open())
         {
-            var firstStarPoint = default(Point);
-            for (var k = 0; k < 16; k++)
+            void AddStar(double tip, double waist)
             {
-                var ang = -Math.PI * 0.5 + k * Math.PI / 8.0;
-                var rr = (k % 2 == 0)
-                    ? radius * (((k / 2) % 2 == 0) ? SparkTipCardRatio : SparkTipDiagRatio)
-                    : radius * SparkWaistRatio;
-                var pt = new Point(cx + rr * Math.Cos(ang), cy + rr * Math.Sin(ang));
-                if (k == 0)
+                for (var k = 0; k < 16; k++)
                 {
-                    firstStarPoint = pt;
-                    ctx.BeginFigure(firstStarPoint, isFilled: true, isClosed: true);
-                }
-                else
-                {
-                    ctx.LineTo(pt, isStroked: false, isSmoothJoin: false);
+                    var ang = -Math.PI * 0.5 + k * Math.PI / 8.0;
+                    var rr = k % 2 == 0 ? tip * (k % 4 == 0 ? SparkTipCardRatio : SparkTipDiagRatio) : waist;
+                    var pt = new Point(cx + rr * Math.Cos(ang), cy + rr * Math.Sin(ang));
+                    if (k == 0) ctx.BeginFigure(pt, isFilled: true, isClosed: true);
+                    else ctx.LineTo(pt, isStroked: false, isSmoothJoin: false);
                 }
             }
+
+            AddStar(radius, radius * SparkWaistRatio);
+            // Use a real cutout so the taskbar, glass and high-contrast backgrounds show through.
+            if (hollow) AddStar(radius * 0.41, radius * SparkWaistRatio * 0.60);
 
             const int petalSteps = 16;
             for (var k = 0; k < 8; k++)

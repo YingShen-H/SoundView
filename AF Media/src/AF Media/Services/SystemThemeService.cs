@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Threading;
+using AFMedia.Components.Wpf.BuiltIn.Artwork;
 using AFMedia.Interop;
 using AFMedia.Models;
 using Microsoft.Win32;
@@ -191,6 +192,7 @@ internal sealed class SystemThemeService : IDisposable
         var overlay = usesDarkForeground ? Colors.White : Colors.Black;
 
         SetBrush("TaskbarPrimaryTextBrush", foreground);
+        SetSoundViewIcon("SoundViewWindowIcon", usesLightTheme ? Brushes.Black : Brushes.White);
         SetBrush("TaskbarSecondaryTextBrush", WithAlpha(foreground, 0xB8));
         SetBrush("TaskbarSurfaceBrush", WithAlpha(overlay, usesDarkForeground ? (byte)0x18 : (byte)0x2A));
         SetBrush("TaskbarHoverBrush", WithAlpha(overlay, usesDarkForeground ? (byte)0x14 : (byte)0x24));
@@ -252,6 +254,7 @@ internal sealed class SystemThemeService : IDisposable
                 ? WithAlpha(background, usesLightTheme ? (byte)0x18 : (byte)0x20)
                 : menuBackground);
         var primaryBrush = SetBrush("MenuPrimaryTextBrush", primary);
+        SetSoundViewIcon("SoundViewMenuIcon", primaryBrush);
         SetBrush("MenuSecondaryTextBrush", secondary);
         SetBrush("MenuBorderBrush", border);
         SetBrush("MenuHoverBrush", hover);
@@ -311,6 +314,8 @@ internal sealed class SystemThemeService : IDisposable
 
     private void ApplyHighContrastTheme()
     {
+        SetSoundViewIcon("SoundViewWindowIcon", SystemColors.WindowTextBrush);
+        SetSoundViewIcon("SoundViewMenuIcon", SystemColors.MenuTextBrush);
         SetBrush("TaskbarPrimaryTextBrush", SystemColors.WindowTextBrush);
         SetBrush("TaskbarSecondaryTextBrush", SystemColors.WindowTextBrush);
         SetBrush("TaskbarSurfaceBrush", SystemColors.WindowBrush);
@@ -355,6 +360,13 @@ internal sealed class SystemThemeService : IDisposable
         _application.Resources[SystemColors.HighlightBrushKey] = SystemColors.HighlightBrush;
         _application.Resources[SystemColors.HighlightTextBrushKey] = SystemColors.HighlightTextBrush;
         _application.Resources[SystemColors.ControlBrushKey] = SystemColors.ControlBrush;
+    }
+
+    private void SetSoundViewIcon(string key, SolidColorBrush brush)
+    {
+        var icon = new DrawingImage(new GeometryDrawing(brush, null, StarTrailArtworkMark.HollowTraySpark));
+        icon.Freeze();
+        _application.Resources[key] = icon;
     }
 
     private SolidColorBrush SetBrush(string key, Color color)

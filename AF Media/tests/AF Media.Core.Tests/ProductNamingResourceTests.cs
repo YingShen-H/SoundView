@@ -37,10 +37,10 @@ public sealed class ProductNamingResourceTests
             .Select(attribute => attribute.Value).ToArray();
 
         CollectionAssert.Contains(declarations, "urn:soundview:af-media:layout-editor");
-        Assert.AreEqual("/AF Media;component/icon.ico", (string?)settings.Root.Attribute("Icon"));
+        Assert.AreEqual("{DynamicResource SoundViewWindowIcon}", (string?)settings.Root.Attribute("Icon"));
         var resourceSources = settings.Descendants().Attributes("Source").Select(attribute => attribute.Value).ToArray();
         CollectionAssert.Contains(resourceSources, "/AF Media;component/Resources/Themes/Settings.Fluent.xaml");
-        CollectionAssert.Contains(resourceSources, "/AF Media;component/icon.ico");
+        CollectionAssert.Contains(resourceSources, "{DynamicResource SoundViewMenuIcon}");
     }
 
     [TestMethod]

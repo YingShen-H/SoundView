@@ -905,7 +905,8 @@ public partial class SettingsWindow
                     yield return new PaletteEntry(
                         $"{metadata.TypeId}|{(int)category}",
                         Loc.Get(GetWirelessDeviceCategoryKey(category)),
-                        Loc.Get(metadata.DescriptionResourceKey),
+                        Loc.Get(category == WirelessDeviceCategory.Any
+                            ? "Settings.Layout.BatteryPaletteAutomaticDescription" : metadata.DescriptionResourceKey),
                         ToLegacyComponentCategory(metadata.Category));
                 }
 

@@ -419,6 +419,7 @@ public sealed class WirelessBatteryPluginTests
             null, [first, second], live.Devices));
         Assert.IsNull(SettingsWindow.ResolveBatterySource(WirelessDeviceCategory.Keyboard,
             second, [first, second], live.Devices));
+        Assert.IsNull(SettingsWindow.ResolveBatterySource(WirelessDeviceCategory.Any, second, [second], []));
         Assert.AreSame(live, SettingsWindow.BatteryPaletteSnapshot(first, live));
         Assert.AreSame(WirelessDeviceBatterySnapshot.Empty,
             SettingsWindow.BatteryPaletteSnapshot(second, WirelessDeviceBatterySnapshot.Empty));

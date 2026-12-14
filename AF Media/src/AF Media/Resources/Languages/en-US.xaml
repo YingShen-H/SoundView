@@ -543,6 +543,7 @@
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategory">Device Category</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryAny">Auto (Any Peripheral)</sys:String>
   <sys:String x:Key="Settings.Layout.BatteryPaletteAutomatic">Auto</sys:String>
+  <sys:String x:Key="Settings.Layout.BatteryPaletteAutomaticDescription">Prefers connected, awake devices across all categories. Hover for the current device or click to see all.</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryMouse">Mouse</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryHeadset">Headset</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryEarbuds">Earbuds</sys:String>

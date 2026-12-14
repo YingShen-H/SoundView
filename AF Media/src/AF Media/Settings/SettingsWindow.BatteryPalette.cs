@@ -61,6 +61,8 @@ public partial class SettingsWindow
         bool Matches(WirelessBatteryWidgetSettings settings)
         {
             if (settings.MatchMode == WirelessBatteryMatchMode.ByCategory) return settings.DeviceCategory == category;
+            // A specific device with no known category must not take over the automatic card.
+            if (category == WirelessDeviceCategory.Any) return false;
             var target = ComponentLayoutSurface.MatchWirelessDevice(new WirelessBatterySettings(
                 settings.MatchMode, settings.DeviceCategory, settings.TargetDeviceKey, settings.TargetDeviceName), devices);
             return (target?.ResolveCategory() ?? settings.DeviceCategory) == category;

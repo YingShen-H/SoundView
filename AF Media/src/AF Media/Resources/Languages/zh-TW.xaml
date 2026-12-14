@@ -542,6 +542,7 @@
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategory">裝置類別</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryAny">自動（任意外設）</sys:String>
   <sys:String x:Key="Settings.Layout.BatteryPaletteAutomatic">自動配對</sys:String>
+  <sys:String x:Key="Settings.Layout.BatteryPaletteAutomaticDescription">跨類別優先配對已連線且未休眠的外設。懸停查看目前裝置，按一下查看全部。</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryMouse">滑鼠</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryHeadset">頭戴耳機</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryEarbuds">真無線耳機</sys:String>

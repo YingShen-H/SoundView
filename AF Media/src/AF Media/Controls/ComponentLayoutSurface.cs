@@ -1796,6 +1796,7 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
             battery.ColorByBatteryLevel = _wirelessBatterySettings.ColorByBatteryLevel;
             battery.ShowChargingIndicator = _wirelessBatterySettings.ShowChargingIndicator;
             var matched = MatchWirelessDevice(battery.Settings, devices);
+            battery.UpdateDeviceIcon(matched?.Kind);
             if (matched is null)
             {
                 battery.DeviceKey = null;
@@ -1805,11 +1806,6 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
                 battery.IsCharging = false;
                 battery.IsConnected = false;
                 battery.IsAsleep = false;
-                battery.IconGlyph = battery.Settings.MatchMode == WirelessBatteryMatchMode.ByCategory
-                    ? WirelessBatteryViewModel.ResolveDefaultGlyph(battery.Settings.DeviceCategory)
-                    : "\uE83F";
-                battery.IsEarbuds = battery.Settings.MatchMode == WirelessBatteryMatchMode.ByCategory &&
-                    battery.Settings.DeviceCategory == WirelessDeviceCategory.Earbuds;
                 battery.DisplayText = "--%";
                 continue;
             }
@@ -1821,8 +1817,6 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
             battery.IsCharging = matched.Charging;
             battery.IsConnected = matched.Connected;
             battery.IsAsleep = matched.Asleep;
-            battery.IconGlyph = WirelessBatteryViewModel.ResolveGlyphForKind(matched.Kind);
-            battery.IsEarbuds = string.Equals(matched.Kind, "earbuds", StringComparison.OrdinalIgnoreCase);
             battery.DisplayText = matched.Percent is { } percent
                 ? $"{percent}%"
                 : !string.IsNullOrWhiteSpace(matched.Level)
