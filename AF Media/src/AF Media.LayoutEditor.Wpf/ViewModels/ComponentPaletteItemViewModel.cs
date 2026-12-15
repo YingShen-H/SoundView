@@ -1,9 +1,32 @@
+using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using AFMedia.Components.Abstractions;
 using AFMedia.Components.Plugins;
 using AFMedia.Layout.Models;
 
 namespace AFMedia.LayoutEditor.Wpf.ViewModels;
+
+public sealed record PaletteBatteryDevice(string Key, string Name, WirelessDeviceCategory Category, string? Via = null)
+{
+    // Device keys can be long hardware paths. Use the transport or a stable number in the UI.
+    public static IReadOnlyDictionary<string, string> Labels(IEnumerable<PaletteBatteryDevice> devices)
+    {
+        var labels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var group in devices.GroupBy(device => device.Name, StringComparer.CurrentCultureIgnoreCase))
+        {
+            var duplicate = group.Count() > 1;
+            var useConnection = duplicate && group.All(device => !string.IsNullOrWhiteSpace(device.Via)) &&
+                group.Select(device => device.Via).Distinct(StringComparer.OrdinalIgnoreCase).Count() == group.Count();
+            var index = 0;
+            foreach (var device in group.OrderBy(device => device.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                var suffix = useConnection ? device.Via : (++index).ToString();
+                labels[device.Key] = duplicate ? $"{device.Name} · {suffix}" : device.Name;
+            }
+        }
+        return labels;
+    }
+}
 
 /// <summary>
 /// Palette metadata is independent from WPF controls. The host decides how a
@@ -19,7 +42,7 @@ public sealed partial class ComponentPaletteItemViewModel : ObservableObject
     {
         Definition = definition;
         Token = token;
-        DisplayName = displayName;
+        this.displayName = displayName;
         Description = description;
     }
 
@@ -30,10 +53,12 @@ public sealed partial class ComponentPaletteItemViewModel : ObservableObject
     public string NameResourceKey => Metadata.NameResourceKey;
     public string DescriptionResourceKey => Metadata.DescriptionResourceKey;
     public string Token { get; }
-    public string DisplayName { get; }
+    [ObservableProperty] private string displayName;
     public string Description { get; }
     public bool IsContainer => Definition.Kind == ComponentKind.Container;
     public WirelessDeviceCategory? BatteryCategory { get; init; }
+    public PaletteBatteryDevice? BatteryDevice { get; init; }
+    public string? BatteryDeviceKey => BatteryDevice?.Key;
     public IReadOnlyDictionary<WirelessBatteryIconStyle, string>? BatteryStyles { get; init; }
     public WirelessBatteryWidgetSettings? BatteryPreview { get; private set; }
     public Action<WirelessBatteryIconStyle>? BatteryStyleRequested { get; set; }
@@ -63,6 +88,7 @@ public sealed partial class ComponentPaletteItemViewModel : ObservableObject
     {
         get
         {
+            if (BatteryCategory.HasValue) return true;
             var measurement = Definition.Measure(
                 Definition.CreateDefaultSettings(),
                 new ComponentMeasureContext(48, 24, 8, false));
@@ -77,12 +103,20 @@ public sealed partial class ComponentPaletteItemViewModel : ObservableObject
     };
 }
 
-public sealed record ComponentPaletteGroupViewModel(
-    ComponentCategory Category,
-    string DisplayName,
-    IReadOnlyList<ComponentPaletteItemViewModel> Items)
+public sealed partial class ComponentPaletteGroupViewModel(
+    ComponentCategory category,
+    string displayName,
+    IReadOnlyList<ComponentPaletteItemViewModel> items) : ObservableObject
 {
-    public IReadOnlyList<ComponentPaletteRowViewModel> Rows { get; } = BuildRows(Items);
+    public ComponentCategory Category { get; } = category;
+    public string DisplayName { get; } = displayName;
+    public ComponentPaletteItemViewModel? Carousel { get; } = items.FirstOrDefault(item => item.BatteryCategory.HasValue);
+    public bool IsBatteryGroup => Carousel is not null;
+    public IReadOnlyList<ComponentPaletteRowViewModel> Rows { get; } = BuildRows(items);
+    public ObservableCollection<ComponentPaletteItemViewModel> ConnectedDevices { get; } = [];
+    [ObservableProperty] private string connectedDevicesHeading = string.Empty;
+    public IReadOnlyList<ComponentPaletteItemViewModel> Items =>
+        ConnectedDevices.Count == 0 ? items : [.. items, .. ConnectedDevices];
 
     private static IReadOnlyList<ComponentPaletteRowViewModel> BuildRows(
         IReadOnlyList<ComponentPaletteItemViewModel> items)

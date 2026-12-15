@@ -436,11 +436,13 @@ public sealed class LayoutEditorContentFramesTests
             };
             static LayoutWidgetElement MouseWidget(string id, int column, WirelessBatteryIconStyle style) =>
                 new(id, true, LayoutGeometry.Auto, ComponentTypeIds.WirelessBattery,
-                    new WirelessBatteryWidgetSettings(DeviceCategory: WirelessDeviceCategory.Mouse, IconStyle: style),
+                    new WirelessBatteryWidgetSettings(WirelessBatteryMatchMode.SpecificDevice,
+                        WirelessDeviceCategory.Mouse, id, "G903", IconStyle: style),
                     GridBounds: new LayoutGridRect(column, 0, 9, 5));
             coordinator.UpdateLayout(doc with { Horizontal = doc.Horizontal with { Containers = [container], CollapseContainers = [] } });
+            using var service = new WirelessBatteryPluginService(catalog);
             var window = new SettingsWindow(coordinator, new SettingsWindowViewModel(), registry,
-                new Schema5ComponentSettingsMapper(registry), pluginCatalog: catalog);
+                new Schema5ComponentSettingsMapper(registry), pluginCatalog: catalog, wirelessBatteryPlugin: service);
             try
             {
                 window.Resources["AppIconFontFamily"] = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets");
@@ -456,10 +458,38 @@ public sealed class LayoutEditorContentFramesTests
                 var model = (LayoutEditorViewModel)palette.DataContext;
                 model.SelectedCategoryIndex = model.PaletteGroups.ToList().FindIndex(g => g.Items.Any(i => i.BatteryCategory.HasValue));
                 Layout();
-                var mouse = model.Palette.Single(i => i.BatteryCategory == WirelessDeviceCategory.Mouse);
+                const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+                var first = new AFMedia.Models.WirelessDeviceBatteryInfo("mouse-one", "G903", "USB", "mouse", 65, null, null,
+                    false, false, false, true);
+                var second = first with { Key = "mouse-two", Percent = 32, Connected = false, Asleep = true };
+                var group = model.PaletteGroups.Single(g => g.IsBatteryGroup);
+                var original = coordinator.Current.Layout;
+                Assert.IsEmpty(group.ConnectedDevices);
+                Assert.IsTrue(Descendants(palette).OfType<TextBlock>().Any(text => text.IsVisible && text.Text == "暂无设备"));
+                SetDevices([first, second, first with { Key = "detached", Connected = false }]);
+                Assert.AreEqual("已连接设备（2）", group.ConnectedDevicesHeading);
+                Assert.AreEqual(original, coordinator.Current.Layout);
+                var mouse = model.Palette.Single(i => i.BatteryDeviceKey == first.Key);
+                var sleeping = model.Palette.Single(i => i.BatteryDeviceKey == second.Key);
+                Assert.AreEqual(WirelessBatteryIconStyle.Bar, sleeping.BatteryIconStyle);
                 var picker = Descendants(palette).OfType<ComboBox>().Single(c => c.DataContext == mouse);
                 var card = Descendants(palette).OfType<Button>().Single(b => b.DataContext == mouse);
+                var preview = LivePreview();
+                Assert.AreEqual("65%", preview.DisplayText);
+                Assert.IsNotNull(palette.BatteryIconFinder?.Invoke(card));
+                SetDevices([second, first with { Percent = 63 }], telemetry: true);
+                Assert.AreSame(preview, LivePreview());
+                Assert.AreEqual("63%", preview.DisplayText);
                 SaveCapture(window, "battery-picker-narrow.png");
+                // The icon picker changes only this physical device, without arming a placement.
+                SelectIcon("真无线耳机");
+                Assert.IsTrue(LivePreview().IsEarbuds);
+                Assert.IsNull(service.CurrentSettings.GetDevicePreferences(second.Key).IconKind);
+                Assert.AreEqual(original, coordinator.Current.Layout);
+                Assert.IsNull(model.ArmedPaletteToken);
+                SelectIcon("使用推荐图标");
+                Assert.IsFalse(LivePreview().IsEarbuds);
+                Assert.IsNull(service.CurrentSettings.GetDevicePreferences(first.Key).IconKind);
                 Assert.AreEqual(WirelessBatteryIconStyle.Ring, picker.SelectedValue);
                 Assert.AreEqual(WirelessBatteryIconStyle.Ring, PreviewStyle());
                 var initial = coordinator.Current.Layout;
@@ -469,12 +499,25 @@ public sealed class LayoutEditorContentFramesTests
                 Assert.IsTrue(mouse.IsArmed);
                 Assert.AreEqual(WirelessBatteryIconStyle.Bar, PreviewStyle());
                 Assert.AreEqual(initial, coordinator.Current.Layout);
-                const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
                 var pending = (WirelessBatteryWidgetSettings)typeof(SettingsWindow).GetField("_layoutWidgetSettings", flags)!.GetValue(window)!;
+                Assert.AreEqual(WirelessBatteryMatchMode.SpecificDevice, pending.MatchMode);
+                Assert.AreEqual("mouse-one", pending.TargetDeviceKey);
+                Assert.AreEqual("G903", pending.TargetDeviceName);
                 Assert.AreEqual(WirelessBatteryIconStyle.Bar, pending.IconStyle);
                 var dragged = (LayoutWidgetElement)typeof(SettingsWindow).GetMethod("CreatePaletteWidget", flags)!.Invoke(window, [mouse.Token])!;
                 Assert.AreEqual(pending, dragged.Settings);
                 typeof(SettingsWindow).GetMethod("ClearLayoutPlacementTool", flags)!.Invoke(window, null);
+                var create = typeof(SettingsWindow).GetMethod("CreatePaletteWidget", flags)!;
+                var sleepingWidget = (LayoutWidgetElement)create.Invoke(window, [sleeping.Token])!;
+                Assert.AreEqual(second.Key, ((WirelessBatteryWidgetSettings)sleepingWidget.Settings).TargetDeviceKey);
+                var automatic = group.Items.Single(item => item.BatteryDeviceKey is null);
+                automatic.SetBatteryPreview(new WirelessBatteryWidgetSettings(AutoRotate: true, RotationSeconds: 45,
+                    ExcludedDeviceKeys: [first.Key]));
+                var automaticWidget = (LayoutWidgetElement)create.Invoke(window, [automatic.Token])!;
+                var carousel = (WirelessBatteryWidgetSettings)automaticWidget.Settings;
+                Assert.IsFalse(carousel.AutoRotate);
+                Assert.AreEqual(10, carousel.RotationSeconds);
+                Assert.IsNull(carousel.ExcludedDeviceKeys);
                 var tree = (TreeView)Descendants(window).OfType<LayoutTreeView>().Single().Content;
                 var parent = model.Roots.Single(r => r.InstanceId == container.InstanceId);
                 var parentItem = (TreeViewItem)tree.ItemContainerGenerator.ContainerFromItem(parent);
@@ -500,11 +543,60 @@ public sealed class LayoutEditorContentFramesTests
                 Assert.AreEqual(WirelessBatteryIconStyle.Ring, PreviewStyle());
                 Assert.AreEqual(WirelessBatteryIconStyle.Ring, picker.SelectedValue);
 
+                var drop = typeof(SettingsWindow).GetMethod("AddWidgetToTarget", flags)!;
+                var dropType = drop.GetParameters()[1].ParameterType;
+                var target = Activator.CreateInstance(dropType, container.InstanceId, LayoutSlotKind.Primary)!;
+                var invalid = Activator.CreateInstance(dropType, "missing", LayoutSlotKind.Primary)!;
+                var beforeDrop = coordinator.Current.Layout;
+                Assert.IsFalse((bool)drop.Invoke(window, [mouse.Token, invalid])!);
+                Assert.AreEqual(beforeDrop, coordinator.Current.Layout);
+                Assert.IsTrue((bool)drop.Invoke(window, [mouse.Token, target])!);
+                Layout();
+                var placed = coordinator.Current.Layout.Horizontal.Containers.Single().PrimarySlot.Children
+                    .OfType<LayoutWidgetElement>().Single(widget => widget.InstanceId != first.Key && widget.InstanceId != second.Key);
+                Assert.AreEqual(first.Key, ((WirelessBatteryWidgetSettings)placed.Settings).TargetDeviceKey);
+                ((Button)window.FindName("LayoutUndoButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Layout();
+                Assert.IsNull(LayoutElementQueryService.Find(coordinator.Current.Layout.Horizontal, placed.InstanceId));
+                card.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                var interaction = (AFMedia.LayoutEditor.Wpf.Input.LayoutEditorInteractionState)
+                    typeof(SettingsWindow).GetField("_layoutInteraction", flags)!.GetValue(window)!;
+                var canvas = (Canvas)typeof(SettingsWindow).GetField("_layoutEditorCanvas", flags)!.GetValue(window)!;
+                interaction.BeginDrawing(new Point(1, 1));
+                Assert.IsTrue(canvas.CaptureMouse());
+                SetDevices([second]);
+                Assert.IsFalse(interaction.IsDrawing);
+                Assert.IsFalse(canvas.IsMouseCaptured);
+                Assert.IsNull(model.ArmedPaletteToken);
+                var beforeStaleDrop = coordinator.Current.Layout;
+                Assert.IsFalse((bool)drop.Invoke(window, [mouse.Token, target])!);
+                Assert.AreEqual(beforeStaleDrop, coordinator.Current.Layout);
+                Assert.IsNotNull(LayoutElementQueryService.Find(coordinator.Current.Layout.Horizontal, "mouse-one"));
+
+                void SelectIcon(string name)
+                {
+                    window.OpenBatteryIconPicker(palette.BatteryIconFinder!(card)!, first.Key);
+                    var menu = (ContextMenu)typeof(SettingsWindow).GetField("_batteryIconPicker", flags)!.GetValue(window)!;
+                    var option = menu.Items.OfType<MenuItem>().Single(item =>
+                        System.Windows.Automation.AutomationProperties.GetName(item) == name);
+                    option.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                    menu.IsOpen = false;
+                    typeof(SettingsWindow).GetMethod("RefreshBatteryPreviews", flags)!.Invoke(window, [false]);
+                    Layout();
+                }
+                void SetDevices(AFMedia.Models.WirelessDeviceBatteryInfo[] devices, bool telemetry = false)
+                {
+                    var snapshot = new AFMedia.Models.WirelessDeviceBatterySnapshot(1, devices, true, true, true);
+                    typeof(WirelessBatteryPluginService).GetField("_snapshot", flags)!.SetValue(service, snapshot);
+                    typeof(SettingsWindow).GetMethod("RefreshBatteryPreviews", flags)!.Invoke(window, [telemetry]);
+                    Layout();
+                }
                 WirelessBatteryIconStyle CurrentStyle(string id = "mouse-one") => ((WirelessBatteryWidgetSettings)((LayoutWidgetElement)
                     LayoutElementQueryService.Find(coordinator.Current.Layout.Horizontal, id)!).Settings).IconStyle;
-                WirelessBatteryIconStyle PreviewStyle() => Descendants(card).OfType<ContentControl>()
-                    .Select(c => c.Content).OfType<AFMedia.Components.Wpf.Plugins.WirelessBattery.WirelessBatteryViewModel>()
-                    .Single().Settings.IconStyle;
+                WirelessBatteryIconStyle PreviewStyle() => LivePreview().Settings.IconStyle;
+                AFMedia.Components.Wpf.Plugins.WirelessBattery.WirelessBatteryViewModel LivePreview() =>
+                    Descendants(card).OfType<ContentControl>().Select(c => c.Content)
+                        .OfType<AFMedia.Components.Wpf.Plugins.WirelessBattery.WirelessBatteryViewModel>().Single();
                 void Layout()
                 {
                     window.UpdateLayout();

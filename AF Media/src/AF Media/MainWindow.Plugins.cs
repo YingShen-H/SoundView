@@ -23,7 +23,8 @@ public partial class MainWindow
     private DispatcherTimer? _wirelessBatteryHoverOpenTimer;
     private DispatcherTimer? _wirelessBatteryHoverCloseTimer;
     private FrameworkElement? _pendingWirelessBatteryHoverTarget;
-    private bool _wirelessBatteryOpenedByHover;
+    private WirelessBatteryViewModel? _wirelessBatteryHoverOwner;
+    private bool WirelessBatteryOpenedByHover => _wirelessBatteryHoverOwner is not null;
     private ContextMenu? _wirelessBatteryQuickMenu;
     private CoolerTemperatureUpdateLoop? _coolerTemperatureUpdateLoop;
     private int _coolerWarmups;
@@ -173,8 +174,7 @@ public partial class MainWindow
 
     private void ComponentSurface_OnWirelessBatterySelectionChanged(WirelessBatteryViewModel battery)
     {
-        if (_wirelessBatteryOpenedByHover && WirelessBatteryPopup.IsOpen &&
-            WirelessBatteryPopup.PlacementTarget is FrameworkElement target && ReferenceEquals(target.DataContext, battery))
+        if (WirelessBatteryPopup.IsOpen && ReferenceEquals(_wirelessBatteryHoverOwner, battery))
         {
             RefreshWirelessBatteryPopupItems(_lastWirelessBatterySnapshot);
             WirelessBatteryScrollViewer.ScrollToTop();
@@ -191,7 +191,7 @@ public partial class MainWindow
         {
             _wirelessBatteryQuickMenu.IsOpen = false;
         }
-        if (WirelessBatteryPopup.IsOpen && !_wirelessBatteryOpenedByHover &&
+        if (WirelessBatteryPopup.IsOpen && !WirelessBatteryOpenedByHover &&
             ReferenceEquals(WirelessBatteryPopup.PlacementTarget, e.PlacementTarget))
         {
             WirelessBatteryPopup.IsOpen = false;
@@ -213,7 +213,7 @@ public partial class MainWindow
                 _wirelessBatteryHoverOpenTimer?.Stop();
                 _pendingWirelessBatteryHoverTarget = null;
             }
-            if (_wirelessBatteryOpenedByHover && ReferenceEquals(WirelessBatteryPopup.PlacementTarget, e.PlacementTarget))
+            if (WirelessBatteryOpenedByHover && ReferenceEquals(WirelessBatteryPopup.PlacementTarget, e.PlacementTarget))
             {
                 ScheduleWirelessBatteryHoverClose();
             }
@@ -221,7 +221,7 @@ public partial class MainWindow
         }
 
         if (_isMenuOpen || !_wirelessBatteryPluginService.CurrentSettings.OpenCardOnHover ||
-            (WirelessBatteryPopup.IsOpen && !_wirelessBatteryOpenedByHover))
+            (WirelessBatteryPopup.IsOpen && !WirelessBatteryOpenedByHover))
         {
             return;
         }
@@ -251,7 +251,7 @@ public partial class MainWindow
 
     private void WirelessBatteryPopupRoot_OnMouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
     {
-        if (_wirelessBatteryOpenedByHover && _audioPopupCoordinator.IsWirelessBatteryOpen)
+        if (WirelessBatteryOpenedByHover && _audioPopupCoordinator.IsWirelessBatteryOpen)
         {
             ScheduleWirelessBatteryHoverClose();
         }
@@ -259,7 +259,11 @@ public partial class MainWindow
 
     private void OpenWirelessBatteryPopup(FrameworkElement? placementTarget, bool fromHover)
     {
-        _wirelessBatteryOpenedByHover = fromHover;
+        // The pointer can leave the button to interact with this popup. Keep only
+        // the originating carousel paused until the card closes or becomes the full list.
+        if (_wirelessBatteryHoverOwner is not null) _wirelessBatteryHoverOwner.IsHoverCardOpen = false;
+        _wirelessBatteryHoverOwner = fromHover ? placementTarget?.DataContext as WirelessBatteryViewModel : null;
+        if (_wirelessBatteryHoverOwner is not null) _wirelessBatteryHoverOwner.IsHoverCardOpen = true;
         _pendingWirelessBatteryHoverTarget = null;
         _audioPopupCoordinator.CloseOutputDevicePopups();
         _audioPopupCoordinator.CloseInputDevicePopups();
@@ -421,12 +425,17 @@ public partial class MainWindow
         DockPanel.SetDock(statusLabel, Dock.Right);
         header.Children.Add(statusLabel);
         header.Children.Add(new TextBlock { Text = displayName, TextTrimming = TextTrimming.CharacterEllipsis });
+        var iconKind = settings.ResolveIconKind(live.Key, live.Kind);
         var deviceMenu = new MenuItem
         {
             Header = header,
-            Icon = live.IsCooler
-                ? new WirelessDeviceIcon { Width = 16, Height = 16, Glyph = WirelessDeviceIcon.CoolerGlyph }
-                : CreateQuickMenuGlyph(WirelessBatteryViewModel.ResolveGlyphForKind(live.Kind))
+            Icon = new WirelessDeviceIcon
+            {
+                Width = 16, Height = 16, FontSize = 14,
+                FontFamily = TryFindResource("AppIconFontFamily") as FontFamily,
+                IsEarbuds = iconKind == "earbuds",
+                Glyph = WirelessBatteryViewModel.ResolveGlyphForKind(iconKind)
+            }
         };
         System.Windows.Automation.AutomationProperties.SetName(deviceMenu, $"{displayName}  ({level}, {status})");
 
@@ -722,7 +731,7 @@ public partial class MainWindow
     private void OnWirelessBatteryHoverCloseTick(object? sender, EventArgs e)
     {
         _wirelessBatteryHoverCloseTimer?.Stop();
-        if (!_wirelessBatteryOpenedByHover || !WirelessBatteryPopup.IsOpen)
+        if (!WirelessBatteryOpenedByHover || !WirelessBatteryPopup.IsOpen)
         {
             return;
         }
@@ -821,7 +830,8 @@ public partial class MainWindow
     {
         _wirelessBatteryHoverOpenTimer?.Stop();
         _wirelessBatteryHoverCloseTimer?.Stop();
-        _wirelessBatteryOpenedByHover = false;
+        if (_wirelessBatteryHoverOwner is not null) _wirelessBatteryHoverOwner.IsHoverCardOpen = false;
+        _wirelessBatteryHoverOwner = null;
         _pendingWirelessBatteryHoverTarget = null;
         WirelessBatteryPopup.PlacementTarget = null;
         UpdateMouseHookState();
@@ -855,7 +865,7 @@ public partial class MainWindow
         var settings = _wirelessBatteryPluginService.CurrentSettings;
         var target = (WirelessBatteryPopup.PlacementTarget as FrameworkElement)?.DataContext as WirelessBatteryViewModel;
         var visibleDevices = snapshot.IsPluginInstalled && snapshot.IsPluginEnabled
-            ? settings.GetCardDevices(snapshot.Devices, _wirelessBatteryOpenedByHover, target?.DeviceKey)
+            ? settings.GetCardDevices(snapshot.Devices, WirelessBatteryOpenedByHover, target?.DeviceKey)
             : Array.Empty<WirelessDeviceBatteryInfo>();
         // Keep the same button instances through both heartbeats and regular battery polls.
         // Replacing ItemsSource while a button owns mouse capture drops the click.
@@ -877,7 +887,7 @@ public partial class MainWindow
                 { IsPluginInstalled: false } => "Main.Plugin.WirelessBatteryNotInstalled",
                 { IsPluginEnabled: false } => "Main.Plugin.WirelessBatteryDisabled",
                 { Devices.Count: 0 } => "Main.Plugin.WirelessBatteryNoDevice",
-                _ when _wirelessBatteryOpenedByHover && target?.DeviceKey is null => "Main.Plugin.WirelessBatteryOffline",
+                _ when WirelessBatteryOpenedByHover && target?.DeviceKey is null => "Main.Plugin.WirelessBatteryOffline",
                 _ => "Main.Plugin.WirelessBatteryAllHidden"
             });
             WirelessBatteryEmptyText.Visibility = Visibility.Visible;
@@ -888,9 +898,7 @@ public partial class MainWindow
             ?? new SolidColorBrush(Color.FromArgb(45, 128, 128, 128));
         var inactivePillFg = TryFindResource("MenuPrimaryTextBrush") as Brush
             ?? Brushes.White;
-        var nowSec = snapshot.Timestamp > 0
-            ? snapshot.Timestamp
-            : DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
         WirelessBatteryEmptyText.Visibility = Visibility.Collapsed;
         var next = sameOrder ? cards! : new ObservableCollection<WirelessBatteryPopupItem>();
@@ -900,9 +908,11 @@ public partial class MainWindow
             var existing = cards?.FirstOrDefault(c => c.DeviceKey == device.Key);
             var cooler = device.IsCooler ? existing?.Cooler ?? new CoolerCard(device.Key, device.Cooler) : null;
             cooler?.Update(device.Cooler);
+            var iconKind = settings.ResolveIconKind(device.Key, device.Kind);
             if (sameOrder && cooler is not null && existing?.Cooler == cooler &&
-                existing.Name == settings.ResolveDisplayName(device)) continue;
-            var item = WirelessBatteryPopupItem.FromDevice(device, settings, nowSec, inactivePillBg, inactivePillFg, cooler);
+                existing.Name == settings.ResolveDisplayName(device) && existing.IsEarbuds == (iconKind == "earbuds") &&
+                existing.IconGlyph == WirelessBatteryViewModel.ResolveGlyphForKind(iconKind)) continue;
+            var item = WirelessBatteryPopupItem.FromDevice(device, settings, iconKind, nowSec, inactivePillBg, inactivePillFg, cooler);
             if (sameOrder) next[i] = item;
             else next.Add(item);
         }
@@ -964,6 +974,7 @@ public partial class MainWindow
         internal static WirelessBatteryPopupItem FromDevice(
             WirelessDeviceBatteryInfo device,
             WirelessBatteryPluginSettings settings,
+            string iconKind,
             long nowSec,
             Brush inactivePillBackground,
             Brush inactivePillForeground,
@@ -972,7 +983,6 @@ public partial class MainWindow
             var pref = settings.GetDevicePreferences(device.Key);
             var displayName = settings.ResolveDisplayName(device);
             var threshold = settings.ResolveLowThreshold(device.Key);
-            var isEarbuds = string.Equals(device.Kind, "earbuds", StringComparison.OrdinalIgnoreCase);
             var status = FormatStatus(device);
             var percent = FormatLevel(device);
             var percentValue = device.Percent is { } pctVal ? Math.Clamp(pctVal, 0, 100) : 0.0;
@@ -1044,8 +1054,8 @@ public partial class MainWindow
             return new WirelessBatteryPopupItem(
                 device.Key,
                 displayName,
-                WirelessBatteryViewModel.ResolveGlyphForKind(device.Kind),
-                isEarbuds,
+                WirelessBatteryViewModel.ResolveGlyphForKind(iconKind),
+                iconKind == "earbuds",
                 status,
                 percent,
                 percentValue,

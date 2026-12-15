@@ -313,6 +313,11 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
     {
         if (!_designMode && anchor is FrameworkElement placementTarget)
         {
+            if (placementTarget.DataContext is WirelessBatteryViewModel battery &&
+                _batteryTimers.TryGetValue(battery.InstanceId, out var timer))
+            {
+                timer.IsEnabled = !isHovered;
+            }
             WirelessBatteryHoverChanged?.Invoke(this, new LayoutWirelessBatteryHoverEventArgs(isHovered, placementTarget));
         }
     }
@@ -481,6 +486,7 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
 
     internal void Apply(LayoutProfile profile, bool pointerNear)
     {
+        ClearBatteryWidgets();
         _profile = profile;
         _composition = _compositionService.Compose(profile);
         _componentViewModels = _composition.Components;
@@ -664,6 +670,7 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
 
     internal void ApplyEdge(LayoutProfile profile, LayoutCollapseContainer collapse)
     {
+        ClearBatteryWidgets();
         _profile = profile;
         _composition = _compositionService.Compose(profile);
         _componentViewModels = _composition.Components;
@@ -936,6 +943,7 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
 
     internal void SetWirelessBatterySnapshot(WirelessDeviceBatterySnapshot snapshot)
     {
+        _hasBatterySnapshot = true;
         _wirelessBatterySnapshot = snapshot;
         RefreshWirelessBatteryViews();
     }
@@ -951,7 +959,7 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
         var bounds = container.GridBounds ?? new LayoutGridRect(0, 0, 1, 1);
         if (container.ContainerKind == LayoutContainerKind.Static)
         {
-            var staticSlot = BuildSlot(container.PrimarySlot, bounds, container.InstanceId);
+            var staticSlot = BuildSlot(container.PrimarySlot, bounds, container.InstanceId, orientation: container.Orientation);
             if (_designMode)
             {
                 var frame = CreateDesignContainerFrame(staticSlot, container.ContainerKind);
@@ -992,19 +1000,20 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
         var nearSlot = container.SecondarySlot;
         var triggeredSlot = container.TriggeredSlot ?? LayoutSlot.Empty("triggered");
         visual.Slots[0].Children.Add(BuildSlot(
-            container.PrimarySlot, bounds, container.InstanceId, LayoutSlotKind.Primary, showIndependentFrame: true));
+            container.PrimarySlot, bounds, container.InstanceId, LayoutSlotKind.Primary,
+            showIndependentFrame: true, orientation: container.Orientation));
         visual.Slots[1].Children.Add(BuildSlot(
             nearSlot,
             bounds,
             container.InstanceId,
             LayoutSlotKind.Secondary,
-            showIndependentFrame: true));
+            showIndependentFrame: true, orientation: container.Orientation));
         visual.Slots[2].Children.Add(BuildSlot(
             triggeredSlot,
             bounds,
             container.InstanceId,
             LayoutSlotKind.Triggered,
-            showIndependentFrame: true));
+            showIndependentFrame: true, orientation: container.Orientation));
         for (var index = 0; index < visual.Slots.Count; index++)
         {
             Panel.SetZIndex(visual.Slots[index], index);
@@ -1276,7 +1285,8 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
         LayoutGridRect ownerBounds,
         string? containerId = null,
         LayoutSlotKind slotKind = LayoutSlotKind.Primary,
-        bool showIndependentFrame = false)
+        bool showIndependentFrame = false,
+        LayoutFlowOrientation orientation = LayoutFlowOrientation.Automatic)
     {
         var slotBounds = slot.ResolveBounds(ownerBounds);
         var content = new Canvas
@@ -1299,6 +1309,11 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
             Canvas.SetLeft(view, widgetBounds.X * CellSize);
             Canvas.SetTop(view, widgetBounds.Y * CellSize);
             content.Children.Add(view);
+        }
+
+        if (!_designMode && !IsPreview)
+        {
+            TrackBatterySlot(slot, ResolveOrientation(orientation));
         }
 
         FrameworkElement slotFrame = content;
@@ -1709,9 +1724,9 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
                 Background = Brushes.Transparent
             };
             SetIsInteractiveElement(view, IsInteractive(viewModel));
-            if (viewModel is WirelessBatteryViewModel { IsAutomatic: true })
+            if (viewModel is WirelessBatteryViewModel battery)
             {
-                view.PreviewMouseWheel += AutomaticBattery_OnPreviewMouseWheel;
+                RegisterBatteryWidget(battery, view);
             }
             if (viewModel is MediaTextViewModel { Settings.EnableMarquee: true, Settings.MaxLines: <= 1 } mediaText)
             {
@@ -1799,85 +1814,6 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
         SetMetricsText(_metricsText);
         SetSpectrum(_spectrum);
         RefreshWirelessBatteryViews();
-    }
-
-    private void AutomaticBattery_OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)
-    {
-        if (_designMode || _disposed || e.Delta == 0 ||
-            sender is not ContentControl { Content: WirelessBatteryViewModel { IsEnabled: true } battery })
-        {
-            return;
-        }
-
-        e.Handled = true;
-        var devices = _wirelessBatterySettings.GetCardDevices(_wirelessBatterySnapshot.Devices, false, null);
-        if (devices.Count < 2) return;
-
-        var index = 0;
-        while (index < devices.Count && !string.Equals(devices[index].Key, battery.DeviceKey, StringComparison.OrdinalIgnoreCase))
-        {
-            index++;
-        }
-        if (index == devices.Count) return;
-
-        var steps = WheelInput.GetStepCount(e.Delta);
-        var next = WheelInput.MoveCircular(index, e.Delta > 0 ? -steps : steps, devices.Count);
-        _wirelessBatterySelections[battery.InstanceId] = devices[next].Key;
-        RefreshWirelessBatteryViews();
-        WirelessBatterySelectionChanged?.Invoke(battery);
-    }
-
-    private WirelessDeviceBatteryInfo? ResolveAutomaticBattery(WirelessBatteryViewModel battery,
-        IReadOnlyList<WirelessDeviceBatteryInfo> visible)
-    {
-        // Keep a manual choice through polling, reordering and sleep. A removed or hidden
-        // device releases the choice and restores the normal awake-first policy.
-        if (_wirelessBatterySelections.TryGetValue(battery.InstanceId, out var key))
-        {
-            var selected = visible.FirstOrDefault(d => string.Equals(d.Key, key, StringComparison.OrdinalIgnoreCase));
-            if (selected is not null) return selected;
-            if (_wirelessBatterySnapshot != WirelessDeviceBatterySnapshot.Empty)
-            {
-                _wirelessBatterySelections.Remove(battery.InstanceId);
-            }
-        }
-        return MatchWirelessDevice(battery.Settings, visible);
-    }
-
-    private void RefreshWirelessBatteryViews()
-    {
-        var devices = _wirelessBatterySnapshot.Devices;
-        IReadOnlyList<WirelessDeviceBatteryInfo>? visible = null;
-        foreach (var battery in _componentViewModels.Values.OfType<WirelessBatteryViewModel>())
-        {
-            battery.ColorByBatteryLevel = _wirelessBatterySettings.ColorByBatteryLevel;
-            battery.ShowChargingIndicator = _wirelessBatterySettings.ShowChargingIndicator;
-            var matched = battery.IsAutomatic
-                ? ResolveAutomaticBattery(battery, visible ??= _wirelessBatterySettings.GetCardDevices(devices, false, null))
-                : MatchWirelessDevice(battery.Settings, devices);
-            battery.UpdateDeviceIcon(matched?.Kind);
-            if (matched is null)
-            {
-                battery.DeviceKey = null;
-                battery.DeviceName = null;
-                battery.BatteryPercent = null;
-                battery.LowBatteryThreshold = _wirelessBatterySettings.DefaultLowThreshold;
-                battery.IsCharging = false;
-                battery.IsConnected = false;
-                battery.IsAsleep = false;
-                battery.DisplayText = "--%";
-                continue;
-            }
-
-            battery.DeviceKey = matched.Key;
-            battery.DeviceName = _wirelessBatterySettings.ResolveDisplayName(matched);
-            battery.BatteryPercent = matched.Percent;
-            battery.LowBatteryThreshold = _wirelessBatterySettings.ResolveLowThreshold(matched.Key);
-            battery.IsCharging = matched.Charging;
-            battery.IsConnected = matched.Connected;
-            battery.IsAsleep = matched.Asleep;
-            battery.DisplayText = matched.IsCooler ? matched.Cooler?.Rpm.ToString() ?? "—" : matched.LevelText;
-        }
     }
 
     internal static WirelessDeviceBatteryInfo? MatchWirelessDevice(
@@ -2450,6 +2386,11 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
         _lyricsTimer.Tick -= OnLyricsTimerTick;
         _pointerStateTimer.Stop();
         _pointerStateTimer.Tick -= OnPointerStateTimerTick;
+        ClearBatteryWidgets();
+        WirelessBatterySelectionChanged = null;
+        WirelessBatteryRequested = null;
+        WirelessBatteryHoverChanged = null;
+        WirelessBatteryContextMenuRequested = null;
         CommandRequested = null;
         MetricsRequested = null;
         WheelRequested = null;

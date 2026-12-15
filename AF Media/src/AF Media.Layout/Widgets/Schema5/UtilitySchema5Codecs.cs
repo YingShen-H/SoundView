@@ -72,7 +72,10 @@ internal sealed class WirelessBatterySchema5Codec :
             settings.DisplayMode,
             settings.FontSizeDip,
             settings.FontWeight,
-            settings.IconStyle);
+            settings.IconStyle,
+            settings.AutoRotate,
+            settings.RotationSeconds,
+            settings.ExcludedDeviceKeys?.ToArray());
 
     protected override WirelessBatterySettings FromSchema5(WirelessBatteryWidgetSettings settings) =>
         new(
@@ -83,5 +86,8 @@ internal sealed class WirelessBatterySchema5Codec :
             Enum.IsDefined(settings.DisplayMode) ? settings.DisplayMode : WirelessBatteryDisplayMode.IconAndPercent,
             MetricDisplaySettings.NormalizeFontSizeDip(settings.FontSizeDip),
             MetricDisplaySettings.NormalizeFontWeight(settings.FontWeight),
-            Enum.IsDefined(settings.IconStyle) ? settings.IconStyle : WirelessBatteryIconStyle.Plain);
+            Enum.IsDefined(settings.IconStyle) ? settings.IconStyle : WirelessBatteryIconStyle.Plain,
+            settings.AutoRotate,
+            settings.RotationSeconds,
+            settings.ExcludedDeviceKeys?.ToArray());
 }

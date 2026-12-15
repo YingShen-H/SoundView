@@ -96,8 +96,17 @@ public sealed record WirelessBatteryWidgetSettings(
     WirelessBatteryDisplayMode DisplayMode = WirelessBatteryDisplayMode.IconAndPercent,
     int FontSizeDip = MetricDisplaySettings.DefaultFontSizeDip,
     int FontWeight = MetricDisplaySettings.DefaultFontWeight,
-    WirelessBatteryIconStyle IconStyle = WirelessBatteryIconStyle.Plain) : WidgetSettings
+    WirelessBatteryIconStyle IconStyle = WirelessBatteryIconStyle.Plain,
+    bool AutoRotate = false,
+    int RotationSeconds = WirelessBatterySettings.DefaultRotationSeconds,
+    string[]? ExcludedDeviceKeys = null) : WidgetSettings
 {
+    public int RotationSeconds
+    {
+        get;
+        init => field = WirelessBatterySettings.NormalizeRotationSeconds(value);
+    } = WirelessBatterySettings.NormalizeRotationSeconds(RotationSeconds);
+
     // A compact widget can outlive the editor or move to a different slot. Restore size, never position.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BatteryGridSize? CombinedSize { get; init; }

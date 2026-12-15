@@ -4,6 +4,7 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Threading;
 using AFMedia.Components.Wpf.BuiltIn.InputDevice;
 using AFMedia.Components.Plugins;
 using AFMedia.Components.Wpf.Plugins.WirelessBattery;
@@ -481,12 +482,234 @@ public sealed class ComponentLayoutSurfaceTests
         Assert.AreEqual("buds", automatic.DeviceKey);
         Assert.AreEqual("86%", automatic.DisplayText);
         Assert.AreEqual("32%", views["mouse"].DisplayText);
+        Assert.AreEqual(0, views["mouse"].BatteryTone);
+        Assert.IsLessThan(automatic.DisplayOpacity, views["mouse"].DisplayOpacity);
         Assert.IsTrue(automatic.IsEarbuds);
         Assert.AreEqual(views["specific"].IconGlyph, automatic.IconGlyph);
         surface.SetWirelessBatterySnapshot(WirelessDeviceBatterySnapshot.Empty);
         Assert.IsNull(automatic.DeviceKey);
         Assert.AreEqual(glyph, automatic.IconGlyph);
         Assert.AreNotEqual(views["specific"].IconGlyph, glyph);
+    }
+
+    [STATestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void FixedBatteryCompactsOnlyItsOwnLaneAndSlotUntilReconnect(bool vertical)
+    {
+        _ = Application.Current ?? new Application();
+        var baseline = LayoutDefaultTemplates.LoadDocument().Get(
+            vertical ? LayoutProfileKey.Vertical : LayoutProfileKey.Horizontal);
+        LayoutGridRect Bounds(int start, int lane, int length = 3, int span = 2) => vertical
+            ? new(lane, start, span, length) : new(start, lane, length, span);
+        var fixedWidget = new WirelessBatteryWidgetSettings(WirelessBatteryMatchMode.SpecificDevice,
+            WirelessDeviceCategory.Mouse, "bound", "Mouse");
+        var container = baseline.Containers.First() with
+        {
+            ContainerKind = LayoutContainerKind.HoverSwitch,
+            Orientation = LayoutFlowOrientation.Automatic,
+            GridBounds = Bounds(0, 0, 24, 5),
+            PrimarySlot = new LayoutSlot("content", [
+                BatteryWidget("after", Bounds(6, 0)),
+                BatteryWidget("bound", Bounds(2, 0), fixedWidget),
+                BatteryWidget("other-lane", Bounds(6, 2)),
+                BatteryWidget("spanning", Bounds(10, 0, 3, 4)),
+                BatteryWidget("behind-span", Bounds(14, 0))
+            ]),
+            SecondarySlot = new LayoutSlot("hover", [BatteryWidget("other-slot", Bounds(6, 0))]),
+            TriggeredSlot = null
+        };
+        var second = container with
+        {
+            InstanceId = "other-container",
+            ContainerKind = LayoutContainerKind.Static,
+            GridBounds = Bounds(24, 0, 10, 5),
+            PrimarySlot = new LayoutSlot("content", [BatteryWidget("outside", Bounds(6, 0))]),
+            SecondarySlot = LayoutSlot.Empty("hover")
+        };
+        using var surface = new ComponentLayoutSurface();
+        surface.Apply(baseline with { Containers = [container, second], CollapseContainers = [] }, false);
+        var widgets = EnumerateVisualDescendants(surface).OfType<ContentControl>()
+            .Where(view => view.Content is WirelessBatteryViewModel)
+            .ToDictionary(view => ((WirelessBatteryViewModel)view.Content).InstanceId,
+                view => (FrameworkElement)view.Parent);
+        double Position(string id) => (vertical ? Canvas.GetTop(widgets[id]) : Canvas.GetLeft(widgets[id]))
+            / baseline.Grid.CellSizeDip;
+
+        var bound = new WirelessDeviceBatteryInfo("bound", "Mouse", "USB", "mouse", 38,
+            null, null, false, false, false, true);
+        var sameName = bound with { Key = "second" };
+        surface.SetWirelessBatterySnapshot(WirelessDeviceBatterySnapshot.Empty with
+        {
+            Devices = [sameName, bound with { Connected = false }]
+        });
+        Assert.AreEqual(Visibility.Collapsed, widgets["bound"].Visibility);
+        Assert.AreEqual(3d, Position("after"));
+        Assert.AreEqual(6d, Position("other-lane"));
+        Assert.AreEqual(6d, Position("other-slot"));
+        Assert.AreEqual(6d, Position("outside"));
+        Assert.AreEqual(10d, Position("spanning"));
+        Assert.IsGreaterThanOrEqualTo(13d, Position("behind-span"));
+        Assert.AreEqual(Bounds(6, 0), container.PrimarySlot.Children[0].GridBounds);
+
+        surface.SetWirelessBatterySnapshot(WirelessDeviceBatterySnapshot.Empty);
+        Assert.AreEqual(3d, Position("after"));
+        surface.SetWirelessBatterySnapshot(WirelessDeviceBatterySnapshot.Empty with
+        {
+            Devices = [bound with { Asleep = true, Connected = false }]
+        });
+        Assert.AreEqual(Visibility.Visible, widgets["bound"].Visibility);
+        Assert.AreEqual(6d, Position("after"));
+        Assert.AreEqual(14d, Position("behind-span"));
+        surface.SetWirelessBatterySnapshot(WirelessDeviceBatterySnapshot.Empty with { Devices = [bound] });
+        Assert.AreEqual(Visibility.Visible, widgets["bound"].Visibility);
+        Assert.AreEqual(6d, Position("after"));
+    }
+
+    private static LayoutWidgetElement BatteryWidget(string id, LayoutGridRect bounds,
+        WirelessBatteryWidgetSettings? settings = null) =>
+        new(id, true, LayoutGeometry.Auto, AFMedia.Components.Abstractions.ComponentTypeIds.WirelessBattery,
+            settings ?? new(), GridBounds: bounds);
+
+    [STATestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public void OfflineBatteryRetainsItsIdentityInEditorAndPalette(bool designMode)
+    {
+        _ = Application.Current ?? new Application();
+        var baseline = LayoutDefaultTemplates.LoadDocument().Horizontal;
+        var container = baseline.Containers.First() with
+        {
+            PrimarySlot = new LayoutSlot("content", [BatteryWidget("fixed", new(0, 0, 8, 4),
+                new(WirelessBatteryMatchMode.SpecificDevice, WirelessDeviceCategory.Mouse, "a", "Desk mouse"))])
+        };
+        using var surface = new ComponentLayoutSurface { IsPreview = !designMode };
+        surface.SetDesignMode(designMode);
+        surface.SetWirelessBatterySettings(new(DevicePreferences: new() { ["a"] = new(IconKind: "earbuds") }));
+        surface.SetWirelessBatterySnapshot(WirelessDeviceBatterySnapshot.Empty);
+        surface.Apply(baseline with { Containers = [container], CollapseContainers = [] }, false);
+
+        var view = EnumerateVisualDescendants(surface).OfType<ContentControl>()
+            .Single(item => item.Content is WirelessBatteryViewModel);
+        var battery = (WirelessBatteryViewModel)view.Content;
+        Assert.AreEqual("Desk mouse", battery.DeviceName);
+        Assert.IsTrue(battery.IsEarbuds);
+        Assert.IsLessThan(1d, battery.DisplayOpacity);
+        Assert.AreEqual(AFMedia.Services.Localization.Get("Main.Plugin.WirelessBatteryOffline"), battery.DisplayText);
+        for (var parent = view.Parent as FrameworkElement; parent is not null; parent = parent.Parent as FrameworkElement)
+            Assert.AreEqual(Visibility.Visible, parent.Visibility);
+    }
+
+    [STATestMethod]
+    public void CarouselOrderSurvivesReorderingAndAdvancesPastExcludedOrDisconnectedDevices()
+    {
+        _ = Application.Current ?? new Application();
+        var baseline = LayoutDefaultTemplates.LoadDocument().Horizontal;
+        var container = baseline.Containers.First() with
+        {
+            GridBounds = new(0, 0, 20, 5),
+            PrimarySlot = new LayoutSlot("content", [
+                BatteryWidget("filtered", new(0, 0, 10, 5), new(ExcludedDeviceKeys: ["SKIP"])),
+                BatteryWidget("all", new(10, 0, 10, 5))
+            ])
+        };
+        using var surface = new ComponentLayoutSurface();
+        surface.Apply(baseline with { Containers = [container], CollapseContainers = [] }, false);
+        surface.SetWirelessBatterySettings(new(DevicePreferences: new()
+        {
+            ["hidden"] = new(HiddenInList: true), ["fan"] = new(IconKind: "earbuds")
+        }));
+        var first = new WirelessDeviceBatteryInfo("first", "Mouse", "USB", "mouse", 37,
+            null, null, false, false, false, true);
+        var second = first with { Key = "second" };
+        var skip = first with { Key = "skip" };
+        var fan = first with { Key = "fan", Kind = "cooler", Percent = null,
+            Cooler = new(1500, 1600, 1, true, [1600, 2100, 2800, 3600], [true, true, true, true]) };
+        var hidden = first with { Key = "hidden" };
+        var offline = first with { Key = "offline", Connected = false };
+        var initial = WirelessDeviceBatterySnapshot.Empty with
+        {
+            Devices = [first, first with { Key = "FIRST" }, second, hidden, skip, offline, fan]
+        };
+        surface.SetWirelessBatterySnapshot(initial);
+        var views = EnumerateVisualDescendants(surface).OfType<ContentControl>()
+            .Where(view => view.Content is WirelessBatteryViewModel)
+            .ToDictionary(view => ((WirelessBatteryViewModel)view.Content).InstanceId);
+        var filtered = (WirelessBatteryViewModel)views["filtered"].Content;
+        var all = (WirelessBatteryViewModel)views["all"].Content;
+        void Next(string id) => views[id].RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice,
+            Environment.TickCount, -120) { RoutedEvent = UIElement.PreviewMouseWheelEvent });
+
+        Next("filtered");
+        Assert.AreEqual("second", filtered.DeviceKey);
+        surface.SetWirelessBatterySnapshot(initial with { Devices = [skip, second, first, fan, hidden, offline] });
+        Next("all");
+        Assert.AreEqual("second", all.DeviceKey);
+        surface.SetWirelessBatterySnapshot(initial with { Devices = [first, second with { Connected = false }, hidden, skip, offline, fan] });
+        Assert.AreEqual("skip", all.DeviceKey);
+        Assert.AreEqual("fan", filtered.DeviceKey);
+        Assert.IsTrue(filtered.IsEarbuds);
+        Assert.AreEqual("1500", filtered.DisplayText);
+        Assert.IsNull(filtered.BatteryPercent);
+        surface.SetWirelessBatterySnapshot(initial with { Devices = [first, skip, fan, first with { Key = "new" }] });
+        Next("filtered");
+        Assert.AreEqual("new", filtered.DeviceKey);
+        surface.SetWirelessBatterySnapshot(initial with { Devices = [skip, hidden, offline] });
+        Assert.IsNull(filtered.DeviceKey);
+        Assert.AreEqual(Visibility.Visible, ((Grid)views["filtered"].Parent).Visibility);
+    }
+
+    [STATestMethod]
+    public void TimedCarouselPausesOnlyTheHoveredWidgetAndLeavesManualWidgetsAlone()
+    {
+        _ = Application.Current ?? new Application();
+        var baseline = LayoutDefaultTemplates.LoadDocument().Horizontal;
+        var timed = new WirelessBatteryWidgetSettings(AutoRotate: true, RotationSeconds: 3);
+        var container = baseline.Containers.First() with
+        {
+            GridBounds = new(0, 0, 40, 5),
+            PrimarySlot = new LayoutSlot("content", [
+                BatteryWidget("paused", new(0, 0, 10, 5), timed),
+                BatteryWidget("rotating", new(10, 0, 10, 5), timed),
+                BatteryWidget("manual", new(20, 0, 10, 5)),
+                BatteryWidget("card", new(30, 0, 10, 5), timed)
+            ])
+        };
+        using var surface = new ComponentLayoutSurface();
+        surface.Apply(baseline with { Containers = [container], CollapseContainers = [] }, false);
+        var first = new WirelessDeviceBatteryInfo("first", "Mouse", "USB", "mouse", 37,
+            null, null, false, false, false, true);
+        surface.SetWirelessBatterySnapshot(WirelessDeviceBatterySnapshot.Empty with
+        {
+            Devices = [first, first with { Key = "second", Connected = false, Asleep = true }]
+        });
+        surface.Measure(new Size(400, 120));
+        surface.Arrange(new Rect(0, 0, 400, 120));
+        surface.UpdateLayout();
+        var buttons = EnumerateVisualDescendants(surface).OfType<Button>().Where(button => button.Name == "BatteryButton")
+            .ToDictionary(button => ((WirelessBatteryViewModel)button.DataContext).InstanceId);
+        WirelessBatteryViewModel Vm(string id) => (WirelessBatteryViewModel)buttons[id].DataContext;
+        Vm("paused").RequestHover(true, buttons["paused"]);
+        Vm("card").RequestHover(true, buttons["card"]);
+        Vm("card").IsHoverCardOpen = true;
+        Vm("card").RequestHover(false, buttons["card"]);
+        var frame = new DispatcherFrame();
+        surface.WirelessBatterySelectionChanged += battery =>
+        {
+            if (battery.InstanceId == "rotating")
+                Dispatcher.CurrentDispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => frame.Continue = false);
+        };
+        var timeout = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
+        timeout.Tick += (_, _) => frame.Continue = false;
+        timeout.Start();
+        Dispatcher.PushFrame(frame);
+        timeout.Stop();
+
+        Assert.AreEqual("first", Vm("paused").DeviceKey);
+        Assert.AreEqual("first", Vm("card").DeviceKey);
+        Assert.AreEqual("first", Vm("manual").DeviceKey);
+        Assert.AreEqual("second", Vm("rotating").DeviceKey);
+        Assert.IsTrue(Vm("rotating").IsAsleep);
     }
 
     [STATestMethod]

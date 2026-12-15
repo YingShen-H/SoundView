@@ -16,7 +16,6 @@ using WirelessBatteryDisplayMode = AFMedia.Components.Plugins.WirelessBatteryDis
 using WirelessBatteryIconStyle = AFMedia.Components.Plugins.WirelessBatteryIconStyle;
 using WirelessDeviceCategory = AFMedia.Components.Plugins.WirelessDeviceCategory;
 using ArtworkPlaceholderIconStyle = AFMedia.Components.BuiltIn.Media.ArtworkPlaceholderIconStyle;
-using ComponentKind = AFMedia.Components.Abstractions.ComponentKind;
 using ComponentRegistry = AFMedia.Components.Abstractions.IComponentRegistry;
 using AFMedia.Layout.Defaults;
 using AFMedia.Layout.Editing;
@@ -210,7 +209,9 @@ public partial class SettingsWindow
         _layoutInputRouter.MouseLeave += LayoutEditorCanvas_OnMouseLeave;
         _layoutInputRouter.PreviewKeyDown += LayoutEditorCanvas_OnPreviewKeyDown;
         LayoutPaletteView.PreviewReleasing += ReleasePalettePreview;
-        LayoutPaletteView.PreviewFactory = item => CreatePalettePreview(item.Token);
+        LayoutPaletteView.PreviewFactory = CreatePalettePreview;
+        LayoutPaletteView.BatteryIconFinder = FindBatteryPaletteIcon;
+        LayoutPaletteView.BatteryIconRequested += OpenBatteryIconPicker;
         var rawConfigurationState = LayoutPreviewConfigurationService.LoadState();
         var configurationState = LayoutPreviewConfigurationService.WithBuiltInDefault(rawConfigurationState);
         _layoutPreviewConfigurations = configurationState.Configurations;
@@ -341,88 +342,9 @@ public partial class SettingsWindow
         }
     }
 
-    private void PopulateComponentPalette()
+    private FrameworkElement CreatePalettePreview(ComponentPaletteItemViewModel item)
     {
-        if (LayoutComponentCategories is null)
-        {
-            return;
-        }
-
-        foreach (var surface in _layoutPaletteSurfaces)
-        {
-            surface.Dispose();
-        }
-        _layoutPaletteSurfaces.Clear();
-        _batteryPaletteSurfaces.Clear();
-        var selectedCategory = LayoutComponentCategories.SelectedItem is TabItem { Tag: ComponentCategory category }
-            ? category
-            : ComponentCategory.Media;
-        LayoutComponentCategories.Items.Clear();
-        foreach (var group in EnumeratePaletteEntries().GroupBy(entry => entry.Category))
-        {
-            var panel = new WrapPanel();
-            foreach (var entry in group)
-            {
-                var preview = CreatePalettePreview(entry.Token);
-                var button = new Button
-                {
-                    Width = 90,
-                    Height = 68,
-                    Content = new StackPanel
-                    {
-                        IsHitTestVisible = false,
-                        Children =
-                        {
-                            new Viewbox
-                            {
-                                Width = 72,
-                                Height = 36,
-                                Stretch = Stretch.Uniform,
-                                Child = preview
-                            },
-                            new TextBlock
-                            {
-                                Text = entry.Label,
-                                FontSize = 10,
-                                TextAlignment = TextAlignment.Center,
-                                TextTrimming = TextTrimming.CharacterEllipsis,
-                                Margin = new Thickness(2, 2, 2, 0)
-                            }
-                        }
-                    },
-                    Tag = entry.Token,
-                    Margin = new Thickness(0, 0, 5, 5),
-                    Padding = new Thickness(3),
-                    Cursor = Cursors.Hand,
-                    Style = TryFindResource("SettingsActionButtonStyle") as Style,
-                    ToolTip = entry.Description
-                };
-                button.PreviewMouseLeftButtonDown += LayoutDragSource_OnPreviewMouseLeftButtonDown;
-                button.Click += LayoutPaletteButton_OnClick;
-                panel.Children.Add(button);
-            }
-
-            LayoutComponentCategories.Items.Add(new TabItem
-            {
-                Header = Loc.Get(GetComponentCategoryResourceKey(group.Key)),
-                Tag = group.Key,
-                Content = new ScrollViewer
-                {
-                    HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                    VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
-                    Content = panel
-                }
-            });
-        }
-
-        LayoutComponentCategories.SelectedItem = LayoutComponentCategories.Items
-            .OfType<TabItem>()
-            .FirstOrDefault(item => item.Tag is ComponentCategory category && category == selectedCategory)
-            ?? LayoutComponentCategories.Items.OfType<TabItem>().FirstOrDefault();
-    }
-
-    private FrameworkElement CreatePalettePreview(string paletteToken)
-    {
+        var paletteToken = item.Token;
         if (TryParseContainerToken(paletteToken, out var containerKind))
         {
             return CreateLayoutHelperSchematicPreview(containerKind);
@@ -447,7 +369,7 @@ public partial class SettingsWindow
             };
         }
 
-        var settings = CreateDefaultWidgetSettings(typeId);
+        var settings = item.BatteryPreview ?? CreateDefaultWidgetSettings(typeId);
         if (string.Equals(typeId, ComponentTypeIds.Separator, StringComparison.Ordinal))
         {
             settings = new SeparatorWidgetSettings(2, 22);
@@ -480,8 +402,6 @@ public partial class SettingsWindow
                         LyricsTransitionKind.Fade,
                         14,
                         0),
-                ComponentTypeIds.WirelessBattery when Enum.IsDefined(typeof(WirelessDeviceCategory), option) =>
-                    PaletteBatterySettings((WirelessDeviceCategory)option, preview: true),
                 _ => settings
             };
         }
@@ -558,7 +478,7 @@ public partial class SettingsWindow
             previewGrid,
             [container],
             []);
-        var surface = new ComponentLayoutSurface(_componentSettingsMapper, _componentViewFactory);
+        var surface = new ComponentLayoutSurface(_componentSettingsMapper, _componentViewFactory) { IsPreview = true };
         // The palette is a visual catalog. Editor selection frames belong only to
         // the main canvas and otherwise look like broken nested cards here.
         surface.SetDesignMode(false);
@@ -566,11 +486,11 @@ public partial class SettingsWindow
         surface.SetUseMenuThemeForContent(true);
         surface.SetMediaSnapshot(CreateLayoutPreviewSnapshot(), advancePlaybackPosition: false);
         surface.SetSpectrum(DesignPreviewSpectrumValues);
-        if (settings is WirelessBatteryWidgetSettings battery)
+        if (settings is WirelessBatteryWidgetSettings)
         {
-            _batteryPaletteSurfaces[surface] = battery;
+            _batteryPaletteSurfaces.Add(surface);
             surface.SetWirelessBatterySettings(_wirelessBatteryPluginService.CurrentSettings);
-            surface.SetWirelessBatterySnapshot(BatteryPaletteSnapshot(battery, _wirelessBatteryPluginService.CurrentSnapshot));
+            surface.SetWirelessBatterySnapshot(_wirelessBatteryPluginService.CurrentSnapshot);
         }
         if (typeId == ComponentTypeIds.Metrics)
         {
@@ -818,107 +738,6 @@ public partial class SettingsWindow
         surface.IsHitTestVisible = false;
         _layoutPaletteSurfaces.Add(surface);
         return surface;
-    }
-
-    private IEnumerable<PaletteEntry> EnumeratePaletteEntries()
-    {
-        // 容器作为组件放入分类选择，提供预览图片。
-        // Containers join the component palette with a live preview.
-        yield return new PaletteEntry(
-            "container:static",
-            Loc.Get("Settings.Layout.EditorContainerStaticShort"),
-            Loc.Get("Settings.Layout.EditorAddStaticContainer"),
-            ComponentCategory.Layout);
-        yield return new PaletteEntry(
-            "container:hover",
-            Loc.Get("Settings.Layout.EditorContainerHoverShort"),
-            Loc.Get("Settings.Layout.EditorAddHoverContainer"),
-            ComponentCategory.Layout);
-        yield return new PaletteEntry(
-            "container:edge",
-            Loc.Get("Settings.Layout.EditorContainerEdgeShort"),
-            Loc.Get("Settings.Layout.EditorAddEdgeContainer"),
-            ComponentCategory.Layout);
-
-        foreach (var definition in _componentRegistry.Items.Where(item =>
-                     item.Kind == ComponentKind.Functional &&
-                     item.Metadata.TypeId != ComponentTypeIds.Metrics))
-        {
-            var metadata = definition.Metadata;
-            if (!IsComponentAvailable(metadata.TypeId))
-            {
-                continue;
-            }
-            if (metadata.TypeId == ComponentTypeIds.PlaybackCommand)
-            {
-                foreach (var command in Enum.GetValues<MediaCommandKind>())
-                {
-                    yield return new PaletteEntry(
-                        $"{metadata.TypeId}|{(int)command}",
-                        Loc.Get(GetCommandOptionKey(command)),
-                        Loc.Get(metadata.DescriptionResourceKey),
-                        command is MediaCommandKind.AdjustVolume or MediaCommandKind.SelectOutputDevice or MediaCommandKind.SelectInputDevice
-                            ? ComponentCategory.Audio
-                            : ToLegacyComponentCategory(metadata.Category));
-                }
-
-                continue;
-            }
-
-            if (metadata.TypeId == ComponentTypeIds.MediaText)
-            {
-                foreach (var kind in new[]
-                {
-                    MediaTextKind.Title,
-                    MediaTextKind.Artist,
-                    MediaTextKind.TitleAndArtist
-                })
-                {
-                    yield return new PaletteEntry(
-                        $"{metadata.TypeId}|{(int)kind}",
-                        GetMediaTextOptionLabel(kind),
-                        Loc.Get(metadata.DescriptionResourceKey),
-                        ToLegacyComponentCategory(metadata.Category));
-                }
-
-                continue;
-            }
-
-            if (metadata.TypeId == ComponentTypeIds.Lyrics)
-            {
-                foreach (var mode in Enum.GetValues<LyricsDisplayMode>())
-                {
-                    yield return new PaletteEntry(
-                        $"{metadata.TypeId}|{(int)mode}",
-                        GetLyricsDisplayOptionLabel(mode),
-                        Loc.Get(metadata.DescriptionResourceKey),
-                        ToLegacyComponentCategory(metadata.Category));
-                }
-
-                continue;
-            }
-
-            if (metadata.TypeId == ComponentTypeIds.WirelessBattery)
-            {
-                foreach (var category in Enum.GetValues<WirelessDeviceCategory>())
-                {
-                    yield return new PaletteEntry(
-                        $"{metadata.TypeId}|{(int)category}",
-                        Loc.Get(GetWirelessDeviceCategoryKey(category)),
-                        Loc.Get(category == WirelessDeviceCategory.Any
-                            ? "Settings.Layout.BatteryPaletteAutomaticDescription" : metadata.DescriptionResourceKey),
-                        ToLegacyComponentCategory(metadata.Category));
-                }
-
-                continue;
-            }
-
-            yield return new PaletteEntry(
-                metadata.TypeId,
-                Loc.Get(metadata.NameResourceKey),
-                Loc.Get(metadata.DescriptionResourceKey),
-                ToLegacyComponentCategory(metadata.Category));
-        }
     }
 
     private void RefreshLayoutEditor()
@@ -2965,111 +2784,6 @@ public partial class SettingsWindow
             null),
         9);
 
-    private static WirelessDeviceBatterySnapshot CreateLayoutPreviewBatterySnapshot() => new(
-        0,
-        [
-            new WirelessDeviceBatteryInfo(
-                "preview-mouse",
-                "Wireless Mouse",
-                "2.4GHz",
-                "mouse",
-                82,
-                "High",
-                null,
-                Charging: true,
-                Full: false,
-                Asleep: false,
-                Connected: true),
-            new WirelessDeviceBatteryInfo(
-                "preview-headset",
-                "Wireless Headset",
-                "2.4GHz",
-                "headset",
-                76,
-                "High",
-                null,
-                Charging: false,
-                Full: false,
-                Asleep: false,
-                Connected: true),
-            new WirelessDeviceBatteryInfo(
-                "preview-earbuds",
-                "Wireless Earbuds",
-                "Bluetooth",
-                "earbuds",
-                90,
-                "High",
-                "L 90% / R 85%",
-                Charging: false,
-                Full: false,
-                Asleep: false,
-                Connected: true,
-                Buds: new WirelessBudsBatteryInfo(90, 85, false, false, 60, false)),
-            new WirelessDeviceBatteryInfo(
-                "preview-keyboard",
-                "Wireless Keyboard",
-                "Bluetooth",
-                "keyboard",
-                68,
-                "High",
-                null,
-                Charging: false,
-                Full: false,
-                Asleep: false,
-                Connected: true),
-            new WirelessDeviceBatteryInfo(
-                "preview-gamepad",
-                "Wireless Gamepad",
-                "Bluetooth",
-                "gamepad",
-                54,
-                "Medium",
-                null,
-                Charging: false,
-                Full: false,
-                Asleep: false,
-                Connected: true),
-            new WirelessDeviceBatteryInfo(
-                "preview-speaker",
-                "Wireless Speaker",
-                "Bluetooth",
-                "speaker",
-                64,
-                "High",
-                null,
-                Charging: false,
-                Full: false,
-                Asleep: false,
-                Connected: true),
-            new WirelessDeviceBatteryInfo(
-                "preview-microphone",
-                "Wireless Mic",
-                "2.4GHz",
-                "microphone",
-                71,
-                "High",
-                null,
-                Charging: false,
-                Full: false,
-                Asleep: false,
-                Connected: true),
-            new WirelessDeviceBatteryInfo(
-                "preview-phone",
-                "Wireless Phone",
-                "Bluetooth",
-                "phone",
-                88,
-                "High",
-                null,
-                Charging: false,
-                Full: false,
-                Asleep: false,
-                Connected: true)
-        ],
-        IsPluginInstalled: true,
-        IsPluginEnabled: true,
-        IsRunning: true);
-
     private bool IsComponentAvailable(string typeId) =>
         !string.Equals(typeId, ComponentTypeIds.WirelessBattery, StringComparison.Ordinal) ||
         _pluginCatalogService.IsCapabilityActive("widget:" + ComponentTypeIds.WirelessBattery);
@@ -3217,38 +2931,10 @@ public partial class SettingsWindow
 
     private void ArmWidgetPlacementTool(string paletteToken)
     {
-        var parts = paletteToken.Split('|', 2);
-        var typeId = parts[0];
-        var settings = CreateDefaultWidgetSettings(typeId);
-        if (parts.Length == 2 &&
-            int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var option))
-        {
-            settings = typeId switch
-            {
-                ComponentTypeIds.PlaybackCommand when Enum.IsDefined(typeof(MediaCommandKind), option) =>
-                    new CommandWidgetSettings(
-                        (MediaCommandKind)option,
-                        CommandWidgetSettings.DefaultButtonSizeDip),
-                ComponentTypeIds.MediaText when Enum.IsDefined(typeof(MediaTextKind), option) =>
-                    new MediaTextWidgetSettings(
-                        (MediaTextKind)option,
-                        true,
-                        option == (int)MediaTextKind.Artist ? 11 : 14,
-                        1),
-                ComponentTypeIds.Lyrics when Enum.IsDefined(typeof(LyricsDisplayMode), option) =>
-                    new LyricsWidgetSettings(
-                        (LyricsDisplayMode)option,
-                        LyricsTransitionKind.Fade,
-                        14,
-                        0),
-                ComponentTypeIds.WirelessBattery when Enum.IsDefined(typeof(WirelessDeviceCategory), option) =>
-                    PaletteBatterySettings((WirelessDeviceCategory)option),
-                _ => settings
-            };
-        }
-
-        _layoutPlacementTool = LayoutPlacementTool.Widget(typeId, string.Empty, LayoutSlotKind.Primary);
-        _layoutWidgetSettings = settings;
+        var widget = CreatePaletteWidget(paletteToken);
+        if (widget is null) return;
+        _layoutPlacementTool = LayoutPlacementTool.Widget(widget.TypeId, string.Empty, LayoutSlotKind.Primary);
+        _layoutWidgetSettings = widget.Settings;
         if (_layoutEditorViewModel is not null)
         {
             _layoutEditorViewModel.ArmedPaletteToken = paletteToken;
@@ -3313,9 +2999,9 @@ public partial class SettingsWindow
         {
             CommitContainerPlacement(canvas, point);
         }
-        else if (tool.WidgetTypeId is { } typeId)
+        else if (tool.WidgetTypeId is not null)
         {
-            CommitWidgetPlacement(canvas, dragging ? _layoutDrawStartDip : point, typeId);
+            CommitWidgetPlacement(canvas, dragging ? _layoutDrawStartDip : point);
         }
     }
 
@@ -3352,7 +3038,7 @@ public partial class SettingsWindow
         });
     }
 
-    private void CommitWidgetPlacement(Canvas canvas, Point point, string typeId)
+    private void CommitWidgetPlacement(Canvas canvas, Point point)
     {
         var profile = GetLayoutEditorGridProfile();
         var (cellX, cellY) = LayoutCanvasToCell(point);
@@ -3376,32 +3062,10 @@ public partial class SettingsWindow
             rect.Y - owner.Value.Bounds.Y,
             rect.Width,
             rect.Height);
-        var widget = new LayoutWidgetElement(
-            $"widget-{Guid.NewGuid():N}",
-            true,
-            LayoutGeometry.Auto,
-            typeId,
-            _layoutWidgetSettings ?? CreateDefaultWidgetSettings(typeId),
-            null,
-            null,
-            null,
-            local);
-        _layoutEditorSelection = new LayoutEditorSelection(
-            widget.InstanceId,
-            LayoutEditorNodeKind.Widget,
-            owner.Value.ContainerId,
-            owner.Value.SlotKind,
-            widget);
-        if (!TryApplyLayoutGeometryEdit(current =>
-                LayoutGridConstraintService.TryAddWidget(
-                    current,
-                    owner.Value.ContainerId,
-                    owner.Value.SlotKind,
-                    widget,
-                    _componentSettingsMapper).Updated))
-        {
-            LayoutEditorMessageText.Text = Loc.Get("Settings.Layout.EditorAddFailed");
-        }
+        var token = _layoutEditorViewModel?.ArmedPaletteToken;
+        var widget = token is null ? null : CreatePaletteWidget(token);
+        var target = new LayoutDropTarget(owner.Value.ContainerId, owner.Value.SlotKind);
+        TryPlacePaletteWidget(widget is null ? null : widget with { GridBounds = local }, target);
     }
 
     internal static (string ContainerId, LayoutGridRect Bounds, LayoutSlotKind SlotKind)?
@@ -3476,6 +3140,9 @@ public partial class SettingsWindow
 
     private void ClearLayoutPlacementTool()
     {
+        // A selected peripheral can disappear between pointer down and pointer up.
+        if (_layoutInteraction.IsDrawing && _layoutEditorCanvas is { IsMouseCaptured: true } canvas)
+            canvas.ReleaseMouseCapture();
         _layoutInteraction.ClearPlacement();
         _layoutWidgetSettings = null;
         if (_layoutEditorViewModel is not null)
@@ -3796,30 +3463,6 @@ public partial class SettingsWindow
         TryApplyProfile(profile => LayoutPlacementService.TryAddContainer(profile, kind).Updated);
     }
 
-    private void LayoutPaletteButton_OnClick(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Button { Tag: string paletteToken })
-        {
-            return;
-        }
-
-        if (TryParseContainerToken(paletteToken, out var kind))
-        {
-            if (kind == LayoutContainerKind.AutoCollapse)
-            {
-                AddCollapseContainerFromPalette();
-                return;
-            }
-
-            // 容器条目进入画布绘制模式，由用户单击/拖动确定网格位置。
-            ArmContainerPlacementTool(kind);
-            return;
-        }
-
-        // 组件条目进入选中工具模式：用户随后在目标容器内点击/拖动放置。
-        ArmWidgetPlacementTool(paletteToken);
-    }
-
     private void LayoutEditorOutsidePreview_OnPreviewMouseLeftButtonDown(
         object sender,
         MouseButtonEventArgs e)
@@ -3839,32 +3482,6 @@ public partial class SettingsWindow
     private void LayoutDragSource_OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         _layoutDragStart = e.GetPosition(this);
-    }
-
-    private void LayoutPaletteButton_OnPreviewMouseMove(object sender, MouseEventArgs e)
-    {
-        if (sender is not Button { Tag: string paletteToken } button || !ShouldBeginDrag(e))
-        {
-            return;
-        }
-
-        // 拖动调色板条目直接放置默认大小：容器用容器格式，组件用组件格式。点击（单击）则由 OnClick 进入画布绘制模式。
-        // Dragging a palette entry places it at default size; a plain click arms the canvas placement tool instead.
-        if (TryParseContainerToken(paletteToken, out var kind))
-        {
-            BeginVisualDrag(
-                button,
-                new DataObject(
-                    NewContainerDragFormat,
-                    kind == LayoutContainerKind.HoverSwitch ? "hover" : "static"),
-                DragDropEffects.Copy);
-            return;
-        }
-
-        BeginVisualDrag(
-            button,
-            new DataObject(NewWidgetDragFormat, paletteToken),
-            DragDropEffects.Copy);
     }
 
     private static bool TryParseContainerToken(string token, out LayoutContainerKind kind)
@@ -4162,10 +3779,11 @@ public partial class SettingsWindow
         {
             if (TryResolvePaletteDropTarget(e) is { } paletteTarget)
             {
-                AddWidgetToTarget(paletteToken, paletteTarget);
+                e.Effects = AddWidgetToTarget(paletteToken, paletteTarget) ? DragDropEffects.Copy : DragDropEffects.None;
             }
             else
             {
+                e.Effects = DragDropEffects.None;
                 LayoutEditorMessageText.Text = Loc.Get("Settings.Layout.EditorAddFailed");
             }
         }
@@ -4309,7 +3927,7 @@ public partial class SettingsWindow
     {
         var profile = GetLayoutEditorGridProfile();
         var widget = CreatePaletteWidget(paletteToken);
-        return LayoutGridConstraintService.TryAddWidget(
+        return widget is not null && LayoutGridConstraintService.TryAddWidget(
             profile,
             target.ContainerId,
             target.SlotKind,
@@ -4334,7 +3952,7 @@ public partial class SettingsWindow
     {
         if (e.Data.GetData(NewWidgetDragFormat) is string paletteToken)
         {
-            AddWidgetToTarget(paletteToken, target);
+            e.Effects = AddWidgetToTarget(paletteToken, target) ? DragDropEffects.Copy : DragDropEffects.None;
             return;
         }
 
@@ -4351,9 +3969,17 @@ public partial class SettingsWindow
         }
     }
 
-    private void AddWidgetToTarget(string paletteToken, LayoutDropTarget target)
+    private bool AddWidgetToTarget(string paletteToken, LayoutDropTarget target) =>
+        TryPlacePaletteWidget(CreatePaletteWidget(paletteToken), target);
+
+    private bool TryPlacePaletteWidget(LayoutWidgetElement? widget, LayoutDropTarget target)
     {
-        var widget = CreatePaletteWidget(paletteToken);
+        if (widget is null)
+        {
+            LayoutEditorMessageText.Text = Loc.Get("Settings.Layout.EditorAddFailed");
+            return false;
+        }
+        var previousSelection = _layoutEditorSelection;
         _layoutEditorSelection = new LayoutEditorSelection(
             widget.InstanceId,
             LayoutEditorNodeKind.Widget,
@@ -4367,16 +3993,24 @@ public partial class SettingsWindow
                 widget,
                 _componentSettingsMapper).Updated))
         {
+            _layoutEditorSelection = previousSelection;
             LayoutEditorMessageText.Text = Loc.Get("Settings.Layout.EditorAddFailed");
+            return false;
         }
+        return true;
     }
 
-    private LayoutWidgetElement CreatePaletteWidget(string paletteToken)
+    private LayoutWidgetElement? CreatePaletteWidget(string paletteToken)
     {
         var parts = paletteToken.Split('|', 2);
         var typeId = parts[0];
         var settings = CreateDefaultWidgetSettings(typeId);
-        if (parts.Length == 2 &&
+        if (typeId == ComponentTypeIds.WirelessBattery)
+        {
+            if (PaletteBatterySettings(paletteToken) is not { } battery) return null;
+            settings = battery;
+        }
+        else if (parts.Length == 2 &&
             int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var option))
         {
             settings = typeId switch
@@ -4397,8 +4031,6 @@ public partial class SettingsWindow
                         LyricsTransitionKind.Fade,
                         14,
                         0),
-                ComponentTypeIds.WirelessBattery when Enum.IsDefined(typeof(WirelessDeviceCategory), option) =>
-                    PaletteBatterySettings((WirelessDeviceCategory)option),
                 _ => settings
             };
         }
@@ -5097,6 +4729,10 @@ public partial class SettingsWindow
                     AddEnumRow(panel, "Settings.Layout.PropertyBatteryCategory", battery.DeviceCategory,
                         Enum.GetValues<WirelessDeviceCategory>().ToDictionary(c => c, GetWirelessDeviceCategoryKey),
                         value => UpdateWidget(widget, current => ((WirelessBatteryWidgetSettings)current) with { DeviceCategory = value }));
+                    if (battery.DeviceCategory == WirelessDeviceCategory.Any)
+                    {
+                        AddWirelessBatteryCarouselProperties(panel, widget, battery);
+                    }
                 }
                 else
                 {
@@ -6559,6 +6195,11 @@ public partial class SettingsWindow
 
     private static string FormatWirelessBatteryWidgetTitle(WirelessBatteryWidgetSettings battery)
     {
+        if (battery.MatchMode == WirelessBatteryMatchMode.ByCategory && battery.DeviceCategory == WirelessDeviceCategory.Any)
+        {
+            return Loc.Get("Settings.Layout.PropertyBatteryCategoryAny");
+        }
+
         var baseTitle = Loc.Get("Settings.LayoutWidget.WirelessBatteryTitle");
         if (battery.MatchMode == WirelessBatteryMatchMode.SpecificDevice &&
             !string.IsNullOrWhiteSpace(battery.TargetDeviceName))
@@ -6637,27 +6278,6 @@ public partial class SettingsWindow
         _ => "Settings.Layout.PropertyMetric"
     };
 
-    private static string GetComponentCategoryResourceKey(ComponentCategory category) => category switch
-    {
-        ComponentCategory.Media => "Settings.Layout.CategoryMedia",
-        ComponentCategory.Controls => "Settings.Layout.CategoryControls",
-        ComponentCategory.Audio => "Settings.Layout.CategoryAudio",
-        ComponentCategory.System => "Settings.Layout.CategorySystem",
-        ComponentCategory.Plugin => "Settings.Layout.CategoryPlugins",
-        _ => "Settings.Layout.CategoryLayout"
-    };
-
-    private static ComponentCategory ToLegacyComponentCategory(
-        AFMedia.Components.Abstractions.ComponentCategory category) => category switch
-    {
-        AFMedia.Components.Abstractions.ComponentCategory.Media => ComponentCategory.Media,
-        AFMedia.Components.Abstractions.ComponentCategory.Playback => ComponentCategory.Controls,
-        AFMedia.Components.Abstractions.ComponentCategory.Audio => ComponentCategory.Audio,
-        AFMedia.Components.Abstractions.ComponentCategory.System => ComponentCategory.System,
-        AFMedia.Components.Abstractions.ComponentCategory.Plugin => ComponentCategory.Plugin,
-        _ => ComponentCategory.Layout
-    };
-
     private sealed class LayoutDropTargetAdorner(UIElement adornedElement) : Adorner(adornedElement)
     {
         private static readonly Brush Fill = new SolidColorBrush(Color.FromArgb(46, 86, 156, 255));
@@ -6701,12 +6321,6 @@ public partial class SettingsWindow
     }
 
     private sealed record LayoutDropTarget(string ContainerId, LayoutSlotKind SlotKind);
-
-    private sealed record PaletteEntry(
-        string Token,
-        string Label,
-        string Description,
-        ComponentCategory Category);
 
     internal sealed record LayoutEditorSelection(
         string InstanceId,

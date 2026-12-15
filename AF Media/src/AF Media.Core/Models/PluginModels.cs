@@ -209,13 +209,15 @@ public sealed record WirelessDeviceUserPreferences(
     [property: JsonPropertyName("customName")] string? CustomName = null,
     [property: JsonPropertyName("lowBatteryThreshold")] int? LowBatteryThreshold = null,
     [property: JsonPropertyName("hiddenInList")] bool HiddenInList = false,
-    [property: JsonPropertyName("hideDpi")] bool HideDpi = false)
+    [property: JsonPropertyName("hideDpi")] bool HideDpi = false,
+    [property: JsonPropertyName("iconKind")] string? IconKind = null)
 {
     public bool IsDefault =>
         string.IsNullOrWhiteSpace(CustomName) &&
         LowBatteryThreshold is null &&
         !HiddenInList &&
-        !HideDpi;
+        !HideDpi &&
+        string.IsNullOrWhiteSpace(IconKind);
 }
 
 public sealed record WirelessBatteryPluginSettings(
@@ -250,6 +252,7 @@ public sealed record WirelessBatteryPluginSettings(
                 var normalizedPref = value with
                 {
                     CustomName = string.IsNullOrWhiteSpace(value.CustomName) ? null : value.CustomName.Trim(),
+                    IconKind = WirelessDeviceIconCatalog.NormalizeOverride(value.IconKind),
                     LowBatteryThreshold = value.LowBatteryThreshold is { } th
                         ? Math.Clamp(th, 5, 50)
                         : null
@@ -296,8 +299,30 @@ public sealed record WirelessBatteryPluginSettings(
         return string.IsNullOrWhiteSpace(custom) ? device.Name : custom!;
     }
 
+    public string ResolveIconKind(string deviceKey, string? recommendedKind)
+    {
+        var custom = GetDevicePreferences(deviceKey).IconKind;
+        return WirelessDeviceIconCatalog.NormalizeOverride(custom) ?? WirelessDeviceIconCatalog.NormalizeRecommended(recommendedKind);
+    }
+
     public int ResolveLowThreshold(string deviceKey) =>
         GetDevicePreferences(deviceKey).LowBatteryThreshold ?? DefaultLowThreshold;
+}
+
+/// <summary>Built-in visual choices for wireless-device icons. An unset override uses the detected kind.</summary>
+public static class WirelessDeviceIconCatalog
+{
+    private static readonly string[] Kinds = ["mouse", "headset", "earbuds", "keyboard", "gamepad", "speaker", "microphone", "phone", "cooler", "other"];
+
+    public static IReadOnlyList<string> BuiltInKinds { get; } = Array.AsReadOnly(Kinds);
+
+    public static string? NormalizeOverride(string? kind)
+    {
+        var normalized = kind?.Trim().ToLowerInvariant();
+        return normalized is not null && Kinds.Contains(normalized, StringComparer.Ordinal) ? normalized : null;
+    }
+
+    public static string NormalizeRecommended(string? kind) => NormalizeOverride(kind) ?? "other";
 }
 
 public sealed record WirelessBatteryLowAlertEventArgs(

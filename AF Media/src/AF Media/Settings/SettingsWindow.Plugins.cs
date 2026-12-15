@@ -42,7 +42,6 @@ public partial class SettingsWindow
             RefreshPluginsPage();
             RebuildSearchIndex();
             _layoutEditorViewModel?.RefreshPaletteAvailability();
-            PopulateComponentPalette();
             RefreshLayoutEditor();
         });
     }
@@ -61,6 +60,7 @@ public partial class SettingsWindow
                 return;
             }
 
+            RefreshBatteryCarouselDevices();
             if (snapshot.CoolerUpdate)
             {
                 var latest = _wirelessBatteryPluginService.CurrentSnapshot;
@@ -70,12 +70,7 @@ public partial class SettingsWindow
                         if (device.IsCooler && _coolerDescriptions.TryGetValue(device.Key, out var text))
                             text.Text = FormatDeviceSummary(device.Via, device);
                 }
-                if (LayoutEditorPage.Visibility == Visibility.Visible)
-                {
-                    foreach (var surface in _layoutPreviewSurfaces) surface.SetWirelessBatterySnapshot(latest);
-                    foreach (var (surface, battery) in _batteryPaletteSurfaces)
-                        surface.SetWirelessBatterySnapshot(BatteryPaletteSnapshot(battery, latest));
-                }
+                RefreshBatteryPreviews(telemetryOnly: true);
                 return;
             }
 
@@ -94,7 +89,8 @@ public partial class SettingsWindow
                 !HasOpenComboBox(LayoutPropertyHost) &&
                 !_layoutEditorResizeInProgress &&
                 !_layoutEditorMoveInProgress &&
-                _layoutEditorSelection?.Model is LayoutWidgetElement { Settings: WirelessBatteryWidgetSettings })
+                _layoutEditorSelection?.Model is LayoutWidgetElement { Settings: WirelessBatteryWidgetSettings
+                    { MatchMode: AFMedia.Components.Plugins.WirelessBatteryMatchMode.SpecificDevice } })
             {
                 RefreshLayoutProperties();
             }
@@ -112,6 +108,7 @@ public partial class SettingsWindow
         {
             if (!_isInitialized) return;
             RefreshBatteryPreviews();
+            RefreshBatteryCarouselDevices();
             if (WirelessBatteryPage.Visibility == Visibility.Visible && !IsEditingWirelessBatterySettings())
             {
                 RefreshWirelessBatterySettingsPanel();
@@ -172,7 +169,7 @@ public partial class SettingsWindow
             return true;
         }
 
-        return HasOpenComboBox(WirelessBatterySettingsPanel);
+        return _batteryIconPicker?.IsOpen == true || HasOpenComboBox(WirelessBatterySettingsPanel);
     }
 
     private static bool HasOpenComboBox(DependencyObject root)
@@ -582,19 +579,29 @@ public partial class SettingsWindow
         headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
+        var iconKind = settings.ResolveIconKind(deviceKey, kind);
         var icon = new WirelessDeviceIcon
         {
             Width = 22,
             Height = 22,
-            Margin = new Thickness(0, 0, 12, 0),
-            VerticalAlignment = VerticalAlignment.Top,
             FontFamily = TryFindResource("AppIconFontFamily") as FontFamily,
             FontSize = 18,
-            IsEarbuds = string.Equals(kind, "earbuds", StringComparison.OrdinalIgnoreCase),
-            Glyph = WirelessBatteryViewModel.ResolveGlyphForKind(kind)
+            IsEarbuds = iconKind == "earbuds",
+            Glyph = WirelessBatteryViewModel.ResolveGlyphForKind(iconKind)
         };
         SetDynamicResource(icon, WirelessDeviceIcon.ForegroundProperty, "MenuPrimaryTextBrush");
-        headerGrid.Children.Add(icon);
+        var changeIcon = new Button
+        {
+            Content = icon,
+            Margin = new Thickness(0, 0, 10, 0),
+            VerticalAlignment = VerticalAlignment.Top,
+            Padding = new Thickness(5),
+            ToolTip = Loc.Get("Settings.Layout.BatteryChangeIcon"),
+            Style = TryFindResource("SettingsActionButtonStyle") as Style
+        };
+        System.Windows.Automation.AutomationProperties.SetName(changeIcon, $"{originalName} · {changeIcon.ToolTip}");
+        changeIcon.Click += (_, _) => OpenBatteryIconPicker(changeIcon, deviceKey);
+        headerGrid.Children.Add(changeIcon);
 
         var details = new StackPanel();
         Grid.SetColumn(details, 1);
@@ -652,6 +659,20 @@ public partial class SettingsWindow
             }
         };
         details.Children.Add(nameBox);
+        // A hidden device is no longer reachable from the carousel's right-click menu.
+        if (pref.HiddenInList)
+        {
+            var restore = new Button
+            {
+                Content = Loc.Get("Settings.Plugins.BatteryRestoreDevice"),
+                Style = TryFindResource("SettingsActionButtonStyle") as Style,
+                Padding = new Thickness(8, 4, 8, 4),
+                HorizontalAlignment = HorizontalAlignment.Left
+            };
+            restore.Click += (_, _) => _wirelessBatteryPluginService.UpdateDevicePreferences(
+                deviceKey, current => current with { HiddenInList = false });
+            details.Children.Add(restore);
+        }
         headerGrid.Children.Add(details);
         card.Header = headerGrid;
 

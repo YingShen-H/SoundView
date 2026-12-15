@@ -43,7 +43,23 @@ public sealed record WirelessBatterySettings(
     WirelessBatteryDisplayMode DisplayMode = WirelessBatteryDisplayMode.IconAndPercent,
     int FontSizeDip = 11,
     int FontWeight = 600,
-    WirelessBatteryIconStyle IconStyle = WirelessBatteryIconStyle.Plain) : IComponentSettings
+    WirelessBatteryIconStyle IconStyle = WirelessBatteryIconStyle.Plain,
+    bool AutoRotate = false,
+    int RotationSeconds = WirelessBatterySettings.DefaultRotationSeconds,
+    string[]? ExcludedDeviceKeys = null) : IComponentSettings
 {
+    public const int MinimumRotationSeconds = 3;
+    public const int MaximumRotationSeconds = 60;
+    public const int DefaultRotationSeconds = 10;
+
+    public int RotationSeconds
+    {
+        get;
+        init => field = NormalizeRotationSeconds(value);
+    } = NormalizeRotationSeconds(RotationSeconds);
+
+    public static int NormalizeRotationSeconds(int seconds) =>
+        Math.Clamp(seconds, MinimumRotationSeconds, MaximumRotationSeconds);
+
     public string TypeId => ComponentTypeIds.WirelessBattery;
 }

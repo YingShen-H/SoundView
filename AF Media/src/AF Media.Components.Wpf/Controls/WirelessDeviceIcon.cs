@@ -73,26 +73,8 @@ public sealed class WirelessDeviceIcon : Control
             return;
         }
 
-        if (Glyph == CoolerGlyph)
-        {
-            var scaleFactor = Math.Min(RenderSize.Width, RenderSize.Height) / 16;
-            drawingContext.PushTransform(new TranslateTransform(RenderSize.Width / 2, RenderSize.Height / 2));
-            drawingContext.PushTransform(new ScaleTransform(scaleFactor, scaleFactor));
-            drawingContext.PushTransform(new TranslateTransform(-8, -8));
-            for (var i = 0; i < 4; i++)
-            {
-                drawingContext.PushTransform(new RotateTransform(i * 90, 8, 8));
-                drawingContext.DrawGeometry(Foreground, null, FanBlade);
-                drawingContext.Pop();
-            }
-            drawingContext.DrawEllipse(Foreground, null, new Point(8, 8), 1.45, 1.45);
-            drawingContext.Pop();
-            drawingContext.Pop();
-            drawingContext.Pop();
-            return;
-        }
-
-        if (IconStyle == WirelessBatteryIconStyle.Plain)
+        // Decoration depends on the reading, not on the user-selected glyph.
+        if (IconStyle == WirelessBatteryIconStyle.Plain || Percent is null)
         {
             DrawDevice(drawingContext);
             return;
@@ -149,6 +131,25 @@ public sealed class WirelessDeviceIcon : Control
 
     private void DrawDevice(DrawingContext drawingContext)
     {
+        if (Glyph == CoolerGlyph)
+        {
+            var scaleFactor = Math.Min(RenderSize.Width, RenderSize.Height) / 16;
+            drawingContext.PushTransform(new TranslateTransform(RenderSize.Width / 2, RenderSize.Height / 2));
+            drawingContext.PushTransform(new ScaleTransform(scaleFactor, scaleFactor));
+            drawingContext.PushTransform(new TranslateTransform(-8, -8));
+            for (var i = 0; i < 4; i++)
+            {
+                drawingContext.PushTransform(new RotateTransform(i * 90, 8, 8));
+                drawingContext.DrawGeometry(Foreground, null, FanBlade);
+                drawingContext.Pop();
+            }
+            drawingContext.DrawEllipse(Foreground, null, new Point(8, 8), 1.45, 1.45);
+            drawingContext.Pop();
+            drawingContext.Pop();
+            drawingContext.Pop();
+            return;
+        }
+
         if (IsEarbuds)
         {
             RenderEarbuds(drawingContext);

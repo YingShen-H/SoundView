@@ -28,6 +28,7 @@ public partial class WirelessBatteryViewModel : ComponentViewModelBase
     }
 
     public WirelessBatterySettings Settings { get; }
+    public bool IsHoverCardOpen { get; set; }
 
     [ObservableProperty] private string displayText = "--%";
     [ObservableProperty] private string iconGlyph = "\uE83F";
@@ -53,13 +54,13 @@ public partial class WirelessBatteryViewModel : ComponentViewModelBase
     public double IconBoxSizeDip => WirelessBatteryDefinition.IconSizeDip(Settings.IconStyle, Settings.FontSizeDip);
     public double IconFontSizeDip => Math.Clamp(Math.Round(FontSizeDip * 1.15, 1), 12, 26);
     public Thickness TextMargin => ShowIcon ? new Thickness(4, 0, 0, 0) : new Thickness(0);
-    public double DisplayOpacity => !IsConnected ? 0.42 : IsAsleep ? 0.65 : 1.0;
+    public double DisplayOpacity => IsAsleep ? 0.65 : IsConnected ? 1.0 : 0.42;
     public bool ShowChargingBolt => !IsCompact && IsCharging && ShowChargingIndicator;
     public int BatteryTone
     {
         get
         {
-            if (!ColorByBatteryLevel || !IsConnected || BatteryPercent is not (>= 0 and <= 100))
+            if (!ColorByBatteryLevel || !IsConnected || IsAsleep || BatteryPercent is not (>= 0 and <= 100))
             {
                 return 0;
             }
@@ -91,7 +92,11 @@ public partial class WirelessBatteryViewModel : ComponentViewModelBase
         OnPropertyChanged(nameof(DisplayOpacity));
         OnPropertyChanged(nameof(BatteryTone));
     }
-    partial void OnIsAsleepChanged(bool value) => OnPropertyChanged(nameof(DisplayOpacity));
+    partial void OnIsAsleepChanged(bool value)
+    {
+        OnPropertyChanged(nameof(DisplayOpacity));
+        OnPropertyChanged(nameof(BatteryTone));
+    }
     partial void OnIsChargingChanged(bool value)
     {
         OnPropertyChanged(nameof(ShowChargingBolt));

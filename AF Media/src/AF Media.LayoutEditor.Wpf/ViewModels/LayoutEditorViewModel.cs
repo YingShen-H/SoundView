@@ -48,6 +48,61 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
 
     public void RefreshPaletteAvailability() => RebuildPalette();
 
+    public bool SetConnectedBatteryDevices(IEnumerable<PaletteBatteryDevice> devices)
+    {
+        var group = PaletteGroups.FirstOrDefault(group => group.IsBatteryGroup);
+        if (group?.Carousel is not { } carousel) return false;
+        var cards = group.ConnectedDevices;
+        var byKey = devices.Where(device => !string.IsNullOrWhiteSpace(device.Key))
+            .DistinctBy(device => device.Key, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(device => device.Key, StringComparer.OrdinalIgnoreCase);
+
+        // Keep stable cards in place, even if the next snapshot arrives in a different order.
+        var changed = false;
+        for (var index = cards.Count - 1; index >= 0; index--)
+        {
+            var item = cards[index];
+            if (byKey.TryGetValue(item.BatteryDeviceKey!, out var device) &&
+                item.BatteryDevice is { } existing && existing.Name == device.Name &&
+                existing.Category == device.Category && existing.Via == device.Via)
+            {
+                byKey.Remove(device.Key);
+                continue;
+            }
+
+            cards.RemoveAt(index);
+            Palette.Remove(item);
+            changed = true;
+        }
+
+        foreach (var device in byKey.Values)
+        {
+            var token = $"{ComponentTypeIds.WirelessBattery}|device:{device.Key}";
+            var item = new ComponentPaletteItemViewModel(carousel.Definition, token, device.Name,
+                _localize("Settings.Layout.BatteryPaletteDeviceHint"))
+            {
+                BatteryDevice = device,
+                BatteryCategory = device.Category,
+                BatteryStyles = carousel.BatteryStyles,
+                IsArmed = string.Equals(token, ArmedPaletteToken, StringComparison.OrdinalIgnoreCase)
+            };
+            item.SetBatteryPreview(new WirelessBatteryWidgetSettings(WirelessBatteryMatchMode.SpecificDevice,
+                device.Category, device.Key, device.Name));
+            Palette.Add(item);
+            cards.Add(item);
+            changed = true;
+        }
+
+        if (changed)
+        {
+            var labels = PaletteBatteryDevice.Labels(cards.Select(item => item.BatteryDevice!));
+            foreach (var card in cards) card.DisplayName = labels[card.BatteryDeviceKey!];
+        }
+        if (changed || group.ConnectedDevicesHeading.Length == 0)
+            group.ConnectedDevicesHeading = string.Format(_localize("Settings.Layout.BatteryPaletteConnected"), cards.Count);
+        return changed;
+    }
+
     public LayoutEditorSession Session { get; }
     public ObservableCollection<LayoutTreeItemViewModel> Roots { get; } = [];
     public ObservableCollection<ComponentPaletteItemViewModel> Palette { get; } = [];
@@ -232,13 +287,8 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
 
             if (definition.Metadata.TypeId == ComponentTypeIds.WirelessBattery)
             {
-                foreach (var category in Enum.GetValues<WirelessDeviceCategory>())
-                {
-                    AddPaletteItem(
-                        definition,
-                        $"{ComponentTypeIds.WirelessBattery}|{(int)category}",
-                        GetWirelessDeviceCategoryResourceKey(category), category);
-                }
+                AddPaletteItem(definition, $"{ComponentTypeIds.WirelessBattery}|0",
+                    "Settings.Layout.BatteryPaletteAutomatic", WirelessDeviceCategory.Any);
                 continue;
             }
 
@@ -283,6 +333,7 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
             }
         }
 
+        SetConnectedBatteryDevices([]);
         OnArmedPaletteTokenChanged(ArmedPaletteToken);
         if (PaletteGroups.Count > 0)
         {
@@ -518,7 +569,7 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
         }
 
         return battery.DeviceCategory == WirelessDeviceCategory.Any
-            ? baseTitle
+            ? _localize("Settings.Layout.BatteryPaletteAutomatic")
             : $"{baseTitle} · {_localize(GetWirelessDeviceCategoryResourceKey(battery.DeviceCategory))}";
     }
 

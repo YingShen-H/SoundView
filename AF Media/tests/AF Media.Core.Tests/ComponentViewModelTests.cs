@@ -552,12 +552,12 @@ public sealed class ComponentViewModelTests
     }
 
     [TestMethod]
-    public void LayoutEditorPaletteContainsEveryBuiltInVariantAndLocalizedCategory()
+    public void LayoutEditorPaletteContainsBuiltInVariantsAndDynamicBatterySections()
     {
         var document = LayoutDefaultTemplates.LoadDocument();
         using var viewModel = new LayoutEditorViewModel(document, localize: key => key);
 
-        Assert.HasCount(36, viewModel.Palette);
+        Assert.HasCount(28, viewModel.Palette);
         Assert.HasCount(6, viewModel.PaletteGroups);
         Assert.IsTrue(viewModel.Palette.Select(x => x.Token).ToHashSet(StringComparer.Ordinal).IsSupersetOf(
         [
@@ -584,8 +584,7 @@ public sealed class ComponentViewModelTests
              AFMedia.Components.Abstractions.ComponentTypeIds.GameFps,
              AFMedia.Components.Abstractions.ComponentTypeIds.CpuTemperature,
              AFMedia.Components.Abstractions.ComponentTypeIds.GpuTemperature,
-             .. Enum.GetValues<AFMedia.Components.Plugins.WirelessDeviceCategory>()
-                 .Select(c => $"{AFMedia.Components.Abstractions.ComponentTypeIds.WirelessBattery}|{(int)c}")
+             $"{AFMedia.Components.Abstractions.ComponentTypeIds.WirelessBattery}|0"
          ]));
         Assert.DoesNotContain(
             AFMedia.Components.Abstractions.ComponentTypeIds.Metrics,
@@ -599,10 +598,47 @@ public sealed class ComponentViewModelTests
         Assert.AreEqual("Settings.Layout.CategoryLayout", groupNames[ComponentCategory.Layout]);
         Assert.AreEqual("Settings.Layout.CategoryPlugins", groupNames[ComponentCategory.Plugin]);
 
-        var systemGroup = viewModel.PaletteGroups.Single(x => x.Category == ComponentCategory.System);
-        var pluginGroup = viewModel.PaletteGroups.Single(x => x.Category == ComponentCategory.Plugin);
-        Assert.IsFalse(systemGroup.Items.Any(x => x.Token.StartsWith(AFMedia.Components.Abstractions.ComponentTypeIds.WirelessBattery, StringComparison.Ordinal)));
-        Assert.HasCount(9, pluginGroup.Items);
+        var pluginGroup = viewModel.PaletteGroups.Single(group => group.Category == ComponentCategory.Plugin);
+        Assert.IsTrue(pluginGroup.IsBatteryGroup);
+        Assert.IsEmpty(pluginGroup.ConnectedDevices);
+        Assert.AreEqual("Settings.Layout.BatteryPaletteAutomatic", pluginGroup.Items.Single().DisplayName);
+    }
+
+    [TestMethod]
+    public void ConnectedDevicePaletteItemsAreIndependentAndRefreshWithoutReplacement()
+    {
+        var document = LayoutDefaultTemplates.LoadDocument();
+        using var viewModel = new LayoutEditorViewModel(document, localize: key =>
+            key == "Settings.Layout.BatteryPaletteConnected" ? "Connected devices ({0})" : key);
+        var first = new PaletteBatteryDevice("radio:one", "Mouse", WirelessDeviceCategory.Mouse);
+        var second = first with { Key = "radio:two|usb" };
+        var group = viewModel.PaletteGroups.Single(group => group.IsBatteryGroup);
+        Assert.AreEqual("Connected devices (0)", group.ConnectedDevicesHeading);
+
+        viewModel.SetConnectedBatteryDevices([first, second, second with { Key = "RADIO:TWO|USB" }]);
+        var firstItem = group.ConnectedDevices.Single(item => item.BatteryDeviceKey == first.Key);
+        var secondItem = group.ConnectedDevices.Single(item => item.BatteryDeviceKey == second.Key);
+        Assert.AreNotEqual(firstItem.Token, secondItem.Token);
+        Assert.AreNotEqual(firstItem.DisplayName, secondItem.DisplayName);
+        Assert.DoesNotContain(first.Key, firstItem.DisplayName);
+        Assert.AreEqual(WirelessBatteryMatchMode.SpecificDevice, firstItem.BatteryPreview!.MatchMode);
+        Assert.AreEqual("radio:one", firstItem.BatteryPreview.TargetDeviceKey);
+        Assert.AreEqual("radio:two|usb", secondItem.BatteryPreview!.TargetDeviceKey);
+        Assert.AreEqual("Connected devices (2)", group.ConnectedDevicesHeading);
+        Assert.HasCount(2, group.ConnectedDevices);
+
+        viewModel.SetConnectedBatteryDevices([second, first]);
+        Assert.AreSame(firstItem, group.ConnectedDevices[0]);
+        Assert.AreSame(secondItem, group.ConnectedDevices[1]);
+        viewModel.SetConnectedBatteryDevices([second]);
+        Assert.AreSame(secondItem, group.ConnectedDevices.Single());
+        Assert.DoesNotContain(firstItem, viewModel.Palette);
+        Assert.AreEqual("Mouse", secondItem.DisplayName);
+        viewModel.SetConnectedBatteryDevices([]);
+        Assert.IsFalse(viewModel.Palette.Any(item => item.BatteryDeviceKey is not null));
+        Assert.AreEqual("Connected devices (0)", group.ConnectedDevicesHeading);
+        Assert.AreSame(document, viewModel.Session.Document);
+        Assert.IsFalse(viewModel.CanUndo);
     }
 
     [TestMethod]

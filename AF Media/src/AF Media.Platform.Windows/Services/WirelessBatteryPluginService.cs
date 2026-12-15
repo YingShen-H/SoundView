@@ -81,7 +81,11 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
     {
         lock (_gate)
         {
+            // History preserves identity; only the latest live poll decides presence.
+            var present = _snapshot.Devices.Where(device => device.Connected || device.Asleep)
+                .Select(device => device.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
             return _knownDevices.Values
+                .Select(item => item with { IsCurrentlyPresent = present.Contains(item.Key) })
                 .OrderByDescending(item => item.IsCurrentlyPresent)
                 .ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToArray();
@@ -351,7 +355,7 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
             {
                 process.Dispose();
                 _retryAfter = DateTimeOffset.UtcNow.AddSeconds(15);
-                UpdateSnapshotLocked(_snapshot with
+                UpdateSnapshotLocked(WirelessDeviceBatterySnapshot.Empty with
                 {
                     IsPluginInstalled = true,
                     IsPluginEnabled = true,
@@ -372,7 +376,9 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
                 _ = SendStdinCommandAsync(initConfig, ensureStarted: false);
             }
 
-            UpdateSnapshotLocked(_snapshot with
+            // A new process has no live readings until its first poll. Keep known
+            // identities for the editor, but never offer stale devices for placement.
+            UpdateSnapshotLocked(WirelessDeviceBatterySnapshot.Empty with
             {
                 IsPluginInstalled = true,
                 IsPluginEnabled = true,
@@ -387,7 +393,7 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
         {
             _retryAfter = DateTimeOffset.UtcNow.AddSeconds(15);
             DiagnosticsLogService.Write("wireless-battery-plugin-start-failed", exception);
-            UpdateSnapshotLocked(_snapshot with
+            UpdateSnapshotLocked(WirelessDeviceBatterySnapshot.Empty with
             {
                 IsPluginInstalled = true,
                 IsPluginEnabled = true,
@@ -432,34 +438,24 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
                     return;
                 }
 
-                var presentKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                 for (var i = 0; i < devices.Length; i++)
                 {
                     var device = devices[i];
                     var previous = _snapshot.Devices.FirstOrDefault(d => d.IsCooler &&
                         string.Equals(device.Key, d.Key, StringComparison.OrdinalIgnoreCase));
                     devices[i] = device = MergeDevice(device, previous);
-                    presentKeys.Add(device.Key);
                     _knownDevices[device.Key] = new KnownWirelessDeviceItem(
                         device.Key,
                         string.IsNullOrWhiteSpace(device.Name) ? device.Key : device.Name,
                         device.Via,
                         device.Kind,
-                        IsCurrentlyPresent: true);
+                        IsCurrentlyPresent: device.Connected || device.Asleep);
 
                     var alert = CheckLowBatteryAlertLocked(device, _settings);
                     if (alert is not null)
                     {
                         lowAlerts ??= [];
                         lowAlerts.Add(alert);
-                    }
-                }
-
-                foreach (var existingKey in _knownDevices.Keys.ToArray())
-                {
-                    if (!presentKeys.Contains(existingKey))
-                    {
-                        _knownDevices[existingKey] = _knownDevices[existingKey] with { IsCurrentlyPresent = false };
                     }
                 }
 
@@ -519,9 +515,10 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
             {
                 _retryAfter = DateTimeOffset.UtcNow.AddSeconds(10);
                 DiagnosticsLogService.Write("wireless-battery-plugin-exited", details: $"ExitCode={exitCode}");
-                UpdateSnapshotLocked(_snapshot with
+                UpdateSnapshotLocked(WirelessDeviceBatterySnapshot.Empty with
                 {
-                    IsRunning = false,
+                    IsPluginInstalled = true,
+                    IsPluginEnabled = true,
                     LastError = exitCode == 0 ? null : $"Exited ({exitCode})"
                 });
             }

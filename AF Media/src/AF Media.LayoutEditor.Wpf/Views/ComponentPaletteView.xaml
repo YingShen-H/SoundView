@@ -2,6 +2,14 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
   <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="SectionVisibility" />
+    <Style x:Key="BatterySectionTitle" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="{DynamicResource MenuSecondaryTextBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="Margin" Value="4,8,4,4" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
     <Style x:Key="PaletteTabItemStyle" TargetType="TabItem">
       <Setter Property="Foreground" Value="{DynamicResource MenuSecondaryTextBrush}" />
       <Setter Property="Background" Value="Transparent" />
@@ -146,10 +154,11 @@
               HorizontalContentAlignment="Stretch"
               VerticalContentAlignment="Center"
               Style="{StaticResource PaletteItemButtonStyle}"
-              Tag="{Binding Token}"
+              AutomationProperties.Name="{Binding DisplayName}"
               ToolTip="{Binding Description}"
               PreviewMouseLeftButtonDown="PaletteButton_OnPreviewMouseLeftButtonDown"
               PreviewMouseMove="PaletteButton_OnPreviewMouseMove"
+              PreviewKeyDown="PaletteButton_OnPreviewKeyDown"
               Click="PaletteButton_OnClick">
         <Grid IsHitTestVisible="False"
               HorizontalAlignment="Stretch"
@@ -225,7 +234,7 @@
                      Foreground="{DynamicResource MenuSecondaryTextBrush}" FontSize="11" Margin="2,0,0,4" />
           <ComboBox MinWidth="0" MinHeight="28" Padding="6,3" FontSize="11.5"
                     AutomationProperties.Name="{DynamicResource Settings.Layout.PropertyBatteryStyle}"
-                    AutomationProperties.AutomationId="{Binding Token}"
+                    AutomationProperties.HelpText="{Binding DisplayName}"
                     ItemsSource="{Binding BatteryStyles}" DisplayMemberPath="Value"
                     SelectedValuePath="Key" SelectedValue="{Binding BatteryIconStyle, Mode=TwoWay}" />
         </StackPanel>
@@ -261,28 +270,54 @@
                     CanContentScroll="False"
                     PanningMode="VerticalOnly"
                     Focusable="False">
-        <ItemsControl ItemsSource="{Binding Rows}"
-                      HorizontalContentAlignment="Stretch"
-                      ItemContainerStyle="{StaticResource PaletteItemContainerStyle}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate>
-              <ContentControl Content="{Binding}"
-                              HorizontalAlignment="Stretch"
-                              HorizontalContentAlignment="Stretch">
-                <ContentControl.Style>
-                  <Style TargetType="ContentControl">
-                    <Setter Property="ContentTemplate" Value="{StaticResource PaletteShortRowTemplate}" />
-                    <Style.Triggers>
-                      <DataTrigger Binding="{Binding IsLong}" Value="True">
-                        <Setter Property="ContentTemplate" Value="{StaticResource PaletteLongRowTemplate}" />
-                      </DataTrigger>
-                    </Style.Triggers>
-                  </Style>
-                </ContentControl.Style>
-              </ContentControl>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        <StackPanel>
+          <TextBlock Text="{DynamicResource Settings.Layout.BatteryPaletteGeneral}"
+                     Visibility="{Binding IsBatteryGroup, Converter={StaticResource SectionVisibility}}"
+                     Style="{StaticResource BatterySectionTitle}" />
+          <ItemsControl ItemsSource="{Binding Rows}"
+                        HorizontalContentAlignment="Stretch"
+                        ItemContainerStyle="{StaticResource PaletteItemContainerStyle}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <ContentControl Content="{Binding}"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch">
+                  <ContentControl.Style>
+                    <Style TargetType="ContentControl">
+                      <Setter Property="ContentTemplate" Value="{StaticResource PaletteShortRowTemplate}" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsLong}" Value="True">
+                          <Setter Property="ContentTemplate" Value="{StaticResource PaletteLongRowTemplate}" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </ContentControl.Style>
+                </ContentControl>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel Visibility="{Binding IsBatteryGroup, Converter={StaticResource SectionVisibility}}">
+            <TextBlock Text="{Binding ConnectedDevicesHeading}" Style="{StaticResource BatterySectionTitle}" />
+            <TextBlock Text="{DynamicResource Settings.Layout.BatteryPaletteEmpty}"
+                       Foreground="{DynamicResource MenuSecondaryTextBrush}"
+                       FontSize="11.5" Margin="4,8" TextAlignment="Center" TextWrapping="Wrap">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Setter Property="Visibility" Value="Collapsed" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding ConnectedDevices.Count}" Value="0">
+                      <Setter Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+            <ItemsControl ItemsSource="{Binding ConnectedDevices}"
+                          HorizontalContentAlignment="Stretch"
+                          ItemContainerStyle="{StaticResource PaletteItemContainerStyle}"
+                          ItemTemplate="{StaticResource BatteryPaletteItemTemplate}" />
+          </StackPanel>
+        </StackPanel>
       </ScrollViewer>
     </DataTemplate>
   </UserControl.Resources>

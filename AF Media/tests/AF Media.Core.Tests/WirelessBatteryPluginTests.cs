@@ -195,7 +195,9 @@ public sealed class WirelessBatteryPluginTests
             document,
             localize: key => key,
             isComponentAvailable: typeId => typeId != ComponentTypeIds.WirelessBattery);
-        Assert.IsFalse(hiddenVm.Palette.Any(item => item.Token == ComponentTypeIds.WirelessBattery));
+        var mouse = new PaletteBatteryDevice("usb:mouse", "G903", WirelessDeviceCategory.Mouse);
+        hiddenVm.SetConnectedBatteryDevices([mouse]);
+        Assert.IsFalse(hiddenVm.Palette.Any(item => item.TypeId == ComponentTypeIds.WirelessBattery));
         Assert.IsFalse(hiddenVm.PaletteGroups.Any(group => group.Category == ComponentCategory.Plugin));
 
         var visibleVm = new LayoutEditorViewModel(
@@ -205,13 +207,10 @@ public sealed class WirelessBatteryPluginTests
         var pluginGroup = visibleVm.PaletteGroups.SingleOrDefault(group => group.Category == ComponentCategory.Plugin);
         Assert.IsNotNull(pluginGroup);
         Assert.AreEqual("Settings.Layout.CategoryPlugins", pluginGroup.DisplayName);
-        var categories = Enum.GetValues<WirelessDeviceCategory>();
-        Assert.HasCount(categories.Length, pluginGroup.Items);
-        foreach (var category in categories)
-        {
-            Assert.IsTrue(pluginGroup.Items.Any(item =>
-                item.Token == $"{ComponentTypeIds.WirelessBattery}|{(int)category}"));
-        }
+        Assert.AreEqual($"{ComponentTypeIds.WirelessBattery}|0", pluginGroup.Items.Single().Token);
+        visibleVm.SetConnectedBatteryDevices([mouse]);
+        Assert.AreEqual("usb:mouse", pluginGroup.ConnectedDevices.Single().BatteryDeviceKey);
+        Assert.HasCount(2, pluginGroup.Items);
     }
 
     [TestMethod]
@@ -250,6 +249,7 @@ public sealed class WirelessBatteryPluginTests
                 CustomName = "  我的 G903  ",
                 LowBatteryThreshold = 25,
                 HiddenInList = true,
+                IconKind = "  Keyboard ",
                 HideDpi = false
             });
 
@@ -269,6 +269,13 @@ public sealed class WirelessBatteryPluginTests
             Assert.AreEqual("我的 G903", reloaded.CurrentSettings.ResolveDisplayName(sample));
             Assert.AreEqual(25, reloaded.CurrentSettings.ResolveLowThreshold("logi:G903"));
             Assert.IsTrue(reloaded.CurrentSettings.GetDevicePreferences("logi:G903").HiddenInList);
+            Assert.AreEqual("keyboard", reloaded.CurrentSettings.ResolveIconKind("LOGI:G903", sample.Kind));
+            Assert.AreEqual("mouse", reloaded.CurrentSettings.ResolveIconKind("logi:G903:second", sample.Kind));
+            reloaded.UpdateDevicePreferences(sample.Key, pref => pref with { IconKind = null });
+            using var restored = new WirelessBatteryPluginService(catalog, () => settingsPath);
+            Assert.AreEqual("mouse", restored.CurrentSettings.ResolveIconKind(sample.Key, sample.Kind));
+            Assert.AreEqual("我的 G903", restored.CurrentSettings.ResolveDisplayName(sample));
+            Assert.IsTrue(restored.CurrentSettings.GetDevicePreferences(sample.Key).HiddenInList);
         }
         finally
         {
@@ -277,6 +284,29 @@ public sealed class WirelessBatteryPluginTests
                 Directory.Delete(root, recursive: true);
             }
         }
+    }
+
+    [TestMethod]
+    public void IconOverrideIsVisualOnlyAndUnknownIconsFallBackToBuiltInChoices()
+    {
+        var cooler = new WirelessDeviceBatteryInfo("fan", "BS2 PRO", "USB", "cooler", null, null, null,
+            false, false, false, true)
+        {
+            Cooler = new WirelessCoolerInfo(1500, 1600, 1, true, [1600, 2100, 2800, 3600], [true, true, true, true])
+        };
+        var settings = new WirelessBatteryPluginSettings(DevicePreferences: new()
+        {
+            [cooler.Key] = new(IconKind: "earbuds"),
+            ["other"] = new(IconKind: "custom.png")
+        }).Normalize();
+
+        Assert.AreEqual("earbuds", settings.ResolveIconKind(cooler.Key, cooler.Kind));
+        Assert.IsTrue(cooler.IsCooler);
+        Assert.AreEqual("1500 RPM", cooler.LevelText);
+        Assert.IsTrue(cooler.Cooler.CanSelect(2));
+        Assert.IsFalse(settings.DevicePreferences!.ContainsKey("other"));
+        Assert.AreEqual("headset", settings.ResolveIconKind("other", "Headset"));
+        Assert.AreEqual("other", settings.ResolveIconKind("other", "unknown"));
     }
 
     [TestMethod]
@@ -404,27 +434,22 @@ public sealed class WirelessBatteryPluginTests
     }
 
     [TestMethod]
-    public void BatteryPaletteUsesSelectedDeviceStyleWithoutReplacingOfflineBindingsWithSamples()
+    public void BatteryPaletteStyleSourceDoesNotLeakAcrossSameNameDevicesOrLegacyCategoryWidgets()
     {
-        var mouse = new WirelessDeviceBatteryInfo("mouse-1", "G903", "USB", "mouse", 32, null, null,
-            false, false, false, true);
-        var live = WirelessDeviceBatterySnapshot.Empty with { Devices = [mouse] };
-        var first = new WirelessBatteryWidgetSettings(DeviceCategory: WirelessDeviceCategory.Mouse,
+        var category = new WirelessBatteryWidgetSettings(DeviceCategory: WirelessDeviceCategory.Mouse,
             IconStyle: WirelessBatteryIconStyle.Bar);
-        var second = new WirelessBatteryWidgetSettings(WirelessBatteryMatchMode.SpecificDevice,
-            WirelessDeviceCategory.Any, mouse.Key, mouse.Name, IconStyle: WirelessBatteryIconStyle.Ring);
-        Assert.AreSame(second, SettingsWindow.ResolveBatterySource(WirelessDeviceCategory.Mouse,
-            second, [first, second], live.Devices));
-        Assert.AreSame(first, SettingsWindow.ResolveBatterySource(WirelessDeviceCategory.Mouse,
-            null, [first, second], live.Devices));
-        Assert.IsNull(SettingsWindow.ResolveBatterySource(WirelessDeviceCategory.Keyboard,
-            second, [first, second], live.Devices));
-        Assert.IsNull(SettingsWindow.ResolveBatterySource(WirelessDeviceCategory.Any, second, [second], []));
-        Assert.AreSame(live, SettingsWindow.BatteryPaletteSnapshot(first, live));
-        Assert.AreSame(WirelessDeviceBatterySnapshot.Empty,
-            SettingsWindow.BatteryPaletteSnapshot(second, WirelessDeviceBatterySnapshot.Empty));
-        Assert.IsTrue(SettingsWindow.BatteryPaletteSnapshot(first, WirelessDeviceBatterySnapshot.Empty)
-            .Devices.Any(d => d.ResolveCategory() == WirelessDeviceCategory.Mouse));
+        var first = new WirelessBatteryWidgetSettings(WirelessBatteryMatchMode.SpecificDevice,
+            WirelessDeviceCategory.Mouse, "mouse-1", "G903", IconStyle: WirelessBatteryIconStyle.Ring);
+        var second = first with { TargetDeviceKey = "mouse-2", IconStyle = WirelessBatteryIconStyle.Bar };
+        var carousel = new WirelessBatteryWidgetSettings(AutoRotate: true, RotationSeconds: 22,
+            ExcludedDeviceKeys: ["mouse-1"]);
+        WirelessBatteryWidgetSettings[] widgets = [category, first, second, carousel];
+        Assert.AreSame(first, SettingsWindow.ResolveBatterySource("MOUSE-1", second, widgets));
+        Assert.AreSame(second, SettingsWindow.ResolveBatterySource("mouse-2", category, widgets));
+        Assert.IsNull(SettingsWindow.ResolveBatterySource("mouse-3", second, widgets));
+        Assert.AreSame(carousel, SettingsWindow.ResolveBatterySource(null, first, widgets));
+        var selected = first with { IconStyle = WirelessBatteryIconStyle.Plain };
+        Assert.AreSame(selected, SettingsWindow.ResolveBatterySource("mouse-1", selected, widgets));
     }
 
     [TestMethod]

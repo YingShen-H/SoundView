@@ -602,18 +602,10 @@
                         BorderThickness="1"
                         CornerRadius="6"
                         PreviewMouseLeftButtonDown="LayoutEditorOutsidePreview_OnPreviewMouseLeftButtonDown">
-                  <Grid>
-                    <Grid.RowDefinitions>
-                      <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <editorViews:ComponentPaletteView x:Name="LayoutPaletteView"
-                                                      DataContext="{Binding}"
-                                                      ItemInvoked="LayoutPaletteView_OnItemInvoked"
-                                                      ItemDragRequested="LayoutPaletteView_OnItemDragRequested" />
-                    <TabControl x:Name="LayoutComponentCategories"
-                                Visibility="Collapsed"
-                                Style="{StaticResource LayoutCategoryTabControlStyle}" />
-                  </Grid>
+                  <editorViews:ComponentPaletteView x:Name="LayoutPaletteView"
+                                                    DataContext="{Binding}"
+                                                    ItemInvoked="LayoutPaletteView_OnItemInvoked"
+                                                    ItemDragRequested="LayoutPaletteView_OnItemDragRequested" />
                 </Border>
                 <Border Grid.Column="2"
                         Padding="10,8,10,8"

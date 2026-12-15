@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using AFMedia.Components.Abstractions;
 using AFMedia.LayoutEditor.Wpf.ViewModels;
 
 namespace AFMedia.LayoutEditor.Wpf.Views;
@@ -10,6 +9,8 @@ namespace AFMedia.LayoutEditor.Wpf.Views;
 public partial class ComponentPaletteView : UserControl
 {
     private Point _dragStart;
+    private Button? _pressedButton;
+    private FrameworkElement? _pressedIcon;
     private readonly Dictionary<ContentControl, ComponentPaletteItemViewModel?> _previewHosts = [];
     private Func<ComponentPaletteItemViewModel, FrameworkElement?>? _previewFactory;
 
@@ -22,6 +23,8 @@ public partial class ComponentPaletteView : UserControl
     public event Action<FrameworkElement>? PreviewReleasing;
     public event EventHandler<ComponentPaletteItemViewModel>? ItemInvoked;
     public event EventHandler<ComponentPaletteDragEventArgs>? ItemDragRequested;
+    public event Action<FrameworkElement, string>? BatteryIconRequested;
+    public Func<FrameworkElement, FrameworkElement?>? BatteryIconFinder { get; set; }
     public Func<ComponentPaletteItemViewModel, FrameworkElement?>? PreviewFactory
     {
         get => _previewFactory;
@@ -63,10 +66,16 @@ public partial class ComponentPaletteView : UserControl
 
     private void PaletteButton_OnClick(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { DataContext: ComponentPaletteItemViewModel item })
+        if (sender is not Button { DataContext: ComponentPaletteItemViewModel item } button) return;
+        var icon = _pressedButton == button ? _pressedIcon : null;
+        _pressedButton = null;
+        _pressedIcon = null;
+        if (icon is not null && item.BatteryDeviceKey is { } key)
         {
-            ItemInvoked?.Invoke(this, item);
+            BatteryIconRequested?.Invoke(icon, key);
+            return;
         }
+        ItemInvoked?.Invoke(this, item);
     }
 
     private void Preview_OnLoaded(object sender, RoutedEventArgs e)
@@ -118,12 +127,32 @@ public partial class ComponentPaletteView : UserControl
         PaletteTabControl.SelectedIndex = desired;
     }
 
-    private void PaletteButton_OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e) =>
+    private void PaletteButton_OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
         _dragStart = e.GetPosition(this);
+        _pressedButton = sender as Button;
+        _pressedIcon = null;
+        if (_pressedButton?.DataContext is ComponentPaletteItemViewModel { BatteryDeviceKey: not null } &&
+            BatteryIconFinder?.Invoke(_pressedButton) is { IsVisible: true } icon &&
+            new Rect(icon.RenderSize).Contains(e.GetPosition(icon)))
+        {
+            _pressedIcon = icon;
+        }
+    }
+
+    private void PaletteButton_OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (sender is not Button { DataContext: ComponentPaletteItemViewModel { BatteryDeviceKey: { } key } } button) return;
+        if (e.Key == Key.Apps || e.Key == Key.F10 && Keyboard.Modifiers == ModifierKeys.Shift)
+        {
+            BatteryIconRequested?.Invoke(button, key);
+            e.Handled = true;
+        }
+    }
 
     private void PaletteButton_OnPreviewMouseMove(object sender, MouseEventArgs e)
     {
-        if (e.LeftButton != MouseButtonState.Pressed ||
+        if (e.LeftButton != MouseButtonState.Pressed || sender != _pressedButton ||
             sender is not Button { DataContext: ComponentPaletteItemViewModel item } button)
         {
             return;
@@ -136,6 +165,10 @@ public partial class ComponentPaletteView : UserControl
             return;
         }
 
+        // Release the button before entering WPF's drag loop so a cancelled drag cannot click it.
+        _pressedButton = null;
+        _pressedIcon = null;
+        button.ReleaseMouseCapture();
         ItemDragRequested?.Invoke(this, new ComponentPaletteDragEventArgs(item, button));
     }
 }
