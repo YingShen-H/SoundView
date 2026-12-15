@@ -19,6 +19,6 @@
                                 Height="{Binding IconBoxSizeDip, FallbackValue=16, TargetNullValue=16}"
                                 HorizontalAlignment="Center"
                                 VerticalAlignment="Center"
-                                IconGeometry="{x:Static artwork:StarTrailArtworkMark.HollowTraySpark}" />
+                                IconGeometry="{x:Static artwork:StarTrailArtworkMark.OutputDeviceSpark}" />
   </Button>
 </UserControl>

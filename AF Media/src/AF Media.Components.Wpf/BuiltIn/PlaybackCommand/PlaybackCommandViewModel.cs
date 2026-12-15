@@ -24,7 +24,7 @@ public sealed partial class PlaybackCommandViewModel : ComponentViewModelBase
     public double IconBoxSizeDip => Math.Round(ButtonSizeDip * (16.0 / 24.0), 2);
     public double IconFontSizeDip => Math.Round(ButtonSizeDip * (14.0 / 24.0), 2);
     public Geometry? IconGeometry => Settings.Command == PlaybackCommandKind.SelectOutputDevice
-        ? StarTrailArtworkMark.HollowTraySpark : null;
+        ? StarTrailArtworkMark.OutputDeviceSpark : null;
     public string Glyph => Settings.Command switch
     {
         PlaybackCommandKind.Previous => "\uE892",

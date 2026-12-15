@@ -285,10 +285,14 @@ public sealed class StarTrailArtworkMark : FrameworkElement
         }
     }
 
-    // The notification-area mark uses just the central spark and its eight detached petals.
-    public static Geometry HollowTraySpark { get; } = BuildCenterSparkGeometry(12, 12, 12.8, hollow: true);
+    // Keep the tray silhouette, but open up the inline star to match the adjacent Fluent glyphs.
+    public static Geometry HollowTraySpark { get; } =
+        BuildCenterSparkGeometry(12, 12, 12.8, cutoutTip: 0.41, cutoutWaist: 0.60);
+    public static Geometry OutputDeviceSpark { get; } =
+        BuildCenterSparkGeometry(12, 12, 12.8, cutoutTip: 0.62, cutoutWaist: 0.73);
 
-    private static StreamGeometry BuildCenterSparkGeometry(double cx, double cy, double radius, bool hollow = false)
+    private static StreamGeometry BuildCenterSparkGeometry(
+        double cx, double cy, double radius, double cutoutTip = 0, double cutoutWaist = 0)
     {
         var geometry = new StreamGeometry { FillRule = FillRule.EvenOdd };
         using (var ctx = geometry.Open())
@@ -307,7 +311,7 @@ public sealed class StarTrailArtworkMark : FrameworkElement
 
             AddStar(radius, radius * SparkWaistRatio);
             // Use a real cutout so the taskbar, glass and high-contrast backgrounds show through.
-            if (hollow) AddStar(radius * 0.41, radius * SparkWaistRatio * 0.60);
+            if (cutoutTip > 0) AddStar(radius * cutoutTip, radius * SparkWaistRatio * cutoutWaist);
 
             const int petalSteps = 16;
             for (var k = 0; k < 8; k++)

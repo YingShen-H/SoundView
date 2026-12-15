@@ -352,7 +352,7 @@
               Style="{StaticResource TransportButtonStyle}"
               Click="OutputDeviceButton_OnClick">
         <artwork:CenteredIconGlyph Width="16" Height="16"
-                                   IconGeometry="{x:Static artwork:StarTrailArtworkMark.HollowTraySpark}" />
+                                   IconGeometry="{x:Static artwork:StarTrailArtworkMark.OutputDeviceSpark}" />
       </Button>
     </Border>
 
@@ -543,7 +543,7 @@
                   Style="{StaticResource TransportButtonStyle}"
                   Click="OutputDeviceButton_OnClick">
             <artwork:CenteredIconGlyph Width="16" Height="16"
-                                       IconGeometry="{x:Static artwork:StarTrailArtworkMark.HollowTraySpark}" />
+                                       IconGeometry="{x:Static artwork:StarTrailArtworkMark.OutputDeviceSpark}" />
           </Button>
         </Border>
         <Border x:Name="VerticalVolumeControlHost"
