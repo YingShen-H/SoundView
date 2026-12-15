@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AFMedia.Components.BuiltIn.System;
 using AFMedia.Components.Plugins;
+using AFMedia.Components.Wpf.Controls;
 
 namespace AFMedia.Components.Wpf.Plugins.WirelessBattery;
 
@@ -125,6 +126,7 @@ public partial class WirelessBatteryViewModel : ComponentViewModelBase
 
     public static string ResolveGlyphForKind(string? kind) => kind?.Trim().ToLowerInvariant() switch
     {
+        "cooler" => WirelessDeviceIcon.CoolerGlyph,
         "mouse" => "\uE962",
         "headset" => "\uE7F6",
         "earbuds" => "\uE7F6",

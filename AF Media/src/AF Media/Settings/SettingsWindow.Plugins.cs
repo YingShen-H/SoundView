@@ -7,6 +7,7 @@ using System.Windows.Media;
 using AFMedia.Components.BuiltIn.System;
 using AFMedia.Components.Wpf.Controls;
 using AFMedia.Components.Wpf.Plugins.WirelessBattery;
+using AFMedia.Controls;
 using AFMedia.Models;
 using AFMedia.Services;
 using Microsoft.Win32;
@@ -22,6 +23,7 @@ namespace AFMedia.Settings;
 public partial class SettingsWindow
 {
     private bool _wirelessBatterySettingsSyncing;
+    private readonly Dictionary<string, TextBlock> _coolerDescriptions = new(StringComparer.OrdinalIgnoreCase);
 
     private void PluginCatalog_OnCatalogChanged(object? sender, EventArgs e)
     {
@@ -56,6 +58,24 @@ public partial class SettingsWindow
         {
             if (!_isInitialized)
             {
+                return;
+            }
+
+            if (snapshot.CoolerUpdate)
+            {
+                var latest = _wirelessBatteryPluginService.CurrentSnapshot;
+                if (WirelessBatteryPage.Visibility == Visibility.Visible)
+                {
+                    foreach (var device in latest.Devices)
+                        if (device.IsCooler && _coolerDescriptions.TryGetValue(device.Key, out var text))
+                            text.Text = FormatDeviceSummary(device.Via, device);
+                }
+                if (LayoutEditorPage.Visibility == Visibility.Visible)
+                {
+                    foreach (var surface in _layoutPreviewSurfaces) surface.SetWirelessBatterySnapshot(latest);
+                    foreach (var (surface, battery) in _batteryPaletteSurfaces)
+                        surface.SetWirelessBatterySnapshot(BatteryPaletteSnapshot(battery, latest));
+                }
                 return;
             }
 
@@ -294,6 +314,7 @@ public partial class SettingsWindow
                 Style = TryFindResource("SettingsSectionTitleStyle") as Style
             });
 
+            _coolerDescriptions.Clear();
             var knownDevices = _wirelessBatteryPluginService.GetKnownDevices();
             var mergedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var deviceRows = new List<(string Key, string Name, string Via, string Kind, WirelessDeviceBatteryInfo? Live)>();
@@ -530,6 +551,19 @@ public partial class SettingsWindow
         return card;
     }
 
+    private static string FormatDeviceSummary(string via, WirelessDeviceBatteryInfo? live)
+    {
+        var state = live switch
+        {
+            { IsCooler: true } => CoolerCard.ModeText(live.Cooler),
+            { Charging: true } => Loc.Get("Main.Plugin.WirelessBatteryCharging"),
+            { Asleep: true } => Loc.Get("Main.Plugin.WirelessBatteryAsleep"),
+            { Connected: true } => Loc.Get("Main.Plugin.WirelessBatteryConnected"),
+            _ => Loc.Get("Main.Plugin.WirelessBatteryOffline")
+        };
+        return string.Join(" · ", new[] { via, live?.LevelText, state }.Where(t => !string.IsNullOrWhiteSpace(t)));
+    }
+
     private CardControl BuildWirelessDevicePreferenceCard(
         string deviceKey,
         string originalName,
@@ -571,15 +605,15 @@ public partial class SettingsWindow
             Style = TryFindResource("SettingsRowTitleStyle") as Style
         });
 
-        var statusSummary = live is not null
-            ? $"{(string.IsNullOrWhiteSpace(via) ? string.Empty : via + " · ")}{(live.Percent is { } p ? p + "%" : (live.Level ?? "--%"))} · {(live.Charging ? Loc.Get("Main.Plugin.WirelessBatteryCharging") : live.Asleep ? Loc.Get("Main.Plugin.WirelessBatteryAsleep") : live.Connected ? Loc.Get("Main.Plugin.WirelessBatteryConnected") : Loc.Get("Main.Plugin.WirelessBatteryOffline"))}"
-            : $"{(string.IsNullOrWhiteSpace(via) ? string.Empty : via + " · ")}{Loc.Get("Main.Plugin.WirelessBatteryOffline")}";
-        details.Children.Add(new TextBlock
+        var isCooler = string.Equals(kind, "cooler", StringComparison.OrdinalIgnoreCase);
+        var summary = new TextBlock
         {
-            Text = statusSummary,
+            Text = FormatDeviceSummary(via, live),
             Margin = new Thickness(0, 2, 0, 8),
             Style = TryFindResource("SettingsRowDescriptionStyle") as Style
-        });
+        };
+        if (isCooler) _coolerDescriptions[deviceKey] = summary;
+        details.Children.Add(summary);
 
         var nameBox = new TextBox
         {
@@ -645,7 +679,7 @@ public partial class SettingsWindow
                 clearDeviceHistoryBtn.IsEnabled = true;
             }
         };
-        actions.Children.Add(clearDeviceHistoryBtn);
+        if (!isCooler) actions.Children.Add(clearDeviceHistoryBtn);
 
         var forgetBtn = new Button
         {

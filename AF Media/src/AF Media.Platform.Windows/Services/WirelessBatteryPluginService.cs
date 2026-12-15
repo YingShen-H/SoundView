@@ -12,7 +12,7 @@ namespace AFMedia.Services;
 /// Hosts the external wireless-device-battery plugin process (SoundView.exe)
 /// only when installed and enabled, streaming JSONL device battery snapshots.
 /// </summary>
-public sealed class WirelessBatteryPluginService : IDisposable
+public sealed partial class WirelessBatteryPluginService : IDisposable
 {
     public const string PluginId = "wireless-device-battery";
 
@@ -412,8 +412,15 @@ public sealed class WirelessBatteryPluginService : IDisposable
                 return;
             }
 
+            if (!string.IsNullOrWhiteSpace(payload.CoolerKey))
+            {
+                HandleCoolerMessage(sender, payload);
+                return;
+            }
+            if (payload.Devices is null) return;
+
             // Receivers can report the same physical device through multiple interfaces.
-            var devices = (payload.Devices ?? [])
+            var devices = payload.Devices
                 .Where(device => device is not null && !string.IsNullOrWhiteSpace(device.Key))
                 .DistinctBy(device => device.Key, StringComparer.OrdinalIgnoreCase)
                 .ToArray();
@@ -426,8 +433,12 @@ public sealed class WirelessBatteryPluginService : IDisposable
                 }
 
                 var presentKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                foreach (var device in devices)
+                for (var i = 0; i < devices.Length; i++)
                 {
+                    var device = devices[i];
+                    var previous = _snapshot.Devices.FirstOrDefault(d => d.IsCooler &&
+                        string.Equals(device.Key, d.Key, StringComparison.OrdinalIgnoreCase));
+                    devices[i] = device = MergeDevice(device, previous);
                     presentKeys.Add(device.Key);
                     _knownDevices[device.Key] = new KnownWirelessDeviceItem(
                         device.Key,
@@ -452,6 +463,7 @@ public sealed class WirelessBatteryPluginService : IDisposable
                     }
                 }
 
+                PruneCoolersLocked(devices);
                 UpdateSnapshotLocked(new WirelessDeviceBatterySnapshot(
                     payload.Timestamp,
                     devices,
@@ -496,6 +508,7 @@ public sealed class WirelessBatteryPluginService : IDisposable
                 return;
             }
 
+            ResetCoolersLocked();
             var exitCode = 0;
             try { exitCode = _process.ExitCode; } catch { }
             _process.Dispose();
@@ -517,6 +530,7 @@ public sealed class WirelessBatteryPluginService : IDisposable
 
     private void StopProcessLocked()
     {
+        ResetCoolersLocked();
         if (_process is null)
         {
             return;
@@ -723,6 +737,11 @@ public sealed class WirelessBatteryPluginService : IDisposable
 
         [JsonPropertyName("timestamp")]
         public long Timestamp { get; set; }
+
+        public string? CoolerKey { get; set; }
+        public WirelessCoolerInfo? Cooler { get; set; }
+        public long? RequestId { get; set; }
+        public bool Confirmed { get; set; }
 
         [JsonPropertyName("devices")]
         public List<WirelessDeviceBatteryInfo>? Devices { get; set; }

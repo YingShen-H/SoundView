@@ -25,6 +25,7 @@ function Replace-SourceText([string]$File, [string]$Before, [string]$After) {
     [IO.File]::WriteAllText($path, $text.Replace($marker, $After))
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'soundview_plugin.rs') -Destination (Join-Path $src 'src/bin/soundview_plugin.rs')
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'bs2pro.rs') -Destination (Join-Path $src 'src/bin/bs2pro.rs')
 Add-Content -LiteralPath (Join-Path $src 'Cargo.toml') -Value @'
 
 [[bin]]

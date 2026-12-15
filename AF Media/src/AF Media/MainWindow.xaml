@@ -1033,6 +1033,63 @@
                         VerticalScrollBarVisibility="Auto"
                         HorizontalScrollBarVisibility="Disabled">
             <ItemsControl x:Name="WirelessBatteryDeviceList">
+              <ItemsControl.Resources>
+                <DataTemplate x:Key="CoolerTemplate">
+                  <StackPanel TextElement.FontFamily="{DynamicResource AppTextFontFamily}"
+                              TextElement.Foreground="{DynamicResource MenuPrimaryTextBrush}">
+                    <WrapPanel Margin="0,6,0,9">
+                      <TextBlock Text="{Binding Rpm}" AutomationProperties.AutomationId="CoolerRpm"
+                                 FontFamily="{DynamicResource AppDisplayFontFamily}" FontSize="23" FontWeight="Bold" />
+                      <TextBlock Text="{Binding Target}" AutomationProperties.AutomationId="CoolerTarget"
+                                 Foreground="{DynamicResource MenuSecondaryTextBrush}" FontSize="11.5"
+                                 Margin="10,0,0,3" VerticalAlignment="Bottom" />
+                    </WrapPanel>
+                    <ItemsControl ItemsSource="{Binding Buttons}" Margin="-2,0">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <UniformGrid Rows="1" Columns="4" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Button Margin="2,0" IsEnabled="{Binding Enabled}" Click="CoolerGear_OnClick"
+                                  AutomationProperties.Name="{Binding Label}" AutomationProperties.ItemStatus="{Binding Speed}"
+                                  Cursor="Hand" Foreground="{DynamicResource MenuPrimaryTextBrush}">
+                            <Button.Template>
+                              <ControlTemplate TargetType="Button">
+                                <Border x:Name="Pill" Background="{DynamicResource MenuHoverBrush}" BorderThickness="1"
+                                        CornerRadius="6" Padding="0,5">
+                                  <StackPanel HorizontalAlignment="Center">
+                                    <TextBlock Text="{Binding Label}" FontSize="11.5" FontWeight="SemiBold" TextAlignment="Center" />
+                                    <TextBlock Text="{Binding Speed}" FontSize="10.5" Opacity="0.82" Margin="0,1,0,0" TextAlignment="Center" />
+                                  </StackPanel>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                  <Trigger Property="IsMouseOver" Value="True">
+                                    <Setter TargetName="Pill" Property="Background" Value="{DynamicResource ContextMenuSelectionBrush}" />
+                                  </Trigger>
+                                  <DataTrigger Binding="{Binding Active}" Value="True">
+                                    <Setter TargetName="Pill" Property="Background" Value="{DynamicResource ContextMenuSelectionBrush}" />
+                                    <Setter TargetName="Pill" Property="BorderBrush" Value="{DynamicResource ContextMenuAccentBrush}" />
+                                  </DataTrigger>
+                                  <Trigger Property="IsPressed" Value="True">
+                                    <Setter TargetName="Pill" Property="Opacity" Value="0.75" />
+                                  </Trigger>
+                                  <Trigger Property="IsEnabled" Value="False">
+                                    <Setter TargetName="Pill" Property="Opacity" Value="0.45" />
+                                  </Trigger>
+                                </ControlTemplate.Triggers>
+                              </ControlTemplate>
+                            </Button.Template>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="{Binding Hint}" AutomationProperties.AutomationId="CoolerHint" Margin="0,8,0,0"
+                               Foreground="{DynamicResource MenuSecondaryTextBrush}" TextWrapping="Wrap" FontSize="11" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.Resources>
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <localControls:WirelessBatteryCardPanel />
@@ -1077,14 +1134,19 @@
                                 CornerRadius="4"
                                 Background="{DynamicResource MenuHoverBrush}"
                                 VerticalAlignment="Center">
-                          <TextBlock Text="{Binding StatusText}"
-                                     Foreground="{DynamicResource MenuSecondaryTextBrush}"
-                                     FontFamily="{DynamicResource AppTextFontFamily}"
-                                     FontSize="10.5" />
+                          <Grid TextElement.Foreground="{DynamicResource MenuSecondaryTextBrush}"
+                                TextElement.FontFamily="{DynamicResource AppTextFontFamily}" TextElement.FontSize="10.5">
+                            <TextBlock Text="{Binding StatusText}" Visibility="{Binding BatteryVisibility}" />
+                            <TextBlock Text="{Binding Cooler.Mode}" Visibility="{Binding CoolerVisibility}"
+                                       AutomationProperties.AutomationId="CoolerMode" />
+                          </Grid>
                         </Border>
                       </Grid>
 
-                      <StackPanel Orientation="Horizontal"
+                      <Border Visibility="{Binding CoolerVisibility}">
+                        <ContentPresenter Content="{Binding Cooler}" ContentTemplate="{StaticResource CoolerTemplate}" />
+                      </Border>
+                      <StackPanel Orientation="Horizontal" Visibility="{Binding BatteryVisibility}"
                                   Margin="0,6,0,2">
                         <TextBlock Text="{Binding PercentText}"
                                    Foreground="{DynamicResource MenuPrimaryTextBrush}"
@@ -1121,7 +1183,7 @@
                                  FontSize="11.5"
                                  Visibility="{Binding TimeRemainingVisibility}" />
 
-                      <ProgressBar Height="5"
+                      <ProgressBar Height="5" Visibility="{Binding BatteryVisibility}"
                                    Margin="0,0,0,7"
                                    Minimum="0"
                                    Maximum="100"

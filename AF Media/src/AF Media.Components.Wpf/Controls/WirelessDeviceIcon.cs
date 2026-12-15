@@ -7,11 +7,14 @@ using AFMedia.Components.Plugins;
 namespace AFMedia.Components.Wpf.Controls;
 
 /// <summary>
-/// Renders a wireless peripheral icon: uses a dedicated dual-earbud vector glyph for
-/// earbuds and falls back to centered Segoe glyph rendering for all other device kinds.
+/// Renders earbuds and fans as vectors and other peripheral icons as centered Segoe glyphs.
 /// </summary>
 public sealed class WirelessDeviceIcon : Control
 {
+    public const string CoolerGlyph = "\uE9F5";
+    private static readonly Geometry FanBlade = Geometry.Parse(
+        "M 7,6 C 4.4,4.8 5.6,1.4 9.4,1.4 C 12.8,1.4 11.8,4 9,6 Q 8,5.5 7,6 Z");
+
     private static readonly Geometry LeftEarbudGeometry = Geometry.Parse(
         "M 2.2,5.3 C 2.2,3.3 3.7,2.2 5.3,2.2 C 6.4,2.2 7.0,3.1 7.0,4.6 L 7.0,13.1 C 7.0,13.7 6.5,14.1 5.9,14.1 C 5.3,14.1 4.9,13.7 4.9,13.1 L 4.9,8.2 C 3.4,8.0 2.2,6.9 2.2,5.3 Z");
 
@@ -67,6 +70,25 @@ public sealed class WirelessDeviceIcon : Control
         base.OnRender(drawingContext);
         if (Foreground is null || RenderSize.Width <= 0 || RenderSize.Height <= 0)
         {
+            return;
+        }
+
+        if (Glyph == CoolerGlyph)
+        {
+            var scaleFactor = Math.Min(RenderSize.Width, RenderSize.Height) / 16;
+            drawingContext.PushTransform(new TranslateTransform(RenderSize.Width / 2, RenderSize.Height / 2));
+            drawingContext.PushTransform(new ScaleTransform(scaleFactor, scaleFactor));
+            drawingContext.PushTransform(new TranslateTransform(-8, -8));
+            for (var i = 0; i < 4; i++)
+            {
+                drawingContext.PushTransform(new RotateTransform(i * 90, 8, 8));
+                drawingContext.DrawGeometry(Foreground, null, FanBlade);
+                drawingContext.Pop();
+            }
+            drawingContext.DrawEllipse(Foreground, null, new Point(8, 8), 1.45, 1.45);
+            drawingContext.Pop();
+            drawingContext.Pop();
+            drawingContext.Pop();
             return;
         }
 

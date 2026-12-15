@@ -1,9 +1,11 @@
+using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Threading;
 using AFMedia.Components.Plugins;
+using AFMedia.Components.Wpf.Controls;
 using AFMedia.Components.Wpf.Plugins.WirelessBattery;
 using AFMedia.Controls;
 using AFMedia.Layout.Editing;
@@ -70,7 +72,7 @@ public partial class MainWindow
             }
 
             _lastWirelessBatterySnapshot = _wirelessBatteryPluginService.CurrentSnapshot;
-            ApplyWirelessBatterySnapshot(_lastWirelessBatterySnapshot);
+            ApplyWirelessBatterySnapshot(_lastWirelessBatterySnapshot, snapshot.CoolerUpdate);
         });
     }
 
@@ -137,7 +139,7 @@ public partial class MainWindow
         }
     }
 
-    private void ApplyWirelessBatterySnapshot(WirelessDeviceBatterySnapshot snapshot)
+    private void ApplyWirelessBatterySnapshot(WirelessDeviceBatterySnapshot snapshot, bool telemetryOnly = false)
     {
         _componentSurface?.SetWirelessBatterySnapshot(snapshot);
         foreach (var edge in _edgeSurfaces)
@@ -147,7 +149,7 @@ public partial class MainWindow
 
         if (WirelessBatteryPopup.IsOpen)
         {
-            RefreshWirelessBatteryPopupItems(snapshot);
+            RefreshWirelessBatteryPopupItems(snapshot, telemetryOnly);
         }
     }
 
@@ -404,7 +406,9 @@ public partial class MainWindow
         var deviceMenu = new MenuItem
         {
             Header = header,
-            Icon = CreateQuickMenuGlyph(WirelessBatteryViewModel.ResolveGlyphForKind(live.Kind))
+            Icon = live.IsCooler
+                ? new WirelessDeviceIcon { Width = 16, Height = 16, Glyph = WirelessDeviceIcon.CoolerGlyph }
+                : CreateQuickMenuGlyph(WirelessBatteryViewModel.ResolveGlyphForKind(live.Kind))
         };
         System.Windows.Automation.AutomationProperties.SetName(deviceMenu, $"{displayName}  ({level}, {status})");
 
@@ -449,35 +453,38 @@ public partial class MainWindow
             items.Add(dpiMenu);
         }
 
-        var thresholdMenu = new MenuItem
+        if (!live.IsCooler)
         {
-            Header = Loc.Get("Main.Plugin.MenuLowThreshold"),
-            Icon = CreateQuickMenuGlyph("\uEBA7")
-        };
-        var followGlobalItem = new MenuItem
-        {
-            Header = Loc.Get("Main.Plugin.MenuFollowGlobalThreshold", settings.DefaultLowThreshold),
-            IsCheckable = true,
-            IsChecked = pref.LowBatteryThreshold is null
-        };
-        followGlobalItem.Click += (_, _) =>
-            _wirelessBatteryPluginService.UpdateDevicePreferences(deviceKey, p => p with { LowBatteryThreshold = null });
-        thresholdMenu.Items.Add(followGlobalItem);
-
-        foreach (var threshold in new[] { 50, 40, 30, 20, 15, 10, 5 })
-        {
-            var th = threshold;
-            var thItem = new MenuItem
+            var thresholdMenu = new MenuItem
             {
-                Header = $"{th}%",
-                IsCheckable = true,
-                IsChecked = pref.LowBatteryThreshold == th
+                Header = Loc.Get("Main.Plugin.MenuLowThreshold"),
+                Icon = CreateQuickMenuGlyph("\uEBA7")
             };
-            thItem.Click += (_, _) =>
-                _wirelessBatteryPluginService.UpdateDevicePreferences(deviceKey, p => p with { LowBatteryThreshold = th });
-            thresholdMenu.Items.Add(thItem);
+            var followGlobalItem = new MenuItem
+            {
+                Header = Loc.Get("Main.Plugin.MenuFollowGlobalThreshold", settings.DefaultLowThreshold),
+                IsCheckable = true,
+                IsChecked = pref.LowBatteryThreshold is null
+            };
+            followGlobalItem.Click += (_, _) =>
+                _wirelessBatteryPluginService.UpdateDevicePreferences(deviceKey, p => p with { LowBatteryThreshold = null });
+            thresholdMenu.Items.Add(followGlobalItem);
+
+            foreach (var threshold in new[] { 50, 40, 30, 20, 15, 10, 5 })
+            {
+                var th = threshold;
+                var thItem = new MenuItem
+                {
+                    Header = $"{th}%",
+                    IsCheckable = true,
+                    IsChecked = pref.LowBatteryThreshold == th
+                };
+                thItem.Click += (_, _) =>
+                    _wirelessBatteryPluginService.UpdateDevicePreferences(deviceKey, p => p with { LowBatteryThreshold = th });
+                thresholdMenu.Items.Add(thItem);
+            }
+            items.Add(thresholdMenu);
         }
-        items.Add(thresholdMenu);
 
         var hideCardItem = new MenuItem
         {
@@ -723,6 +730,14 @@ public partial class MainWindow
         (Application.Current as App)?.ShowSettingsWindow("WirelessBattery");
     }
 
+    private async void CoolerGear_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: CoolerCard.GearButton button })
+        {
+            await button.Card.SelectAsync(button.Gear, _wirelessBatteryPluginService.SelectCoolerGearAsync);
+        }
+    }
+
     private void DpiPillButton_OnClick(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: WirelessBatteryDpiPillItem pill })
@@ -792,13 +807,24 @@ public partial class MainWindow
             ? ScrollBarVisibility.Auto : ScrollBarVisibility.Disabled;
     }
 
-    private void RefreshWirelessBatteryPopupItems(WirelessDeviceBatterySnapshot snapshot)
+    private void RefreshWirelessBatteryPopupItems(WirelessDeviceBatterySnapshot snapshot, bool telemetryOnly = false)
     {
         var settings = _wirelessBatteryPluginService.CurrentSettings;
         var target = (WirelessBatteryPopup.PlacementTarget as FrameworkElement)?.DataContext as WirelessBatteryViewModel;
         var visibleDevices = snapshot.IsPluginInstalled && snapshot.IsPluginEnabled
             ? settings.GetCardDevices(snapshot.Devices, _wirelessBatteryOpenedByHover, target?.DeviceKey)
             : Array.Empty<WirelessDeviceBatteryInfo>();
+        // Keep the same button instances through both heartbeats and regular battery polls.
+        // Replacing ItemsSource while a button owns mouse capture drops the click.
+        var cards = WirelessBatteryDeviceList.ItemsSource as ObservableCollection<WirelessBatteryPopupItem>;
+        var sameOrder = cards is not null && cards.Count == visibleDevices.Count &&
+            cards.Select(c => c.DeviceKey).SequenceEqual(visibleDevices.Select(d => d.Key), StringComparer.Ordinal);
+        if (telemetryOnly && sameOrder)
+        {
+            for (var i = 0; i < visibleDevices.Count; i++) cards![i].Cooler?.Update(visibleDevices[i].Cooler);
+            return;
+        }
+
         SizeWirelessBatteryPopup(visibleDevices.Count);
         if (visibleDevices.Count == 0)
         {
@@ -824,14 +850,20 @@ public partial class MainWindow
             : DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
         WirelessBatteryEmptyText.Visibility = Visibility.Collapsed;
-        WirelessBatteryDeviceList.ItemsSource = visibleDevices
-            .Select(device => WirelessBatteryPopupItem.FromDevice(
-                device,
-                settings,
-                nowSec,
-                inactivePillBg,
-                inactivePillFg))
-            .ToArray();
+        var next = sameOrder ? cards! : new ObservableCollection<WirelessBatteryPopupItem>();
+        for (var i = 0; i < visibleDevices.Count; i++)
+        {
+            var device = visibleDevices[i];
+            var existing = cards?.FirstOrDefault(c => c.DeviceKey == device.Key);
+            var cooler = device.IsCooler ? existing?.Cooler ?? new CoolerCard(device.Key, device.Cooler) : null;
+            cooler?.Update(device.Cooler);
+            if (sameOrder && cooler is not null && existing?.Cooler == cooler &&
+                existing.Name == settings.ResolveDisplayName(device)) continue;
+            var item = WirelessBatteryPopupItem.FromDevice(device, settings, nowSec, inactivePillBg, inactivePillFg, cooler);
+            if (sameOrder) next[i] = item;
+            else next.Add(item);
+        }
+        if (!sameOrder) WirelessBatteryDeviceList.ItemsSource = next;
     }
 
     private sealed record WirelessBatteryDpiPillItem(
@@ -880,14 +912,19 @@ public partial class MainWindow
         string NowLabel,
         string FutureLabel,
         Visibility ChartVisibility,
-        double CardOpacity)
+        double CardOpacity,
+        CoolerCard? Cooler)
     {
+        public Visibility BatteryVisibility => Cooler is null ? Visibility.Visible : Visibility.Collapsed;
+        public Visibility CoolerVisibility => Cooler is null ? Visibility.Collapsed : Visibility.Visible;
+
         internal static WirelessBatteryPopupItem FromDevice(
             WirelessDeviceBatteryInfo device,
             WirelessBatteryPluginSettings settings,
             long nowSec,
             Brush inactivePillBackground,
-            Brush inactivePillForeground)
+            Brush inactivePillForeground,
+            CoolerCard? cooler)
         {
             var pref = settings.GetDevicePreferences(device.Key);
             var displayName = settings.ResolveDisplayName(device);
@@ -980,7 +1017,7 @@ public partial class MainWindow
                 timeRemaining,
                 showRemaining ? Visibility.Visible : Visibility.Collapsed,
                 device.Via ?? string.Empty,
-                string.IsNullOrWhiteSpace(device.Via) ? Visibility.Collapsed : Visibility.Visible,
+                device.IsCooler || string.IsNullOrWhiteSpace(device.Via) ? Visibility.Collapsed : Visibility.Visible,
                 accentBrush,
                 dpiPills,
                 dpiPills.Count > 0 ? Visibility.Visible : Visibility.Collapsed,
@@ -999,19 +1036,20 @@ public partial class MainWindow
                 Loc.Get("Main.Plugin.WirelessBatteryChartNow"),
                 Loc.Get("Main.Plugin.WirelessBatteryChartFuture"),
                 showChart ? Visibility.Visible : Visibility.Collapsed,
-                !device.Connected ? 0.55 : device.Asleep ? 0.78 : 1.0);
+                !device.IsCooler && !device.Connected ? 0.55 : device.Asleep ? 0.78 : 1.0,
+                cooler);
         }
 
         internal static string FormatStatus(WirelessDeviceBatteryInfo device) => device switch
         {
+            { IsCooler: true } => CoolerCard.ModeText(device.Cooler),
             { Charging: true } => Loc.Get("Main.Plugin.WirelessBatteryCharging"),
             { Asleep: true } => Loc.Get("Main.Plugin.WirelessBatteryAsleep"),
             { Connected: true } => Loc.Get("Main.Plugin.WirelessBatteryConnected"),
             _ => Loc.Get("Main.Plugin.WirelessBatteryOffline")
         };
 
-        internal static string FormatLevel(WirelessDeviceBatteryInfo device) =>
-            device.Percent is { } pct ? $"{pct}%" : string.IsNullOrWhiteSpace(device.Level) ? "--%" : device.Level;
+        internal static string FormatLevel(WirelessDeviceBatteryInfo device) => device.LevelText;
 
         private static string FormatRelativeTime(long? measuredAt, long nowSec)
         {

@@ -104,6 +104,24 @@ public sealed record WirelessDeviceHistoryPoint(
     [property: JsonPropertyName("charging")] bool Charging = false,
     [property: JsonPropertyName("start")] bool IsSegmentStart = false);
 
+public sealed record WirelessCoolerInfo(
+    [property: JsonPropertyName("rpm")] int Rpm,
+    [property: JsonPropertyName("targetRpm")] int TargetRpm,
+    [property: JsonPropertyName("gear")] int Gear,
+    [property: JsonPropertyName("running")] bool Running,
+    [property: JsonPropertyName("presets")] IReadOnlyList<int> Presets,
+    [property: JsonPropertyName("allowed")] IReadOnlyList<bool> Allowed)
+{
+    public bool Valid => Rpm is >= 0 and <= 5000 && TargetRpm is >= 0 and <= 4000 && Gear is >= 0 and <= 4
+        && Presets is { Count: 4 } && Allowed is { Count: 4 };
+
+    public bool CanSelect(int gear) => Valid && Running && gear is >= 1 and <= 4 && Allowed[gear - 1]
+        && Presets[gear - 1] is >= 1300 and <= 4000;
+
+    public bool Matches(int gear, int expectedRpm) => CanSelect(gear) && Gear == gear &&
+        TargetRpm == expectedRpm && Presets[gear - 1] == expectedRpm;
+}
+
 public sealed record WirelessDeviceBatteryInfo(
     [property: JsonPropertyName("key")] string Key,
     [property: JsonPropertyName("name")] string Name,
@@ -125,6 +143,11 @@ public sealed record WirelessDeviceBatteryInfo(
     [property: JsonPropertyName("stats")] WirelessDeviceStatsInfo? Stats = null,
     [property: JsonPropertyName("history12h")] IReadOnlyList<WirelessDeviceHistoryPoint>? History12h = null)
 {
+    public WirelessCoolerInfo? Cooler { get; init; }
+    public bool IsCooler => string.Equals(Kind, "cooler", StringComparison.OrdinalIgnoreCase);
+    public string LevelText => IsCooler ? Cooler is { } fan ? $"{fan.Rpm} RPM" : "— RPM"
+        : Percent is { } pct ? $"{pct}%" : string.IsNullOrWhiteSpace(Level) ? "--%" : Level;
+
     public WirelessDeviceCategory ResolveCategory() => Kind?.Trim().ToLowerInvariant() switch
     {
         "mouse" => WirelessDeviceCategory.Mouse,
@@ -147,6 +170,19 @@ public sealed record WirelessDeviceBatterySnapshot(
     bool IsRunning,
     string? LastError = null)
 {
+    public bool CoolerUpdate { get; init; }
+
+    // Fan telemetry is a delta. Keep the regular poll timestamp and all other devices intact.
+    public WirelessDeviceBatterySnapshot WithCooler(string key, WirelessCoolerInfo? value)
+    {
+        if (!IsRunning || !IsPluginEnabled || !IsPluginInstalled) return this;
+        var device = Devices.FirstOrDefault(d => d.IsCooler && string.Equals(d.Key, key, StringComparison.OrdinalIgnoreCase));
+        if (device is null) return this;
+        var reading = value is { Valid: true } ? value : null;
+        var updated = device with { Cooler = reading, Connected = reading is not null };
+        return this with { Devices = Devices.Select(d => d == device ? updated : d).ToArray() };
+    }
+
     public static readonly WirelessDeviceBatterySnapshot Empty = new(
         0,
         [],

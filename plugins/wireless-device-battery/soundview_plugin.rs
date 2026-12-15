@@ -3,6 +3,8 @@
 #![cfg(windows)]
 #![windows_subsystem = "windows"]
 
+mod bs2pro;
+
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -30,6 +32,7 @@ const HISTORY_WINDOW_SECS: u64 = 12 * 3600;
 enum Command {
     Poll { rescan: bool },
     Exit,
+    SelectGear { key: String, selection: bs2pro::Selection },
     SetDpi {
         key: String,
         slot: usize,
@@ -328,6 +331,14 @@ fn parse_stdin_command(line: &str) -> Option<Command> {
         "exit" | "quit" => Some(Command::Exit),
         "poll" | "refresh" => Some(Command::Poll { rescan: false }),
         "rescan" => Some(Command::Poll { rescan: true }),
+        "set_cooler_gear" => {
+            let key = json_str(trimmed, "key").filter(|key| key.starts_with("bt:") && key.len() > 3)?;
+            let gear = json_u64(trimmed, "gear").filter(|g| (1..=4).contains(g))? as u8;
+            let request = json_u64(trimmed, "requestId").filter(|id| *id > 0)?;
+            let expected_rpm = json_u64(trimmed, "expectedRpm").filter(|rpm| (1300..=4000).contains(rpm))? as u16;
+            let expires_ms = json_u64(trimmed, "expiresMs")?;
+            Some(Command::SelectGear { key, selection: bs2pro::Selection { gear, expected_rpm, request, expires_ms } })
+        }
         "set_dpi" => {
             let key = json_str(trimmed, "key")?;
             let slot = json_u64(trimmed, "slot").unwrap_or(0) as usize;
@@ -400,7 +411,18 @@ fn history_window_points(pts: &[Point], now: u64) -> Vec<Point> {
     pts[keep_from..].to_vec()
 }
 
+fn is_bs2_pro(s: &DeviceStatus) -> bool {
+    s.key.starts_with("bt:") && (s.hw == Some(bs2pro::ID) ||
+        s.name.split_ascii_whitespace().collect::<String>().eq_ignore_ascii_case("flydigibs2pro"))
+}
+
 fn device_to_json(s: &DeviceStatus, history: &History, history_enabled: bool, now: u64) -> String {
+    if is_bs2_pro(s) {
+        return format!(
+            r#"{{"key":"{}","name":"{}","via":"{}","kind":"cooler","percent":null,"charging":false,"full":false,"asleep":false,"connected":{}}}"#,
+            escape_json(&s.key), escape_json(&s.name), escape_json(&s.via), s.connected && !s.asleep
+        );
+    }
     let detail = if s.detail.is_empty() {
         s.buds.and_then(|b| b.levels()).unwrap_or_default()
     } else {
@@ -574,6 +596,15 @@ fn update_tracked(
     for mut s in polled {
         if s.is_system() || s.key.starts_with("demo:") || s.key.is_empty() {
             continue;
+        }
+        if is_bs2_pro(&s) {
+            // Windows reports a battery service even for this externally powered cooler.
+            s.percent = -1;
+            s.charging = false;
+            s.charging_estimated = false;
+            s.full = false;
+            s.level_text.clear();
+            s.measured_at = None;
         }
         if !s.connected {
             if !seen_keys.insert(s.key.clone()) {
@@ -906,6 +937,7 @@ fn handle_set_dpi(
 }
 
 fn poll_and_emit(
+    monitors: &mut BTreeMap<String, bs2pro::Monitor>,
     tracked: &mut BTreeMap<String, TrackedDevice>,
     history: &mut History,
     history_path: &Path,
@@ -913,11 +945,28 @@ fn poll_and_emit(
     config: &PluginConfig,
     rescan: bool,
 ) {
-    update_tracked(tracked, poll_devices(rescan), config, history);
+    let mut polled = poll_devices(rescan);
+    let interfaces: BTreeMap<_, _> = bs2pro::interfaces().collect();
+    for device in &mut polled {
+        if interfaces.contains_key(&device.key) {
+            device.hw = Some(bs2pro::ID);
+        }
+    }
+    update_tracked(tracked, polled, config, history);
+    monitors.retain(|key, monitor| interfaces.get(key).is_some_and(|c| c.path == monitor.path)
+        && tracked.get(key).is_some_and(|t| t.status.connected && !t.status.asleep));
     record_history(tracked, history, config, now_unix_secs());
     save_history_if_dirty(history, history_path);
     check_vibrations(tracked, vibrations, config);
     emit_snapshot(tracked, history, config);
+    for (key, interface) in interfaces {
+        if !monitors.contains_key(&key)
+            && tracked.get(&key).is_some_and(|t| t.status.connected && !t.status.asleep)
+            && let Some(monitor) = bs2pro::Monitor::start(key.clone(), interface)
+        {
+            monitors.insert(key, monitor);
+        }
+    }
 }
 
 fn main() {
@@ -932,6 +981,7 @@ fn main() {
     };
     let mut tracked = BTreeMap::new();
     let mut vibrations = Vibrations::default();
+    let mut monitors = BTreeMap::new();
 
     if cli.once {
         update_tracked(&mut tracked, poll_devices(true), &config, &history);
@@ -970,6 +1020,7 @@ fn main() {
     });
 
     poll_and_emit(
+        &mut monitors,
         &mut tracked,
         &mut history,
         &history_path,
@@ -993,6 +1044,7 @@ fn main() {
             Ok(Command::Exit) => break,
             Ok(Command::Poll { rescan }) => {
                 poll_and_emit(
+                    &mut monitors,
                     &mut tracked,
                     &mut history,
                     &history_path,
@@ -1001,6 +1053,17 @@ fn main() {
                     rescan,
                 );
                 last_poll = Instant::now();
+            }
+            Ok(Command::SelectGear { key, selection }) => {
+                if let Some(monitor) = monitors.get(&key) {
+                    if let Err(err) = monitor.commands.try_send(selection) {
+                        match err {
+                            mpsc::TrySendError::Full(req) | mpsc::TrySendError::Disconnected(req) => req.result(&key, false),
+                        }
+                    }
+                } else {
+                    selection.result(&key, false);
+                }
             }
             Ok(Command::SetDpi {
                 key,
@@ -1030,6 +1093,7 @@ fn main() {
                 emit_snapshot(&tracked, &history, &config);
             }
             Ok(Command::ForgetDevice { key }) => {
+                monitors.remove(&key);
                 let removed_tracked = tracked.remove(&key).is_some();
                 let removed_hist = history.remove(&key);
                 if removed_hist {
@@ -1083,6 +1147,7 @@ fn main() {
             Err(mpsc::RecvTimeoutError::Timeout) => {
                 if last_poll.elapsed() >= interval {
                     poll_and_emit(
+                        &mut monitors,
                         &mut tracked,
                         &mut history,
                         &history_path,
@@ -1106,6 +1171,37 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bs2_pro_never_contributes_bluetooth_battery_or_history() {
+        let mut tracked = BTreeMap::new();
+        let cfg = PluginConfig::default();
+        let mut history = History::default();
+        let now = now_unix_secs();
+        let cooler = DeviceStatus {
+            key: "bt:{one}".into(), name: "FlyDigi BS2PRO".into(), via: "Bluetooth".into(),
+            percent: 94, connected: true, charging: true, ..Default::default()
+        };
+        let other = DeviceStatus { key: "bt:{two}".into(), name: "FlyDigi Apex 5".into(), ..cooler.clone() };
+        update_tracked(&mut tracked, vec![cooler, other], &cfg, &history);
+        record_history(&tracked, &mut history, &cfg, now);
+        assert!(history.latest("bt:{one}").is_none());
+        assert_eq!(history.latest("bt:{two}").unwrap().level, 94);
+        let item = device_to_json(&tracked["bt:{one}"].status, &history, true, now);
+        assert_eq!(json_str(&item, "kind").as_deref(), Some("cooler"));
+        assert_eq!(find_json_field_raw(&item, "percent"), Some("null"));
+        assert_eq!(json_bool(&item, "charging"), Some(false));
+        assert!(!item.contains("history12h"));
+    }
+
+    #[test]
+    fn bs2_select_command_needs_a_device_and_a_fixed_gear() {
+        assert!(parse_stdin_command(r#"{"cmd":"set_cooler_gear","key":"bt:{a}","requestId":7,"expectedRpm":3000,"expiresMs":1000,"gear":3}"#).is_some());
+        for value in ["-1", "0", "5", "256", "null"] {
+            assert!(parse_stdin_command(&format!(r#"{{"cmd":"set_cooler_gear","key":"bt:{{a}}","requestId":7,"expectedRpm":3000,"expiresMs":1000,"gear":{value}}}"#)).is_none());
+        }
+        assert!(parse_stdin_command(r#"{"cmd":"set_cooler_gear","requestId":7,"expectedRpm":3000,"expiresMs":1000,"gear":1}"#).is_none());
+    }
 
     fn paired() -> DeviceStatus {
         DeviceStatus {

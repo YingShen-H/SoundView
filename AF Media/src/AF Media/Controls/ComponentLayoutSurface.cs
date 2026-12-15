@@ -1876,11 +1876,7 @@ internal sealed partial class ComponentLayoutSurface : Grid, IDisposable
             battery.IsCharging = matched.Charging;
             battery.IsConnected = matched.Connected;
             battery.IsAsleep = matched.Asleep;
-            battery.DisplayText = matched.Percent is { } percent
-                ? $"{percent}%"
-                : !string.IsNullOrWhiteSpace(matched.Level)
-                    ? matched.Level!
-                    : "--%";
+            battery.DisplayText = matched.IsCooler ? matched.Cooler?.Rpm.ToString() ?? "—" : matched.LevelText;
         }
     }
 
