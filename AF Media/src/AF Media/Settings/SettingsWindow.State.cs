@@ -180,6 +180,8 @@ public partial class SettingsWindow
             results.Add(new(SectionTag.WirelessBattery, Loc.Get("Settings.Plugins.BatterySectionAlertsTitle"), Loc.Get("Search.Kw.Plugins")));
             results.Add(new(SectionTag.WirelessBattery, Loc.Get("Settings.Plugins.BatterySectionHistoryTitle"), Loc.Get("Search.Kw.Plugins")));
             results.Add(new(SectionTag.WirelessBattery, Loc.Get("Settings.Plugins.BatteryDevicesTitle"), Loc.Get("Search.Kw.Plugins")));
+            results.Add(new(SectionTag.WirelessBattery, Loc.Get("Settings.Plugins.BatteryAddToPalette"),
+                Loc.Get("Settings.Layout.BatteryChangeIcon")));
         }
 
         return results;
@@ -232,11 +234,13 @@ public partial class SettingsWindow
         {
             // 进入布局编辑器时重建预览，确保此前清理的表面与框线恢复。
             SyncLayoutEditor();
+            LayoutPaletteView.PreviewFactory = CreatePalettePreview;
         }
         else
         {
             // 切离布局编辑器时释放预览表面与全部选择/边界 Adorner，避免框线残留在其页面或布局页上。
-            DisposeLayoutEditorSurfaces();
+            // A trip to device management is part of editing. Keep the selected tab and undo stack.
+            DisposeLayoutEditorSurfaces(keepSession: tag == SectionTag.WirelessBattery);
             ClearSkinPreview();
         }
         AppearancePage.Visibility = tag == "Appearance" ? Visibility.Visible : Visibility.Collapsed;
@@ -350,9 +354,10 @@ public partial class SettingsWindow
             .OfType<ListBoxItem>()
             .FirstOrDefault(item => string.Equals(item.Tag as string, resolvedTag, StringComparison.Ordinal))
             ?? NavigationList.Items.OfType<ListBoxItem>().FirstOrDefault();
-        if (targetItem is not null)
+        if (targetItem is not null && NavigationList.SelectedItem != targetItem)
         {
             NavigationList.SelectedItem = targetItem;
+            return; // SelectionChanged already opened the page.
         }
         ShowPage(resolvedTag);
     }

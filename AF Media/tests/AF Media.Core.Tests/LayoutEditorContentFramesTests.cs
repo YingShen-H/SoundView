@@ -411,6 +411,7 @@ public sealed class LayoutEditorContentFramesTests
         {
             Source = new Uri("/AF Media;component/Resources/Languages/zh-CN.xaml", UriKind.Relative)
         };
+        language["AppIconFontFamily"] = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets");
         app.Resources.MergedDictionaries.Add(language);
         try
         {
@@ -422,6 +423,12 @@ public sealed class LayoutEditorContentFramesTests
                   "entryExecutable": "SoundView.exe", "capabilities": ["widget:plugin.wireless-battery"] }
                 """);
             File.WriteAllBytes(Path.Combine(plugin.FullName, "SoundView.exe"), []);
+            // Expose the real settings route without starting a hardware process in the test.
+            var battery = root.CreateSubdirectory("plugins/wireless-device-battery");
+            File.WriteAllText(Path.Combine(battery.FullName, "plugin.json"), """
+                { "schemaVersion": 1, "id": "wireless-device-battery", "name": "Battery", "version": "1.0.0",
+                  "entryExecutable": "SoundView.exe" }
+                """);
             var catalog = new PluginCatalogService(() => plugin.Parent!.FullName, () => Path.Combine(root.FullName, "plugins-state.json"));
             var registry = AFMedia.Components.CompositeComponentRegistry.CreateDefault();
             var coordinator = new SettingsCoordinator();
@@ -445,7 +452,6 @@ public sealed class LayoutEditorContentFramesTests
                 new Schema5ComponentSettingsMapper(registry), pluginCatalog: catalog, wirelessBatteryPlugin: service);
             try
             {
-                window.Resources["AppIconFontFamily"] = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets");
                 window.Width = 900;
                 window.WindowStartupLocation = WindowStartupLocation.Manual;
                 window.Left = -10000;
@@ -464,10 +470,35 @@ public sealed class LayoutEditorContentFramesTests
                 var second = first with { Key = "mouse-two", Percent = 32, Connected = false, Asleep = true };
                 var group = model.PaletteGroups.Single(g => g.IsBatteryGroup);
                 var original = coordinator.Current.Layout;
+                var drop = typeof(SettingsWindow).GetMethod("AddWidgetToTarget", flags)!;
+                var dropType = drop.GetParameters()[1].ParameterType;
+                var target = Activator.CreateInstance(dropType, container.InstanceId, LayoutSlotKind.Primary)!;
+                var detached = first with { Key = "detached", Connected = false };
+                SetDevices([first, second, detached]);
                 Assert.IsEmpty(group.ConnectedDevices);
-                Assert.IsTrue(Descendants(palette).OfType<TextBlock>().Any(text => text.IsVisible && text.Text == "暂无设备"));
-                SetDevices([first, second, first with { Key = "detached", Connected = false }]);
-                Assert.AreEqual("已连接设备（2）", group.ConnectedDevicesHeading);
+                Assert.AreSame(group.Carousel, group.Items.Single());
+                var hint = (string)language["Settings.Layout.BatteryPaletteOptInHint"];
+                Assert.IsTrue(Descendants(palette).OfType<TextBlock>().Any(text => text.IsVisible && text.Text == hint));
+                var editor = (FrameworkElement)window.FindName("LayoutVisualEditorHost");
+                var fixedPreview = Descendants(editor).OfType<ContentControl>().Select(control => control.Content)
+                    .OfType<AFMedia.Components.Wpf.Plugins.WirelessBattery.WirelessBatteryViewModel>()
+                    .Single(widget => widget.InstanceId == first.Key);
+                Assert.AreEqual("65%", fixedPreview.DisplayText);
+                service.UpdateDevicePreferences(detached.Key, current => current with { ShowInPalette = true });
+                service.UpdateDevicePreferences(first.Key, current => current with { ShowInPalette = true });
+                RefreshPalette();
+                var firstToken = group.ConnectedDevices.Single().Token;
+                service.UpdateDevicePreferences(first.Key, current => current with { ShowInPalette = false });
+                // The shell can deliver a drop before the queued SettingsChanged callback removes the card.
+                Assert.IsFalse((bool)drop.Invoke(window, [firstToken, target])!);
+                RefreshPalette();
+                Assert.IsEmpty(group.ConnectedDevices);
+                Assert.AreSame(group.Carousel, group.Items.Single());
+                Assert.AreEqual(original, coordinator.Current.Layout);
+                service.UpdateDevicePreferences(first.Key, current => current with { ShowInPalette = true });
+                service.UpdateDevicePreferences(second.Key, current => current with { ShowInPalette = true });
+                RefreshPalette();
+                Assert.AreEqual("已加入的设备（2）", group.ConnectedDevicesHeading);
                 Assert.AreEqual(original, coordinator.Current.Layout);
                 var mouse = model.Palette.Single(i => i.BatteryDeviceKey == first.Key);
                 var sleeping = model.Palette.Single(i => i.BatteryDeviceKey == second.Key);
@@ -543,9 +574,6 @@ public sealed class LayoutEditorContentFramesTests
                 Assert.AreEqual(WirelessBatteryIconStyle.Ring, PreviewStyle());
                 Assert.AreEqual(WirelessBatteryIconStyle.Ring, picker.SelectedValue);
 
-                var drop = typeof(SettingsWindow).GetMethod("AddWidgetToTarget", flags)!;
-                var dropType = drop.GetParameters()[1].ParameterType;
-                var target = Activator.CreateInstance(dropType, container.InstanceId, LayoutSlotKind.Primary)!;
                 var invalid = Activator.CreateInstance(dropType, "missing", LayoutSlotKind.Primary)!;
                 var beforeDrop = coordinator.Current.Layout;
                 Assert.IsFalse((bool)drop.Invoke(window, [mouse.Token, invalid])!);
@@ -572,6 +600,34 @@ public sealed class LayoutEditorContentFramesTests
                 Assert.IsFalse((bool)drop.Invoke(window, [mouse.Token, target])!);
                 Assert.AreEqual(beforeStaleDrop, coordinator.Current.Layout);
                 Assert.IsNotNull(LayoutElementQueryService.Find(coordinator.Current.Layout.Horizontal, "mouse-one"));
+                SetDevices([first, second]);
+                var restored = ((LayoutEditorViewModel)palette.DataContext).Palette.Single(item => item.BatteryDeviceKey == first.Key);
+                Assert.AreEqual(firstToken, restored.Token);
+                Assert.AreEqual(beforeStaleDrop, coordinator.Current.Layout);
+
+                Assert.IsTrue(model.CanRedo);
+                var manage = Descendants(palette).OfType<Button>().Single(button =>
+                    System.Windows.Automation.AutomationProperties.GetAutomationId(button) == "ManageBatteryDevices");
+                manage.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Layout();
+                var devicePage = (FrameworkElement)window.FindName("WirelessBatteryPage");
+                Assert.IsTrue(devicePage.IsVisible);
+                var optIn = Descendants(devicePage).OfType<CheckBox>().Single(box =>
+                    System.Windows.Automation.AutomationProperties.GetName(box) == "G903 · 1 · 加入组件库");
+                Assert.IsTrue(optIn.IsChecked);
+                optIn.IsChecked = false;
+                Layout();
+                Assert.IsFalse(service.CurrentSettings.GetDevicePreferences(first.Key).ShowInPalette);
+                navigation.SelectedItem = navigation.Items.OfType<ListBoxItem>().Single(i => Equals(i.Tag, "LayoutEditor"));
+                Layout();
+                var returned = (LayoutEditorViewModel)palette.DataContext;
+                Assert.IsTrue(returned.CanRedo);
+                var active = returned.PaletteGroups[returned.SelectedCategoryIndex];
+                Assert.IsTrue(active.IsBatteryGroup);
+                Assert.AreEqual(second.Key, active.ConnectedDevices.Single().BatteryDeviceKey);
+                var remainingCard = Descendants(palette).OfType<Button>().Single(b => b.DataContext == active.ConnectedDevices.Single());
+                Assert.IsNotNull(palette.BatteryIconFinder?.Invoke(remainingCard));
+                Assert.AreEqual(beforeStaleDrop, coordinator.Current.Layout);
 
                 void SelectIcon(string name)
                 {
@@ -581,13 +637,16 @@ public sealed class LayoutEditorContentFramesTests
                         System.Windows.Automation.AutomationProperties.GetName(item) == name);
                     option.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                     menu.IsOpen = false;
-                    typeof(SettingsWindow).GetMethod("RefreshBatteryPreviews", flags)!.Invoke(window, [false]);
-                    Layout();
+                    RefreshPalette();
                 }
                 void SetDevices(AFMedia.Models.WirelessDeviceBatteryInfo[] devices, bool telemetry = false)
                 {
                     var snapshot = new AFMedia.Models.WirelessDeviceBatterySnapshot(1, devices, true, true, true);
                     typeof(WirelessBatteryPluginService).GetField("_snapshot", flags)!.SetValue(service, snapshot);
+                    RefreshPalette(telemetry);
+                }
+                void RefreshPalette(bool telemetry = false)
+                {
                     typeof(SettingsWindow).GetMethod("RefreshBatteryPreviews", flags)!.Invoke(window, [telemetry]);
                     Layout();
                 }

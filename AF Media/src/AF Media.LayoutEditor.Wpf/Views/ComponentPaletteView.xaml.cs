@@ -24,6 +24,7 @@ public partial class ComponentPaletteView : UserControl
     public event EventHandler<ComponentPaletteItemViewModel>? ItemInvoked;
     public event EventHandler<ComponentPaletteDragEventArgs>? ItemDragRequested;
     public event Action<FrameworkElement, string>? BatteryIconRequested;
+    public event Action? ManageBatteryDevicesRequested;
     public Func<FrameworkElement, FrameworkElement?>? BatteryIconFinder { get; set; }
     public Func<ComponentPaletteItemViewModel, FrameworkElement?>? PreviewFactory
     {
@@ -63,6 +64,9 @@ public partial class ComponentPaletteView : UserControl
         host.Content = null;
         PreviewReleasing?.Invoke(preview);
     }
+
+    private void ManageBatteryDevices_OnClick(object sender, RoutedEventArgs e) =>
+        ManageBatteryDevicesRequested?.Invoke();
 
     private void PaletteButton_OnClick(object sender, RoutedEventArgs e)
     {

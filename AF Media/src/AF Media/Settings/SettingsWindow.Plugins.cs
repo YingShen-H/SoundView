@@ -8,6 +8,7 @@ using AFMedia.Components.BuiltIn.System;
 using AFMedia.Components.Wpf.Controls;
 using AFMedia.Components.Wpf.Plugins.WirelessBattery;
 using AFMedia.Controls;
+using AFMedia.LayoutEditor.Wpf.ViewModels;
 using AFMedia.Models;
 using AFMedia.Services;
 using Microsoft.Win32;
@@ -23,7 +24,9 @@ namespace AFMedia.Settings;
 public partial class SettingsWindow
 {
     private bool _wirelessBatterySettingsSyncing;
-    private readonly Dictionary<string, TextBlock> _coolerDescriptions = new(StringComparer.OrdinalIgnoreCase);
+    private bool _wirelessBatteryRefreshPending;
+    private bool _offlineDevicesExpanded;
+    private readonly Dictionary<string, (TextBlock Summary, bool Present)> _coolerDescriptions = new(StringComparer.OrdinalIgnoreCase);
 
     private void PluginCatalog_OnCatalogChanged(object? sender, EventArgs e)
     {
@@ -67,8 +70,15 @@ public partial class SettingsWindow
                 if (WirelessBatteryPage.Visibility == Visibility.Visible)
                 {
                     foreach (var device in latest.Devices)
-                        if (device.IsCooler && _coolerDescriptions.TryGetValue(device.Key, out var text))
-                            text.Text = FormatDeviceSummary(device.Via, device);
+                    {
+                        if (!device.IsCooler || !_coolerDescriptions.TryGetValue(device.Key, out var row)) continue;
+                        if (row.Present != (device.Connected || device.Asleep))
+                        {
+                            RefreshWirelessBatterySettingsPanel();
+                            break;
+                        }
+                        if (row.Present) row.Summary.Text = FormatDeviceSummary(device.Via, device);
+                    }
                 }
                 RefreshBatteryPreviews(telemetryOnly: true);
                 return;
@@ -79,7 +89,7 @@ public partial class SettingsWindow
                 RefreshInstalledPluginsList();
             }
 
-            if (WirelessBatteryPage.Visibility == Visibility.Visible && !IsEditingWirelessBatterySettings())
+            if (WirelessBatteryPage.Visibility == Visibility.Visible)
             {
                 RefreshWirelessBatterySettingsPanel();
             }
@@ -109,7 +119,7 @@ public partial class SettingsWindow
             if (!_isInitialized) return;
             RefreshBatteryPreviews();
             RefreshBatteryCarouselDevices();
-            if (WirelessBatteryPage.Visibility == Visibility.Visible && !IsEditingWirelessBatterySettings())
+            if (WirelessBatteryPage.Visibility == Visibility.Visible)
             {
                 RefreshWirelessBatterySettingsPanel();
             }
@@ -162,6 +172,8 @@ public partial class SettingsWindow
             return false;
         }
 
+        // Saving an alias on mouse-down must not replace the checkbox before mouse-up.
+        if (WirelessBatterySettingsPanel.IsMouseCaptureWithin) return true;
         if (Keyboard.FocusedElement is DependencyObject focused &&
             WirelessBatterySettingsPanel.IsAncestorOf(focused) &&
             focused is TextBox)
@@ -192,12 +204,25 @@ public partial class SettingsWindow
         return false;
     }
 
+    private void ResumeWirelessBatteryRefresh(object sender, RoutedEventArgs e)
+    {
+        if (!_wirelessBatteryRefreshPending) return;
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (_isInitialized && _wirelessBatteryRefreshPending && WirelessBatteryPage.IsVisible)
+                RefreshWirelessBatterySettingsPanel();
+        });
+    }
+
     private void RefreshWirelessBatterySettingsPanel()
     {
         if (WirelessBatterySettingsPanel is null)
         {
             return;
         }
+
+        _wirelessBatteryRefreshPending = WirelessBatteryPage.IsVisible && IsEditingWirelessBatterySettings();
+        if (_wirelessBatteryRefreshPending) return;
 
         var plugin = _pluginCatalogService.FindPlugin(WirelessBatteryPluginService.PluginId);
         if (plugin is null || !plugin.IsEnabled)
@@ -214,11 +239,11 @@ public partial class SettingsWindow
         _wirelessBatterySettingsSyncing = true;
         try
         {
+            AddWirelessDevicePreferences(settings);
             var pollingHeader = new TextBlock
             {
                 Text = Loc.Get("Settings.Plugins.BatterySectionPollingTitle"),
-                Style = TryFindResource("SettingsSectionTitleStyle") as Style,
-                Margin = new Thickness(0, 0, 0, 7)
+                Style = TryFindResource("SettingsSectionTitleStyle") as Style
             };
             WirelessBatterySettingsPanel.Children.Add(pollingHeader);
 
@@ -303,61 +328,68 @@ public partial class SettingsWindow
                 Style = TryFindResource("SettingsSectionTitleStyle") as Style
             });
             WirelessBatterySettingsPanel.Children.Add(BuildHistorySettingCard(settings));
-
-            // Per-device cards
-            WirelessBatterySettingsPanel.Children.Add(new TextBlock
-            {
-                Text = Loc.Get("Settings.Plugins.BatteryDevicesTitle"),
-                Style = TryFindResource("SettingsSectionTitleStyle") as Style
-            });
-
-            _coolerDescriptions.Clear();
-            var knownDevices = _wirelessBatteryPluginService.GetKnownDevices();
-            var mergedKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            var deviceRows = new List<(string Key, string Name, string Via, string Kind, WirelessDeviceBatteryInfo? Live)>();
-            foreach (var live in _wirelessBatteryPluginService.CurrentSnapshot.Devices)
-            {
-                if (!string.IsNullOrWhiteSpace(live.Key) && mergedKeys.Add(live.Key))
-                {
-                    deviceRows.Add((live.Key, live.Name, live.Via, live.Kind, live));
-                }
-            }
-
-            foreach (var known in knownDevices)
-            {
-                if (mergedKeys.Add(known.Key))
-                {
-                    deviceRows.Add((known.Key, known.Name, known.Via, known.Kind, null));
-                }
-            }
-
-            if (deviceRows.Count == 0)
-            {
-                var emptyCard = new CardControl
-                {
-                    Margin = new Thickness(0, 0, 0, 4),
-                    Icon = new SymbolIcon(SymbolRegular.PlugDisconnected24)
-                };
-                emptyCard.Header = new TextBlock
-                {
-                    Text = Loc.Get("Main.Plugin.WirelessBatteryNoDevice"),
-                    Style = TryFindResource("SettingsRowDescriptionStyle") as Style
-                };
-                WirelessBatterySettingsPanel.Children.Add(emptyCard);
-            }
-            else
-            {
-                foreach (var row in deviceRows)
-                {
-                    WirelessBatterySettingsPanel.Children.Add(
-                        BuildWirelessDevicePreferenceCard(row.Key, row.Name, row.Via, row.Kind, row.Live, settings));
-                }
-            }
         }
         finally
         {
             _wirelessBatterySettingsSyncing = false;
         }
+    }
+
+    private void AddWirelessDevicePreferences(WirelessBatteryPluginSettings settings)
+    {
+        WirelessBatterySettingsPanel.Children.Add(new TextBlock
+        {
+            Text = Loc.Get("Settings.Plugins.BatteryDevicesTitle"),
+            Style = TryFindResource("SettingsSectionTitleStyle") as Style,
+            Margin = new Thickness(0, 0, 0, 3)
+        });
+        WirelessBatterySettingsPanel.Children.Add(new TextBlock
+        {
+            Text = Loc.Get("Settings.Plugins.BatteryPaletteHelp"),
+            Style = TryFindResource("SettingsRowDescriptionStyle") as Style,
+            Margin = new Thickness(0, 0, 0, 10)
+        });
+
+        _coolerDescriptions.Clear();
+        var live = _wirelessBatteryPluginService.CurrentSnapshot.Devices;
+        var present = live.Where(device => device.Connected || device.Asleep).ToArray();
+        var labels = PaletteBatteryDevice.Labels(present.Select(device => new PaletteBatteryDevice(
+            device.Key, device.Name, device.ResolveCategory(), device.Via)));
+        foreach (var device in present)
+            WirelessBatterySettingsPanel.Children.Add(BuildWirelessDevicePreferenceCard(device.Key,
+                labels[device.Key], device.Via, device.Kind, device, settings));
+
+        if (present.Length == 0)
+        {
+            WirelessBatterySettingsPanel.Children.Add(new CardControl
+            {
+                Icon = new SymbolIcon(SymbolRegular.PlugDisconnected24),
+                Header = new TextBlock
+                {
+                    Text = Loc.Get("Main.Plugin.WirelessBatteryNoDevice"),
+                    Style = TryFindResource("SettingsRowDescriptionStyle") as Style
+                }
+            });
+        }
+
+        var offline = _wirelessBatteryPluginService.GetKnownDevices()
+            .Where(device => !labels.ContainsKey(device.Key)).ToArray();
+        if (offline.Length == 0) return;
+        var history = new StackPanel();
+        foreach (var device in offline)
+            history.Children.Add(BuildWirelessDevicePreferenceCard(device.Key, device.Name,
+                device.Via, device.Kind, null, settings));
+        var expander = new System.Windows.Controls.Expander
+        {
+            Header = Loc.Get("Settings.Plugins.BatteryOfflineDevices", offline.Length),
+            Style = TryFindResource("LayoutEditorExpanderStyle") as Style,
+            Margin = new Thickness(0, 4, 0, 0),
+            IsExpanded = _offlineDevicesExpanded,
+            Content = history
+        };
+        expander.Expanded += (_, _) => _offlineDevicesExpanded = true;
+        expander.Collapsed += (_, _) => _offlineDevicesExpanded = false;
+        WirelessBatterySettingsPanel.Children.Add(expander);
     }
 
     private CardControl BuildComboSettingCard(
@@ -609,6 +641,7 @@ public partial class SettingsWindow
         details.Children.Add(new TextBlock
         {
             Text = originalName,
+            TextWrapping = TextWrapping.Wrap,
             Style = TryFindResource("SettingsRowTitleStyle") as Style
         });
 
@@ -619,16 +652,17 @@ public partial class SettingsWindow
             Margin = new Thickness(0, 2, 0, 8),
             Style = TryFindResource("SettingsRowDescriptionStyle") as Style
         };
-        if (isCooler) _coolerDescriptions[deviceKey] = summary;
+        if (isCooler) _coolerDescriptions[deviceKey] = (summary, live is not null);
         details.Children.Add(summary);
 
-        var nameBox = new TextBox
+        var nameBox = new Wpf.Ui.Controls.TextBox
         {
-            Width = 190,
+            Width = 168,
+            PlaceholderText = Loc.Get("Settings.Plugins.BatteryDeviceAlias"),
             HorizontalAlignment = HorizontalAlignment.Left,
             MinHeight = 30,
             Padding = new Thickness(8, 4, 8, 4),
-            Margin = new Thickness(0, 0, 8, 6),
+            Margin = new Thickness(0, 0, 16, 4),
             VerticalContentAlignment = VerticalAlignment.Center,
             Text = pref.CustomName ?? string.Empty,
             ToolTip = Loc.Get("Settings.Plugins.BatteryDeviceCustomNameHint")
@@ -658,7 +692,27 @@ public partial class SettingsWindow
                 Keyboard.ClearFocus();
             }
         };
-        details.Children.Add(nameBox);
+        var deviceOptions = new WrapPanel();
+        deviceOptions.Children.Add(nameBox);
+        var showInPalette = new CheckBox
+        {
+            Style = TryFindResource("SettingsOptionCheckBoxStyle") as Style,
+            Content = Loc.Get("Settings.Plugins.BatteryAddToPalette"),
+            Margin = new Thickness(0, 0, 0, 4),
+            MinHeight = 30,
+            IsChecked = pref.ShowInPalette
+        };
+        System.Windows.Automation.AutomationProperties.SetName(showInPalette, $"{originalName} · {showInPalette.Content}");
+        void SavePaletteChoice(object sender, RoutedEventArgs e)
+        {
+            if (_wirelessBatterySettingsSyncing) return;
+            _wirelessBatteryPluginService.UpdateDevicePreferences(deviceKey,
+                current => current with { ShowInPalette = showInPalette.IsChecked == true });
+        }
+        showInPalette.Checked += SavePaletteChoice;
+        showInPalette.Unchecked += SavePaletteChoice;
+        deviceOptions.Children.Add(showInPalette);
+        details.Children.Add(deviceOptions);
         // A hidden device is no longer reachable from the carousel's right-click menu.
         if (pref.HiddenInList)
         {

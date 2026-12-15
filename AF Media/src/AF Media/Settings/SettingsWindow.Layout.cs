@@ -212,6 +212,7 @@ public partial class SettingsWindow
         LayoutPaletteView.PreviewFactory = CreatePalettePreview;
         LayoutPaletteView.BatteryIconFinder = FindBatteryPaletteIcon;
         LayoutPaletteView.BatteryIconRequested += OpenBatteryIconPicker;
+        LayoutPaletteView.ManageBatteryDevicesRequested += () => NavigateToSection(SectionTag.WirelessBattery);
         var rawConfigurationState = LayoutPreviewConfigurationService.LoadState();
         var configurationState = LayoutPreviewConfigurationService.WithBuiltInDefault(rawConfigurationState);
         _layoutPreviewConfigurations = configurationState.Configurations;
@@ -2889,17 +2890,20 @@ public partial class SettingsWindow
         button = null;
     }
 
-    private void DisposeLayoutEditorSurfaces()
+    private void DisposeLayoutEditorSurfaces(bool keepSession = false)
     {
-        LayoutPaletteView.ClearPreviews();
+        LayoutPaletteView.PreviewFactory = null;
         _layoutPreviewDeleteMenu = null;
         CloseLayoutResetProfilePopup();
         CloseLayoutPreviewConfigurationDeletePopup();
         DisposeLayoutPreviewSurfaces();
-        _layoutEditorViewModel?.Dispose();
-        _layoutEditorViewModel = null;
-        _layoutEditorSession = null;
-        _lastEditorSyncedDocument = null;
+        if (!keepSession)
+        {
+            _layoutEditorViewModel?.Dispose();
+            _layoutEditorViewModel = null;
+            _layoutEditorSession = null;
+            _lastEditorSyncedDocument = null;
+        }
         foreach (var surface in _layoutPaletteSurfaces)
         {
             surface.Dispose();

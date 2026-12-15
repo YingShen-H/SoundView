@@ -893,7 +893,9 @@
             <TextBlock Text="{DynamicResource Settings.Plugins.BatteryPageDescription}"
                        Margin="0,6,0,20"
                        Style="{StaticResource SettingsRowDescriptionStyle}" />
-            <StackPanel x:Name="WirelessBatterySettingsPanel" />
+            <StackPanel x:Name="WirelessBatterySettingsPanel"
+                        LostKeyboardFocus="ResumeWirelessBatteryRefresh"
+                        LostMouseCapture="ResumeWirelessBatteryRefresh" />
           </StackPanel>
         </Grid>
       </ScrollViewer>

@@ -287,6 +287,46 @@ public sealed class WirelessBatteryPluginTests
     }
 
     [TestMethod]
+    public void PaletteOptInPersistsIndependentlyOfCardsAndExistingDeviceSettings()
+    {
+        var root = Directory.CreateTempSubdirectory("SoundViewPalette-");
+        try
+        {
+            var catalog = new PluginCatalogService(() => root.FullName, () => Path.Combine(root.FullName, "state.json"));
+            var path = Path.Combine(root.FullName, "wireless-battery-settings.json");
+            File.WriteAllText(path, """
+                {"devicePreferences":{"mouse:a":{"customName":"Desk","iconKind":"keyboard","hiddenInList":true}}}
+                """);
+            using var service = new WirelessBatteryPluginService(catalog, () => path);
+            var saved = service.CurrentSettings.GetDevicePreferences("mouse:a");
+            Assert.IsFalse(saved.ShowInPalette);
+            Assert.IsFalse(service.CurrentSettings.GetDevicePreferences("mouse:b").ShowInPalette);
+            service.UpdateDevicePreferences("mouse:a", item => item with { ShowInPalette = true });
+            service.UpdateDevicePreferences("mouse:b", item => item with { ShowInPalette = true });
+
+            using var reopened = new WirelessBatteryPluginService(catalog, () => path);
+            var both = reopened.CurrentSettings;
+            Assert.AreEqual(saved with { ShowInPalette = true }, both.GetDevicePreferences("MOUSE:A"));
+            Assert.IsTrue(both.GetDevicePreferences("MOUSE:B").ShowInPalette);
+            var mouse = new WirelessDeviceBatteryInfo("mouse:a", "Mouse", "USB", "mouse", 38, null, null,
+                false, false, false, true);
+            WirelessDeviceBatteryInfo[] live = [mouse, mouse with { Key = "mouse:b" }, mouse with { Key = "mouse:c" }];
+            CollectionAssert.AreEqual(live[1..], both.GetCardDevices(live, false, null).ToArray());
+            CollectionAssert.AreEqual(live[1..], ComponentLayoutSurface.GetCarouselDevices(both, live).ToArray());
+            reopened.UpdateDevicePreferences("mouse:a", item => item with { ShowInPalette = false });
+            reopened.UpdateDevicePreferences("mouse:b", item => item with { ShowInPalette = false });
+            using var restored = new WirelessBatteryPluginService(catalog, () => path);
+            Assert.AreEqual(saved, restored.CurrentSettings.GetDevicePreferences("mouse:a"));
+            Assert.IsFalse(restored.CurrentSettings.GetDevicePreferences("mouse:b").ShowInPalette);
+            CollectionAssert.AreEqual(live[1..], ComponentLayoutSurface.GetCarouselDevices(restored.CurrentSettings, live).ToArray());
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    [TestMethod]
     public void IconOverrideIsVisualOnlyAndUnknownIconsFallBackToBuiltInChoices()
     {
         var cooler = new WirelessDeviceBatteryInfo("fan", "BS2 PRO", "USB", "cooler", null, null, null,

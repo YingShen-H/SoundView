@@ -35,12 +35,15 @@ public partial class SettingsWindow
         return null;
     }
 
+    private static bool IsBatteryPaletteDevice(WirelessBatteryPluginSettings settings, WirelessDeviceBatteryInfo device) =>
+        (device.Connected || device.Asleep) && settings.GetDevicePreferences(device.Key).ShowInPalette;
+
     private void SyncBatteryPalette(bool telemetryOnly = false)
     {
         if (_layoutEditorViewModel is null) return;
         var settings = _wirelessBatteryPluginService.CurrentSettings;
         var devices = _wirelessBatteryPluginService.CurrentSnapshot.Devices
-            .Where(device => device.Connected || device.Asleep)
+            .Where(device => IsBatteryPaletteDevice(settings, device))
             .Select(device => new PaletteBatteryDevice(device.Key, settings.ResolveDisplayName(device), device.ResolveCategory(), device.Via));
         var changed = _layoutEditorViewModel.SetConnectedBatteryDevices(devices);
         if (telemetryOnly && !changed) return;
@@ -129,9 +132,10 @@ public partial class SettingsWindow
         if (item?.BatteryPreview is not { } settings) return null;
         if (item.BatteryDeviceKey is { } key)
         {
-            // A device can disappear while WPF is running the drag loop.
+            // The device may be disconnected or unchecked before WPF processes the pending refresh.
+            var preferences = _wirelessBatteryPluginService.CurrentSettings;
             var live = _wirelessBatteryPluginService.CurrentSnapshot.Devices.Any(device =>
-                (device.Connected || device.Asleep) && string.Equals(device.Key, key, StringComparison.OrdinalIgnoreCase));
+                string.Equals(device.Key, key, StringComparison.OrdinalIgnoreCase) && IsBatteryPaletteDevice(preferences, device));
             return live ? settings : null;
         }
 

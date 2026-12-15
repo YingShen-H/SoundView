@@ -544,7 +544,9 @@
   <sys:String x:Key="Settings.Layout.BatteryPaletteAutomatic">设备轮播</sys:String>
   <sys:String x:Key="Settings.Layout.BatteryPaletteAutomaticDescription">滚轮切换设备，也可设置定时轮播。悬停查看当前设备，单击查看全部。</sys:String>
   <sys:String x:Key="Settings.Layout.BatteryPaletteGeneral">通用组件</sys:String>
-  <sys:String x:Key="Settings.Layout.BatteryPaletteConnected">已连接设备（{0}）</sys:String>
+  <sys:String x:Key="Settings.Layout.BatteryPaletteConnected">已加入的设备（{0}）</sys:String>
+  <sys:String x:Key="Settings.Layout.BatteryPaletteOptInHint">在“管理设备”中勾选“加入组件库”，已连接的设备会显示在这里。</sys:String>
+  <sys:String x:Key="Settings.Layout.BatteryPaletteManage">管理设备</sys:String>
   <sys:String x:Key="Settings.Layout.BatteryPaletteEmpty">暂无设备</sys:String>
   <sys:String x:Key="Settings.Layout.BatteryPaletteDeviceHint">点击图标可更换图案，拖到布局中添加组件。</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryAutoRotate">定时轮播</sys:String>
@@ -652,6 +654,10 @@
   <sys:String x:Key="Settings.Plugins.BatteryClearAllHistory">清除全部历史</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryHistoryCleared">已清除所有外设的电量历史记录。</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryDevicesTitle">已识别外设管理</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryAddToPalette">加入组件库</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryPaletteHelp">点击图标可更换图案。勾选后可在布局编辑器的“插件”中拖入设备，取消勾选不影响已有布局和轮播。</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryDeviceAlias">设备别名</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryOfflineDevices">离线设备（{0}）</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryDeviceCustomNameHint">自定义显示名称（回车或失焦保存）</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryDeviceHideFromList">在卡片和轮播中隐藏</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryRestoreDevice">恢复卡片和轮播显示</sys:String>

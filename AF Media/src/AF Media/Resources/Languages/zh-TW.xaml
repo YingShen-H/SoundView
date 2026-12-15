@@ -544,7 +544,9 @@
   <sys:String x:Key="Settings.Layout.BatteryPaletteAutomatic">裝置輪播</sys:String>
   <sys:String x:Key="Settings.Layout.BatteryPaletteAutomaticDescription">滾輪切換裝置，也可設定定時輪播。懸停查看目前裝置，按一下查看全部。</sys:String>
   <sys:String x:Key="Settings.Layout.BatteryPaletteGeneral">通用元件</sys:String>
-  <sys:String x:Key="Settings.Layout.BatteryPaletteConnected">已連線裝置（{0}）</sys:String>
+  <sys:String x:Key="Settings.Layout.BatteryPaletteConnected">已加入的裝置（{0}）</sys:String>
+  <sys:String x:Key="Settings.Layout.BatteryPaletteOptInHint">在「管理裝置」中勾選「加入元件庫」，已連線的裝置會顯示在這裡。</sys:String>
+  <sys:String x:Key="Settings.Layout.BatteryPaletteManage">管理裝置</sys:String>
   <sys:String x:Key="Settings.Layout.BatteryPaletteEmpty">暫無裝置</sys:String>
   <sys:String x:Key="Settings.Layout.BatteryPaletteDeviceHint">按一下圖示可變更圖案，拖曳到版面中新增元件。</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryAutoRotate">定時輪播</sys:String>
@@ -652,6 +654,10 @@
   <sys:String x:Key="Settings.Plugins.BatteryClearAllHistory">清除全部歷史</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryHistoryCleared">已清除所有外設的電量歷史記錄。</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryDevicesTitle">已識別外設管理</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryAddToPalette">加入元件庫</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryPaletteHelp">按一下圖示可變更圖案。勾選後可在版面編輯器的「外掛」中拖入裝置，取消勾選不影響現有版面和輪播。</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryDeviceAlias">裝置別名</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryOfflineDevices">離線裝置（{0}）</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryDeviceCustomNameHint">自訂顯示名稱（Enter 或失焦儲存）</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryDeviceHideFromList">在卡片和輪播中隱藏</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryRestoreDevice">恢復卡片和輪播顯示</sys:String>

@@ -545,7 +545,9 @@
   <sys:String x:Key="Settings.Layout.BatteryPaletteAutomatic">Device carousel</sys:String>
   <sys:String x:Key="Settings.Layout.BatteryPaletteAutomaticDescription">Scroll to switch devices or enable automatic rotation. Hover for the current device or click to see all.</sys:String>
   <sys:String x:Key="Settings.Layout.BatteryPaletteGeneral">General</sys:String>
-  <sys:String x:Key="Settings.Layout.BatteryPaletteConnected">Connected devices ({0})</sys:String>
+  <sys:String x:Key="Settings.Layout.BatteryPaletteConnected">Added devices ({0})</sys:String>
+  <sys:String x:Key="Settings.Layout.BatteryPaletteOptInHint">Select “Add to library” in Manage devices. Connected devices will appear here.</sys:String>
+  <sys:String x:Key="Settings.Layout.BatteryPaletteManage">Manage devices</sys:String>
   <sys:String x:Key="Settings.Layout.BatteryPaletteEmpty">No devices available</sys:String>
   <sys:String x:Key="Settings.Layout.BatteryPaletteDeviceHint">Click the icon to change it. Drag to the layout to add the widget.</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryAutoRotate">Rotate automatically</sys:String>
@@ -653,6 +655,10 @@
   <sys:String x:Key="Settings.Plugins.BatteryClearAllHistory">Clear All History</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryHistoryCleared">Cleared battery history for all devices.</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryDevicesTitle">Known Peripherals</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryAddToPalette">Add to library</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryPaletteHelp">Click an icon to change it. Check a device to add it to the Plugins tab in the layout editor. Unchecking it keeps existing widgets and carousels.</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryDeviceAlias">Device alias</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryOfflineDevices">Offline devices ({0})</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryDeviceCustomNameHint">Custom display name (press Enter or leave box to save)</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryDeviceHideFromList">Hide from cards and carousels</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryRestoreDevice">Show in cards and carousels</sys:String>

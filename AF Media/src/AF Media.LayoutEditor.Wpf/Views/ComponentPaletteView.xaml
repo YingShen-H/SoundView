@@ -297,8 +297,15 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <StackPanel Visibility="{Binding IsBatteryGroup, Converter={StaticResource SectionVisibility}}">
-            <TextBlock Text="{Binding ConnectedDevicesHeading}" Style="{StaticResource BatterySectionTitle}" />
-            <TextBlock Text="{DynamicResource Settings.Layout.BatteryPaletteEmpty}"
+            <DockPanel Margin="0,6,0,2">
+              <Button DockPanel.Dock="Right" Content="{DynamicResource Settings.Layout.BatteryPaletteManage}"
+                      AutomationProperties.AutomationId="ManageBatteryDevices"
+                      Click="ManageBatteryDevices_OnClick" FontSize="11.5" Padding="6,4" Margin="2,0"
+                      VerticalAlignment="Center" Style="{DynamicResource SettingsActionButtonStyle}" />
+              <TextBlock Text="{Binding ConnectedDevicesHeading}" Style="{StaticResource BatterySectionTitle}"
+                         Margin="4,0,0,0" VerticalAlignment="Center" />
+            </DockPanel>
+            <TextBlock Text="{DynamicResource Settings.Layout.BatteryPaletteOptInHint}"
                        Foreground="{DynamicResource MenuSecondaryTextBrush}"
                        FontSize="11.5" Margin="4,8" TextAlignment="Center" TextWrapping="Wrap">
               <TextBlock.Style>

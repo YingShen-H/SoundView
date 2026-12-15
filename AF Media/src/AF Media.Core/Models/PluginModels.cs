@@ -210,13 +210,15 @@ public sealed record WirelessDeviceUserPreferences(
     [property: JsonPropertyName("lowBatteryThreshold")] int? LowBatteryThreshold = null,
     [property: JsonPropertyName("hiddenInList")] bool HiddenInList = false,
     [property: JsonPropertyName("hideDpi")] bool HideDpi = false,
-    [property: JsonPropertyName("iconKind")] string? IconKind = null)
+    [property: JsonPropertyName("iconKind")] string? IconKind = null,
+    [property: JsonPropertyName("showInPalette")] bool ShowInPalette = false)
 {
     public bool IsDefault =>
         string.IsNullOrWhiteSpace(CustomName) &&
         LowBatteryThreshold is null &&
         !HiddenInList &&
         !HideDpi &&
+        !ShowInPalette &&
         string.IsNullOrWhiteSpace(IconKind);
 }
 
