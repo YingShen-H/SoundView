@@ -20,7 +20,7 @@ public sealed class SystemMetricsService : IDisposable
     private bool _hasPreviousCpuSample;
     private GpuUsageSampler? _gpuUsageSampler;
 
-    public SystemMetricsSnapshot Sample(MetricSettings settings)
+    public SystemMetricsSnapshot Sample(MetricSettings settings, bool keepCoolingSensorsActive = false)
     {
         var includeMetrics = settings.Enabled;
         var systemMemoryPercent = includeMetrics && settings.ShowSystemMemory
@@ -42,8 +42,8 @@ public sealed class SystemMetricsService : IDisposable
         var gameFramesPerSecond = _gameFpsService.Sample(
             includeMetrics && settings.ShowGameFps);
         var temperatures = _temperatureService.Sample(
-            includeMetrics && settings.ShowCpuTemperature,
-            includeMetrics && settings.ShowGpuTemperature);
+            keepCoolingSensorsActive || includeMetrics && settings.ShowCpuTemperature,
+            keepCoolingSensorsActive || includeMetrics && settings.ShowGpuTemperature);
 
         return new SystemMetricsSnapshot(
             systemMemoryPercent,
@@ -55,6 +55,13 @@ public sealed class SystemMetricsService : IDisposable
             CpuTemperatureCelsius = temperatures.CpuTemperatureCelsius,
             GpuTemperatureCelsius = temperatures.GpuTemperatureCelsius
         };
+    }
+
+    public int? ReadCoolingTemperature()
+    {
+        var sample = _temperatureService.Sample(includeCpu: true, includeGpu: true);
+        var max = Math.Max(sample.CpuTemperatureCelsius ?? -1, sample.GpuTemperatureCelsius ?? -1);
+        return max is >= 0 and <= 125 ? max : null;
     }
 
     private int? ResetCpuSample()

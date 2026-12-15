@@ -15,6 +15,7 @@ internal sealed class HardwareTemperatureService : IDisposable
     private readonly object _gate = new();
     private Process? _helper;
     private DateTimeOffset _retryAfter;
+    private long? _sampleTick;
     private int? _cpuTemperatureCelsius;
     private int? _gpuTemperatureCelsius;
     private string? _lastError;
@@ -36,6 +37,7 @@ internal sealed class HardwareTemperatureService : IDisposable
             }
 
             EnsureHelperStartedLocked();
+            if (_sampleTick is not { } tick || Environment.TickCount64 - tick > 4000) return default;
             return new HardwareTemperatureSnapshot(
                 includeCpu ? _cpuTemperatureCelsius : null,
                 includeGpu ? _gpuTemperatureCelsius : null);
@@ -121,6 +123,7 @@ internal sealed class HardwareTemperatureService : IDisposable
         {
             if (ReferenceEquals(_helper, sender))
             {
+                _sampleTick = Environment.TickCount64;
                 _cpuTemperatureCelsius = snapshot.CpuTemperatureCelsius;
                 _gpuTemperatureCelsius = snapshot.GpuTemperatureCelsius;
             }
@@ -148,6 +151,7 @@ internal sealed class HardwareTemperatureService : IDisposable
             }
 
             _helper = null;
+            _sampleTick = null;
             process.Dispose();
             _retryAfter = DateTimeOffset.UtcNow + RetryDelay;
         }
@@ -195,6 +199,7 @@ internal sealed class HardwareTemperatureService : IDisposable
         var helper = _helper;
         _helper = null;
         _retryAfter = default;
+        _sampleTick = null;
         _cpuTemperatureCelsius = null;
         _gpuTemperatureCelsius = null;
         if (helper is null)

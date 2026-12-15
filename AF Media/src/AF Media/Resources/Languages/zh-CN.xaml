@@ -582,6 +582,13 @@
   <sys:String x:Key="Main.Cooler.Failed">未确认切换，请检查连接和供电后重试。</sys:String>
   <sys:String x:Key="Main.Cooler.Standby">待机</sys:String>
   <sys:String x:Key="Main.Cooler.ReadOnly">当前仅可查看转速，请检查供电和连接。</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartSwitch">智能变频</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartOn">已开启</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartOff">已关闭</sys:String>
+  <sys:String x:Key="Main.Cooler.NoTemperature">未读取到 CPU 或 GPU 温度，已保留当前挡位。</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartManagedHint">SoundView 正按 CPU / GPU 温度调速，关闭后恢复原固定挡。</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartExternalHint">设备处于智能变频。关闭可切回固定挡。</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartReadyHint">开启后，SoundView 将按 CPU / GPU 温度自动调速。</sys:String>
   <sys:String x:Key="Main.Cooler.SmartHint">切换固定挡将退出智能变频，可在飞智空间站恢复。</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryOffline">未连接</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryOpenSettings">打开插件设置</sys:String>

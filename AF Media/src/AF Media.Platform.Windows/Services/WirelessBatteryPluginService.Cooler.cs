@@ -5,7 +5,7 @@ namespace AFMedia.Services;
 
 public sealed partial class WirelessBatteryPluginService
 {
-    private sealed record GearRequest(long Id, int Gear, int Rpm, TaskCompletionSource<bool> Completion);
+    private sealed record GearRequest(long Id, int Gear, int Rpm, int? Temperature, TaskCompletionSource<bool> Completion);
     private readonly Dictionary<string, GearRequest> _pendingGears = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, long> _lastFanReports = new(StringComparer.OrdinalIgnoreCase);
     private long _nextGearRequest;
@@ -27,23 +27,60 @@ public sealed partial class WirelessBatteryPluginService
         };
     }
 
-    public async Task<bool> SelectCoolerGearAsync(string key, int gear, int expectedRpm)
+    public Task<bool> SelectCoolerGearAsync(string key, int gear, int expectedRpm) =>
+        ChangeCoolerModeAsync(key, gear, expectedRpm, null, null);
+
+    public Task<bool> DisableCoolerSmartAsync(string key, int preferredGear) =>
+        ChangeCoolerModeAsync(key, 0, 0, null, preferredGear);
+
+    public Task<bool> EnableCoolerSmartAsync(string key, int temperature) =>
+        ChangeCoolerModeAsync(key, 0, 0, temperature, null);
+
+    public bool HasManagedCoolers
+    {
+        get { lock (_gate) return _snapshot.Devices.Any(d => d.Cooler is { IsSmart: true, SmartManaged: true }); }
+    }
+
+    public async Task<bool> UpdateCoolerTemperatureAsync(int temperature)
+    {
+        if (temperature is < 0 or > 125) return false;
+        string[] keys;
+        lock (_gate)
+            keys = _snapshot.Devices.Where(d => d.Cooler is { IsSmart: true, SmartManaged: true }).Select(d => d.Key).ToArray();
+        if (keys.Length == 0) return false;
+        var expiresMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 4500;
+        var sent = true;
+        foreach (var key in keys)
+            sent &= await SendStdinCommandAsync(JsonSerializer.Serialize(new { cmd = "cooler_temperature", key, temperature, expiresMs }), false)
+                .ConfigureAwait(false);
+        return sent;
+    }
+
+    private async Task<bool> ChangeCoolerModeAsync(string key, int gear, int expectedRpm, int? temperature, int? preferredGear)
     {
         GearRequest request;
         lock (_gate)
         {
             var fan = FindFanLocked(key);
-            if (_disposed || !_snapshot.IsRunning || fan is null || !fan.CanSelect(gear) || fan.Presets[gear - 1] != expectedRpm ||
-                _pendingGears.ContainsKey(key) || !_lastFanReports.TryGetValue(key, out var last) ||
-                Environment.TickCount64 - last > 3000) return false;
-            request = new(++_nextGearRequest, gear, fan.Presets[gear - 1],
+            if (_disposed || !_snapshot.IsRunning || fan is null || _pendingGears.ContainsKey(key) ||
+                !_lastFanReports.TryGetValue(key, out var last) || Environment.TickCount64 - last > 3000) return false;
+            if (gear == 0
+                ? preferredGear is { } back ? !fan.CanSelect(back) : !fan.CanToggleSmart || fan.IsSmart || temperature is not (>= 0 and <= 125)
+                : !fan.CanSelect(gear) || fan.Presets[gear - 1] != expectedRpm) return false;
+            var requestGear = gear == 0 && preferredGear is { } chosen ? chosen : gear;
+            var requestRpm = gear == 0 && preferredGear is { } selected ? fan.Presets[selected - 1] : expectedRpm;
+            request = new(++_nextGearRequest, requestGear, requestRpm, temperature,
                 new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously));
             _pendingGears.Add(key, request);
         }
         try
         {
-            var payload = JsonSerializer.Serialize(new { cmd = "set_cooler_gear", key, gear, expectedRpm = request.Rpm, requestId = request.Id,
-                expiresMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 3000 });
+            var expiresMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 4000;
+            var payload = gear == 0 && temperature is { } temp
+                ? JsonSerializer.Serialize(new { cmd = "enable_cooler_smart", key, temperature = temp, requestId = request.Id, expiresMs })
+                : gear == 0
+                    ? JsonSerializer.Serialize(new { cmd = "disable_cooler_smart", key, gear = preferredGear, requestId = request.Id, expiresMs })
+                    : JsonSerializer.Serialize(new { cmd = "set_cooler_gear", key, gear, expectedRpm, requestId = request.Id, expiresMs });
             if (!await SendStdinCommandAsync(payload, false).WaitAsync(TimeSpan.FromSeconds(1)).ConfigureAwait(false)) return false;
             return await request.Completion.Task.WaitAsync(TimeSpan.FromSeconds(6)).ConfigureAwait(false);
         }
@@ -69,7 +106,13 @@ public sealed partial class WirelessBatteryPluginService
             if (message.RequestId is { } id)
             {
                 if (_pendingGears.TryGetValue(key, out var pending) && pending.Id == id)
-                    pending.Completion.TrySetResult(message.Confirmed && FindFanLocked(key)?.Matches(pending.Gear, pending.Rpm) == true);
+                {
+                    var fan = FindFanLocked(key);
+                    var confirmed = message.Confirmed && (pending.Temperature.HasValue
+                        ? fan is { IsSmart: true, SmartManaged: true, TargetRpm: > 0 }
+                        : fan?.Matches(pending.Gear, pending.Rpm) == true);
+                    pending.Completion.TrySetResult(confirmed);
+                }
                 return;
             }
             var next = _snapshot.WithCooler(key, message.Cooler);

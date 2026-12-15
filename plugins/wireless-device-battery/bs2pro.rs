@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-//! Flydigi BS2 Pro Bluetooth HID. The only control is SELECT (no speed or curve writes).
+//! Flydigi BS2 Pro Bluetooth HID: fixed presets and host-driven smart cooling.
 use batteryhub::device::colls_of;
 use batteryhub::drivers::sdi::container_of_interface;
 use batteryhub::hid::{HidColl, HidDev};
+use std::sync::{Arc, Mutex};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, SyncSender, TryRecvError};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use super::escape_json;
@@ -30,6 +32,7 @@ fn payload(report: &[u8], cmd: u8, size: usize) -> Option<&[u8]> {
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Status {
     gear: u8, // 0 = smart, 1..4 = fixed presets
+    fixed_gear: u8,
     rpm: u16,
     target: u16,
     limit: u8,
@@ -45,6 +48,7 @@ fn heartbeat(report: &[u8]) -> Option<Status> {
     if rpm > 5000 || target > 4000 { return None; }
     Some(Status {
         gear: if smart { 0 } else { ((b[0] >> 1) & 3) + 1 },
+        fixed_gear: ((b[0] >> 1) & 3) + 1,
         rpm, target,
         limit: match (b[0] >> 5) & 3 { 3 => 4, 2 => 3, 1 => 2, _ => 0 },
         running: b[0] & 1 == 0,
@@ -60,10 +64,25 @@ impl Status {
     fn selector(self, gear: u8, speeds: &[u16; 4]) -> Option<[u8; 7]> {
         if !self.running || !(1..=4).contains(&gear) || gear > self.limit { return None; }
         let rpm = speeds[usize::from(gear - 1)];
-        let max = [0, 0, 2700, 3300, 4000][self.limit as usize];
-        // Command 08 takes a one-based gear only. Never use 26 (edits the preset)
-        // or 23 (requires the station to supply an active temperature curve).
-        (1300..=max).contains(&rpm).then_some([2, 90, 165, 8, 3, gear, 11 + gear])
+        // Command 08 selects a preset without editing it.
+        (1300..=self.maximum_rpm()).contains(&rpm).then_some([2, 90, 165, 8, 3, gear, 11 + gear])
+    }
+
+    fn maximum_rpm(self) -> u16 {
+        [0, 0, 2700, 3300, 4000][self.limit as usize]
+    }
+
+    fn fallback(self, preferred: u8, speeds: &[u16; 4]) -> Option<u8> {
+        if self.selector(preferred, speeds).is_some() { return Some(preferred); }
+        (1..=4).filter(|&gear| self.selector(gear, speeds).is_some())
+            .max_by_key(|&gear| speeds[usize::from(gear - 1)])
+    }
+
+    fn automatic_target(self, temperature: i16) -> Option<u16> {
+        let max = self.maximum_rpm();
+        if !self.running || max < 1700 { return None; }
+        let progress = u16::try_from(temperature.clamp(50, 85) - 50).ok()?;
+        Some(1700 + ((u32::from(max - 1700) * u32::from(progress) / 35) as u16 / 50) * 50)
     }
 
     fn confirms(self, gear: u8, expected: u16) -> bool {
@@ -74,14 +93,38 @@ impl Status {
 pub struct Selection {
     pub gear: u8,
     pub expected_rpm: u16,
+    pub temperature: Option<i16>,
+    pub preferred_gear: Option<u8>,
     pub request: u64,
     pub expires_ms: u64,
 }
 
+#[derive(Clone, Copy)]
+pub struct Temperature {
+    pub celsius: i16,
+    pub expires_ms: u64,
+}
+
+fn is_fresh(expires_ms: u64) -> bool {
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis();
+    (now..=now + 5_000).contains(&u128::from(expires_ms))
+}
+
+fn valid_temperature(sample: Option<Temperature>) -> Option<i16> {
+    sample.filter(|t| is_fresh(t.expires_ms)).map(|t| t.celsius)
+}
+
 impl Selection {
     fn fresh(&self) -> bool {
-        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis();
-        (now..=now + 5_000).contains(&u128::from(self.expires_ms))
+        is_fresh(self.expires_ms)
+    }
+
+    fn is_smart_enable(&self) -> bool {
+        self.gear == 0 && self.temperature.is_some() && self.preferred_gear.is_none()
+    }
+
+    fn is_smart_disable(&self) -> bool {
+        self.gear == 0 && self.temperature.is_none() && self.preferred_gear.is_some()
     }
 
     pub fn result(&self, key: &str, confirmed: bool) {
@@ -92,14 +135,18 @@ impl Selection {
 pub struct Monitor {
     pub path: String,
     pub commands: SyncSender<Selection>,
+    pub temperature: Arc<Mutex<Option<Temperature>>>,
+    stop: Arc<AtomicBool>,
+    worker: Option<std::thread::JoinHandle<()>>,
 }
 
-fn report(key: &str, state: Option<Status>, speeds: [u16;4]) {
+fn report(key: &str, state: Option<Status>, speeds: [u16;4], owned: Option<u8>) {
     let key = escape_json(key);
     if let Some(s) = state {
         let allowed = [1,2,3,4].map(|gear| s.selector(gear, &speeds).is_some());
-        println!(r#"{{"coolerKey":"{key}","cooler":{{"rpm":{},"targetRpm":{},"gear":{},"running":{},"presets":{:?},"allowed":{:?}}}}}"#,
-            s.rpm, s.target, s.gear, s.running, speeds, allowed);
+        let back = s.fallback(owned.unwrap_or(s.fixed_gear), &speeds).unwrap_or(0);
+        println!(r#"{{"coolerKey":"{key}","cooler":{{"rpm":{},"targetRpm":{},"gear":{},"running":{},"presets":{:?},"allowed":{:?},"smartSupported":{},"smartManaged":{},"returnGear":{}}}}}"#,
+            s.rpm, s.target, s.gear, s.running, speeds, allowed, back != 0, owned.is_some() && s.gear == 0, back);
     } else {
         println!(r#"{{"coolerKey":"{key}","cooler":null}}"#);
     }
@@ -122,7 +169,7 @@ fn read_presets(device: &HidDev) -> Option<[u16;4]> {
 
 // Only a new status report can confirm a requested change. The rotor itself
 // takes several seconds to catch up; its measured speed is never substituted.
-fn select(device: &HidDev, key: &str, s: Status, speeds: &mut [u16;4], req: &Selection) -> bool {
+fn select(device: &HidDev, key: &str, s: Status, speeds: &mut [u16;4], req: &Selection, owned: Option<u8>) -> bool {
     if !req.fresh() || s.selector(req.gear, speeds).is_none() { return false; }
     let Some(current) = read_presets(device) else {return false};
     let previous = std::mem::replace(speeds, current);
@@ -135,8 +182,35 @@ fn select(device: &HidDev, key: &str, s: Status, speeds: &mut [u16;4], req: &Sel
     let deadline = Instant::now() + Duration::from_millis(1500);
     while Instant::now() < deadline {
         if let Some(next) = read_status(device, 300) {
-            report(key, Some(next), *speeds);
+            report(key, Some(next), *speeds, owned);
             if next.confirms(req.gear, expected) { return true; }
+        }
+    }
+    false
+}
+
+fn write_target(device: &HidDev, rpm: u16) -> bool {
+    let [lo, hi] = rpm.to_le_bytes();
+    let frame = [2, 90, 165, 0x21, 4, lo, hi, 0x25u8.wrapping_add(lo).wrapping_add(hi)];
+    device.ask(&frame, 350, |r| payload(r, 0x21, 1).map(|p| p[0])) == Some(1)
+}
+
+fn restore_fixed(device: &HidDev, s: Status, speeds: &[u16; 4], gear: u8) -> bool {
+    let Some(frame) = s.fallback(gear, speeds).and_then(|g| s.selector(g, speeds)) else { return false };
+    device.ask(&frame, 350, |r| payload(r, 8, 1).map(|p| p[0])) == Some(1)
+}
+
+fn enter_smart(device: &HidDev, key: &str, speeds: &[u16; 4], target: u16, back: u8, stopping: &AtomicBool) -> bool {
+    // Never enter without a valid nonzero target and a known fixed fallback.
+    let enter = device.ask(&[2, 90, 165, 0x23, 2, 0x25], 350, |r| payload(r, 0x23, 1).map(|p| p[0]));
+    if enter != Some(1) || !write_target(device, target) { return false; }
+    let deadline = Instant::now() + Duration::from_millis(1400);
+    while !stopping.load(Ordering::Acquire) && Instant::now() < deadline {
+        if let Some(next) = read_status(device, 300) {
+            if next.confirms(0, target) {
+                report(key, Some(next), *speeds, Some(back));
+                return true;
+            }
         }
     }
     false
@@ -145,12 +219,19 @@ fn select(device: &HidDev, key: &str, s: Status, speeds: &mut [u16;4], req: &Sel
 impl Monitor {
     pub fn start(key: String, c: HidColl) -> Option<Self> {
         let (commands, rx) = mpsc::sync_channel::<Selection>(1);
+        let temperature = Arc::new(Mutex::new(None));
+        let sample = temperature.clone();
+        let stop = Arc::new(AtomicBool::new(false));
+        let stopping = stop.clone();
         let path = c.path.clone();
-        // One bounded reader per matched physical device. It never triggers a
-        // general battery scan or writes a sample to battery history.
-        std::thread::Builder::new().name("bs2pro".into()).spawn(move || {
+        let worker = std::thread::Builder::new().name("bs2pro".into()).spawn(move || {
             let mut online = false;
-            loop {
+            let mut owned = None;
+            let mut retry_fixed = false;
+            let mut refresh_target = Instant::now();
+            let mut last_commanded: Option<u16> = None;
+            let mut write_failures = 0;
+            while !stopping.load(Ordering::Acquire) {
                 let handle = HidDev::open(&c);
                 let writable = handle.is_some();
                 if let Some(d) = handle.or_else(|| HidDev::open_read_only(&c)) {
@@ -158,36 +239,138 @@ impl Monitor {
                     let mut refresh = Instant::now();
                     let mut last = Instant::now();
                     let mut previous_gear = None;
-                    while last.elapsed() < Duration::from_secs(2) {
-                        let Some(s) = read_status(&d, 650) else {continue};
+                    let mut last_status = None;
+                    while !stopping.load(Ordering::Acquire) && last.elapsed() < Duration::from_secs(2) {
+                        let Some(s) = read_status(&d, 500) else {continue};
                         last = Instant::now();
+                        last_status = Some(s);
                         if writable && (last >= refresh || previous_gear != Some(s.gear)) {
-                            speeds = read_presets(&d).unwrap_or_default();
+                            if let Some(next) = read_presets(&d) { speeds = next; }
                             refresh = last + Duration::from_secs(15);
                             previous_gear = Some(s.gear);
                         }
+                        if s.gear != 0 {
+                            owned = None;
+                            retry_fixed = false;
+                            write_failures = 0;
+                        }
                         match rx.try_recv() {
-                            Err(TryRecvError::Disconnected) => return,
-                            Err(TryRecvError::Empty) => report(&key, Some(s), speeds),
+                            Err(TryRecvError::Disconnected) => break,
+                            Ok(req) if writable && req.is_smart_enable() => {
+                                let ok = if let (Some(target), Some(back)) = (
+                                    req.temperature.and_then(|t| s.automatic_target(t)), s.fallback(s.gear, &speeds)
+                                ) && s.gear != 0 && req.fresh() && !stopping.load(Ordering::Acquire) {
+                                    *sample.lock().unwrap() = Some(Temperature { celsius: req.temperature.unwrap(), expires_ms: req.expires_ms });
+                                    owned = Some(back);
+                                    let entered = enter_smart(&d, &key, &speeds, target, back, &stopping);
+                                    if entered {
+                                        last_commanded = Some(target);
+                                        refresh_target = Instant::now() + Duration::from_millis(750);
+                                        // A concurrent shutdown may occur before another heartbeat.
+                                        last_status = Some(Status { gear: 0, target, ..s });
+                                    } else {
+                                        retry_fixed = true;
+                                        restore_fixed(&d, s, &speeds, back);
+                                    }
+                                    entered
+                                } else { false };
+                                req.result(&key, ok);
+                                if !ok { eprintln!("BS2 Pro: smart mode not confirmed"); }
+                                last = Instant::now();
+                                online = true;
+                                continue;
+                            }
+                            Ok(req) if writable && req.is_smart_disable() => {
+                                let target_gear = req.preferred_gear.or(owned).unwrap_or(s.fixed_gear);
+                                let selected = if req.fresh() && !stopping.load(Ordering::Acquire) && (1..=4).contains(&target_gear) {
+                                    s.selector(target_gear, &speeds).is_some_and(|frame|
+                                        d.ask(&frame, 350, |r| payload(r, 8, 1).map(|p| p[0])) == Some(1))
+                                } else { false };
+                                let deadline = Instant::now() + Duration::from_millis(1200);
+                                let mut confirmed = false;
+                                while selected && !stopping.load(Ordering::Acquire) && Instant::now() < deadline {
+                                    if let Some(next) = read_status(&d, 250) {
+                                        report(&key, Some(next), speeds, None);
+                                        if next.confirms(target_gear, speeds[usize::from(target_gear - 1)]) {
+                                            confirmed = true;
+                                            break;
+                                        }
+                                    }
+                                }
+                                if confirmed { owned = None; retry_fixed = false; }
+                                req.result(&key, confirmed);
+                                last = Instant::now();
+                                online = true;
+                                continue;
+                            }
                             Ok(req) => {
-                                let ok = writable && select(&d, &key, s, &mut speeds, &req);
+                                let ok = writable && !stopping.load(Ordering::Acquire) && select(&d, &key, s, &mut speeds, &req, owned);
+                                if ok { owned = None; retry_fixed = false; }
                                 req.result(&key, ok);
                                 if !ok { eprintln!("BS2 Pro: gear {} not confirmed", req.gear); }
                                 last = Instant::now();
+                                online = true;
+                                continue;
                             }
+                            Err(TryRecvError::Empty) => (),
                         }
+                        if owned.is_some() && writable && s.gear == 0 && last >= refresh_target {
+                            let target = valid_temperature(*sample.lock().unwrap()).and_then(|t| s.automatic_target(t));
+                            // Once the lease is lost, finish returning to fixed mode even if a sample arrives later.
+                            if let Some(rpm) = target.filter(|_| !retry_fixed) {
+                                let updated = last_commanded.is_none_or(|old| old.abs_diff(rpm) >= 100)
+                                    || s.target == 0 || s.target > s.maximum_rpm();
+                                if updated {
+                                    if write_target(&d, rpm) {
+                                        last_commanded = Some(rpm);
+                                        write_failures = 0;
+                                    } else {
+                                        write_failures += 1;
+                                        if write_failures >= 2 {
+                                            eprintln!("BS2 Pro: temperature target not accepted; returning to a cooling preset");
+                                            retry_fixed = true;
+                                        }
+                                    }
+                                }
+                            } else if s.running && s.limit != 0 {
+                                if !retry_fixed { eprintln!("BS2 Pro: temperature unavailable; returning to a cooling preset"); }
+                                retry_fixed = true;
+                                restore_fixed(&d, s, &speeds, 0);
+                            }
+                            refresh_target = Instant::now() + Duration::from_millis(750);
+                        }
+                        report(&key, Some(s), speeds, owned);
                         online = true;
                     }
+                    if let (Some(back), Some(s)) = (owned, last_status) && writable {
+                        // On an orderly exit restore the previous fixed preset. On an I/O
+                        // failure retain ownership so the lease can expire after reconnecting.
+                        if stopping.load(Ordering::Acquire) {
+                            restore_fixed(&d, s, &speeds, back);
+                        } else { retry_fixed = true; }
+                    }
                 }
-                if online {report(&key, None, [0;4]);online = false;}
-                match rx.recv_timeout(Duration::from_secs(2)) {
-                    Err(mpsc::RecvTimeoutError::Disconnected) => return,
+                if stopping.load(Ordering::Acquire) { break; }
+                if online { report(&key, None, [0; 4], None); online = false; }
+                match rx.recv_timeout(Duration::from_millis(600)) {
+                    Err(mpsc::RecvTimeoutError::Disconnected) => break,
                     Ok(req) => req.result(&key, false),
                     _ => (),
                 }
             }
         }).ok()?;
-        Some(Self {path, commands})
+        Some(Self { path, commands, temperature, stop, worker: Some(worker) })
+    }
+
+    pub fn request_stop(&self) {
+        self.stop.store(true, Ordering::Release);
+    }
+}
+
+impl Drop for Monitor {
+    fn drop(&mut self) {
+        self.request_stop();
+        if let Some(worker) = self.worker.take() { let _ = worker.join(); }
     }
 }
 
@@ -217,6 +400,37 @@ mod tests {
         fixed[9] ^= 1;
         assert!(heartbeat(&fixed).is_none());
         assert!(heartbeat(&PRESETS).is_none());
+    }
+
+    #[test]
+    fn smart_curve_respects_power_and_requires_a_live_device() {
+        let mut s = heartbeat(&SMART).unwrap();
+        assert_eq!(s.automatic_target(35), Some(1700));
+        assert_eq!(s.automatic_target(85), Some(4000));
+        assert!(s.automatic_target(72) > s.automatic_target(58));
+        s.limit = 2;
+        assert_eq!(s.automatic_target(125), Some(2700));
+        assert_eq!(s.fallback(4, &[1700, 2400, 3000, 4000]), Some(2));
+        s.limit = 0;
+        assert!(s.automatic_target(85).is_none());
+        s.running = false;
+        assert!(s.fallback(1, &[1700, 2400, 3000, 4000]).is_none());
+        assert!(valid_temperature(Some(Temperature { celsius: 95, expires_ms: 0 })).is_none());
+    }
+
+    #[test]
+    fn smart_enable_and_disable_requests_have_distinct_worker_routes() {
+        let enable = Selection {
+            gear: 0, expected_rpm: 0, temperature: Some(60), preferred_gear: None, request: 1, expires_ms: u64::MAX,
+        };
+        let disable = Selection {
+            gear: 0, expected_rpm: 0, temperature: None, preferred_gear: Some(2), request: 2, expires_ms: u64::MAX,
+        };
+
+        assert!(enable.is_smart_enable());
+        assert!(!enable.is_smart_disable());
+        assert!(!disable.is_smart_enable());
+        assert!(disable.is_smart_disable());
     }
 
     #[test]

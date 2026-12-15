@@ -582,6 +582,13 @@
   <sys:String x:Key="Main.Cooler.Failed">未確認切換，請檢查連線和供電後重試。</sys:String>
   <sys:String x:Key="Main.Cooler.Standby">待機</sys:String>
   <sys:String x:Key="Main.Cooler.ReadOnly">目前僅可查看轉速，請檢查供電和連線。</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartSwitch">智慧變頻</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartOn">已開啟</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartOff">已關閉</sys:String>
+  <sys:String x:Key="Main.Cooler.NoTemperature">未讀取到 CPU 或 GPU 溫度，已保留目前檔位。</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartManagedHint">SoundView 正依 CPU / GPU 溫度調速，關閉後恢復原固定檔。</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartExternalHint">裝置處於智慧變頻。關閉可切回固定檔。</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartReadyHint">開啟後，SoundView 將依 CPU / GPU 溫度自動調速。</sys:String>
   <sys:String x:Key="Main.Cooler.SmartHint">切換固定檔將退出智慧變頻，可在飛智空間站恢復。</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryOffline">未連線</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryOpenSettings">開啟外掛設定</sys:String>

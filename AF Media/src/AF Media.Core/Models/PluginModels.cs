@@ -112,6 +112,12 @@ public sealed record WirelessCoolerInfo(
     [property: JsonPropertyName("presets")] IReadOnlyList<int> Presets,
     [property: JsonPropertyName("allowed")] IReadOnlyList<bool> Allowed)
 {
+    [JsonPropertyName("smartSupported")] public bool SmartSupported { get; init; }
+    [JsonPropertyName("smartManaged")] public bool SmartManaged { get; init; }
+    [JsonPropertyName("returnGear")] public int ReturnGear { get; init; }
+    public bool IsSmart => Gear == 0 && Running;
+    public bool CanToggleSmart => SmartSupported && CanSelect(ReturnGear);
+
     public bool Valid => Rpm is >= 0 and <= 5000 && TargetRpm is >= 0 and <= 4000 && Gear is >= 0 and <= 4
         && Presets is { Count: 4 } && Allowed is { Count: 4 };
 

@@ -110,4 +110,61 @@ public sealed class WirelessCoolerTests
         Assert.AreEqual("— RPM", card.Rpm);
         await card.SelectAsync(2, (_, _, _) => throw new InvalidOperationException("offline"));
     }
+
+    [TestMethod]
+    public async Task SmartSwitchUsesTelemetryAndRestoresThePreviousPreset()
+    {
+        var fixedMode = Sample with { Gear = 2, TargetRpm = 2400, SmartSupported = true, ReturnGear = 2 };
+        Assert.IsTrue(fixedMode.CanToggleSmart);
+        Assert.IsFalse((fixedMode with { ReturnGear = 5 }).CanToggleSmart);
+        Assert.IsFalse((fixedMode with { SmartSupported = false }).CanToggleSmart);
+        var card = new CoolerCard(Fan.Key, fixedMode);
+        var reply = new TaskCompletionSource<bool?>();
+        Task<bool> Restore(string key, int gear, int rpm)
+        {
+            Assert.AreEqual((Fan.Key, 2, 2400), (key, gear, rpm));
+            card.Update(fixedMode);
+            return Task.FromResult(true);
+        }
+        Task<bool> Disable(string key, int gear)
+        {
+            Assert.AreEqual(Fan.Key, key);
+            Assert.AreEqual(2, gear);
+            card.Update(fixedMode);
+            return Task.FromResult(true);
+        }
+        var switching = card.ToggleSmartAsync(_ => reply.Task, Disable, Restore);
+        Assert.IsFalse(card.SmartOn);
+        Assert.IsFalse(card.CanToggleSmart);
+        reply.SetResult(null);
+        await switching;
+        Assert.IsFalse(card.SmartOn);
+        Assert.AreEqual("Main.Cooler.NoTemperature", card.Hint);
+        card.Update(fixedMode with { Gear = 0, TargetRpm = 2750, SmartManaged = true });
+        Assert.IsTrue(card.SmartOn);
+        Assert.IsTrue(card.CanToggleSmart);
+        await card.ToggleSmartAsync(_ => throw new InvalidOperationException(), Disable, Restore);
+        Assert.IsFalse(card.SmartOn);
+        Assert.IsTrue(card.Buttons[1].Active);
+    }
+
+    [TestMethod]
+    public async Task SmartTemperatureUpdatesRunIndependentlyOfTheUiDispatcherAndStopOnDispose()
+    {
+        var updates = 0;
+        var loop = new CoolerTemperatureUpdateLoop(
+            isActive: () => true,
+            readTemperature: () => 64,
+            sendTemperature: _ => { Interlocked.Increment(ref updates); return Task.FromResult(true); },
+            report: _ => { },
+            interval: TimeSpan.FromMilliseconds(25));
+
+        loop.Start();
+        await Task.Delay(180);
+        Assert.IsGreaterThanOrEqualTo(4, updates, $"Expected repeated background updates, got {updates}.");
+        loop.Dispose();
+        var stoppedAt = updates;
+        await Task.Delay(90);
+        Assert.AreEqual(stoppedAt, updates);
+    }
 }

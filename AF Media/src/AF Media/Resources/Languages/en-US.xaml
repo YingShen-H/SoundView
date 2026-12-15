@@ -583,6 +583,13 @@
   <sys:String x:Key="Main.Cooler.Failed">Switch not confirmed. Check the connection and power, then try again.</sys:String>
   <sys:String x:Key="Main.Cooler.Standby">Standby</sys:String>
   <sys:String x:Key="Main.Cooler.ReadOnly">Read-only. Check the power supply and connection.</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartSwitch">Smart cooling</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartOn">On</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartOff">Off</sys:String>
+  <sys:String x:Key="Main.Cooler.NoTemperature">No CPU or GPU temperature is available. The current preset was kept.</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartManagedHint">SoundView adjusts speed using CPU / GPU temperature. Turn off to restore the preset.</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartExternalHint">The cooler is in smart mode. Turn off to return to a fixed preset.</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartReadyHint">SoundView will adjust speed automatically using CPU / GPU temperature.</sys:String>
   <sys:String x:Key="Main.Cooler.SmartHint">A fixed speed turns off Smart mode. Restore it in Flydigi Space Station.</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryOffline">Disconnected</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryOpenSettings">Open Plugin Settings</sys:String>

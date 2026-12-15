@@ -25,6 +25,8 @@ public partial class MainWindow
     private FrameworkElement? _pendingWirelessBatteryHoverTarget;
     private bool _wirelessBatteryOpenedByHover;
     private ContextMenu? _wirelessBatteryQuickMenu;
+    private CoolerTemperatureUpdateLoop? _coolerTemperatureUpdateLoop;
+    private int _coolerWarmups;
 
     private void InitializePlugins()
     {
@@ -39,6 +41,8 @@ public partial class MainWindow
 
     private void DisposePlugins()
     {
+        _coolerTemperatureUpdateLoop?.Dispose();
+        _coolerTemperatureUpdateLoop = null;
         _wirelessBatteryHoverOpenTimer?.Stop();
         _wirelessBatteryHoverCloseTimer?.Stop();
         if (_wirelessBatteryQuickMenu is not null)
@@ -141,6 +145,20 @@ public partial class MainWindow
 
     private void ApplyWirelessBatterySnapshot(WirelessDeviceBatterySnapshot snapshot, bool telemetryOnly = false)
     {
+        if (snapshot.Devices.Any(d => d.Cooler is { IsSmart: true, SmartManaged: true }))
+        {
+            _coolerTemperatureUpdateLoop ??= new CoolerTemperatureUpdateLoop(
+                isActive: () => !_isClosed && _wirelessBatteryPluginService.HasManagedCoolers,
+                readTemperature: _systemMetricsService.ReadCoolingTemperature,
+                sendTemperature: _wirelessBatteryPluginService.UpdateCoolerTemperatureAsync,
+                report: details => DiagnosticsLogService.Write("wireless-cooler-temperature", details: details));
+            _coolerTemperatureUpdateLoop.Start();
+        }
+        else
+        {
+            _coolerTemperatureUpdateLoop?.Dispose();
+            _coolerTemperatureUpdateLoop = null;
+        }
         _componentSurface?.SetWirelessBatterySnapshot(snapshot);
         foreach (var edge in _edgeSurfaces)
         {
@@ -728,6 +746,31 @@ public partial class MainWindow
     {
         WirelessBatteryPopup.IsOpen = false;
         (Application.Current as App)?.ShowSettingsWindow("WirelessBattery");
+    }
+
+    private async void CoolerSmart_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: CoolerCard card })
+            await card.ToggleSmartAsync(EnableCoolerSmartWithTemperatureAsync,
+                _wirelessBatteryPluginService.DisableCoolerSmartAsync,
+                _wirelessBatteryPluginService.SelectCoolerGearAsync);
+    }
+
+    private async Task<bool?> EnableCoolerSmartWithTemperatureAsync(string key)
+    {
+        _coolerWarmups++;
+        try
+        {
+            var deadline = Environment.TickCount64 + 4500;
+            while (!_isClosed && Environment.TickCount64 < deadline)
+            {
+                if (_systemMetricsService.ReadCoolingTemperature() is { } temperature)
+                    return await _wirelessBatteryPluginService.EnableCoolerSmartAsync(key, temperature);
+                await Task.Delay(200);
+            }
+            return null;
+        }
+        finally { _coolerWarmups--; }
     }
 
     private async void CoolerGear_OnClick(object sender, RoutedEventArgs e)

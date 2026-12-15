@@ -1044,6 +1044,46 @@
                                  Foreground="{DynamicResource MenuSecondaryTextBrush}" FontSize="11.5"
                                  Margin="10,0,0,3" VerticalAlignment="Bottom" />
                     </WrapPanel>
+                    <Grid Margin="0,0,0,8">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Text="{DynamicResource Main.Cooler.SmartSwitch}" FontSize="11.5"
+                                 VerticalAlignment="Center" Margin="0,0,8,0" TextWrapping="Wrap" />
+                      <Button Grid.Column="1" AutomationProperties.AutomationId="CoolerSmartSwitch"
+                              AutomationProperties.Name="{DynamicResource Main.Cooler.SmartSwitch}"
+                              AutomationProperties.ItemStatus="{Binding SmartState}"
+                              IsEnabled="{Binding CanToggleSmart}" Click="CoolerSmart_OnClick"
+                              Cursor="Hand" FocusVisualStyle="{x:Null}">
+                        <Button.Template>
+                          <ControlTemplate TargetType="Button">
+                            <Border x:Name="SwitchTrack" Background="{DynamicResource MenuHoverBrush}"
+                                    BorderThickness="1" BorderBrush="{DynamicResource ContextMenuHeaderBorderBrush}"
+                                    Width="36" Height="20" CornerRadius="10" Padding="2">
+                              <Border x:Name="SwitchKnob" Width="14" Height="14" CornerRadius="7"
+                                      Background="{DynamicResource MenuSecondaryTextBrush}" HorizontalAlignment="Left" />
+                            </Border>
+                            <ControlTemplate.Triggers>
+                              <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="{DynamicResource ContextMenuAccentBrush}" />
+                              </Trigger>
+                              <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="{DynamicResource ContextMenuAccentBrush}" />
+                              </Trigger>
+                              <DataTrigger Binding="{Binding SmartOn}" Value="True">
+                                <Setter TargetName="SwitchTrack" Property="Background" Value="{DynamicResource ContextMenuAccentBrush}" />
+                                <Setter TargetName="SwitchKnob" Property="Background" Value="White" />
+                                <Setter TargetName="SwitchKnob" Property="HorizontalAlignment" Value="Right" />
+                              </DataTrigger>
+                              <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="SwitchTrack" Property="Opacity" Value="0.5" />
+                              </Trigger>
+                            </ControlTemplate.Triggers>
+                          </ControlTemplate>
+                        </Button.Template>
+                      </Button>
+                    </Grid>
                     <ItemsControl ItemsSource="{Binding Buttons}" Margin="-2,0">
                       <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>

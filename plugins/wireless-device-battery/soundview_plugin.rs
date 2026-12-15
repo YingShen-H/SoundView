@@ -33,6 +33,7 @@ enum Command {
     Poll { rescan: bool },
     Exit,
     SelectGear { key: String, selection: bs2pro::Selection },
+    CoolerTemperature { key: String, sample: bs2pro::Temperature },
     SetDpi {
         key: String,
         slot: usize,
@@ -337,7 +338,26 @@ fn parse_stdin_command(line: &str) -> Option<Command> {
             let request = json_u64(trimmed, "requestId").filter(|id| *id > 0)?;
             let expected_rpm = json_u64(trimmed, "expectedRpm").filter(|rpm| (1300..=4000).contains(rpm))? as u16;
             let expires_ms = json_u64(trimmed, "expiresMs")?;
-            Some(Command::SelectGear { key, selection: bs2pro::Selection { gear, expected_rpm, request, expires_ms } })
+            Some(Command::SelectGear { key, selection: bs2pro::Selection { gear, expected_rpm, temperature: None, preferred_gear: None, request, expires_ms } })
+        }
+        "enable_cooler_smart" | "cooler_temperature" | "disable_cooler_smart" => {
+            let key = json_str(trimmed, "key").filter(|key| key.starts_with("bt:") && key.len() > 3)?;
+            let expires_ms = json_u64(trimmed, "expiresMs")?;
+            if cmd == "disable_cooler_smart" {
+                let request = json_u64(trimmed, "requestId").filter(|id| *id > 0)?;
+                let preferred_gear = json_u64(trimmed, "gear").filter(|g| (1..=4).contains(g))? as u8;
+                Some(Command::SelectGear { key, selection: bs2pro::Selection {
+                    gear: 0, expected_rpm: 0, temperature: None, preferred_gear: Some(preferred_gear), request, expires_ms,
+                } })
+            } else if cmd == "cooler_temperature" {
+                let celsius = json_u64(trimmed, "temperature").filter(|t| (0..=125).contains(t))? as i16;
+                Some(Command::CoolerTemperature { key, sample: bs2pro::Temperature { celsius, expires_ms } })
+            } else {
+                let request = json_u64(trimmed, "requestId").filter(|id| *id > 0)?;
+                Some(Command::SelectGear { key, selection: bs2pro::Selection {
+                    gear: 0, expected_rpm: 0, temperature: Some(json_u64(trimmed, "temperature").filter(|t| (0..=125).contains(t))? as i16), preferred_gear: None, request, expires_ms,
+                } })
+            }
         }
         "set_dpi" => {
             let key = json_str(trimmed, "key")?;
@@ -1065,6 +1085,11 @@ fn main() {
                     selection.result(&key, false);
                 }
             }
+            Ok(Command::CoolerTemperature { key, sample }) => {
+                if let Some(monitor) = monitors.get(&key) {
+                    *monitor.temperature.lock().unwrap() = Some(sample);
+                }
+            }
             Ok(Command::SetDpi {
                 key,
                 slot,
@@ -1161,6 +1186,8 @@ fn main() {
         }
     }
 
+    for monitor in monitors.values() { monitor.request_stop(); }
+    drop(monitors);
     vibrations.shutdown();
     if config.history_enabled {
         history.flush();
@@ -1192,6 +1219,19 @@ mod tests {
         assert_eq!(find_json_field_raw(&item, "percent"), Some("null"));
         assert_eq!(json_bool(&item, "charging"), Some(false));
         assert!(!item.contains("history12h"));
+    }
+
+    #[test]
+    fn bs2_smart_control_requires_a_bounded_temperature_and_identity() {
+        let smart = r#"{"cmd":"enable_cooler_smart","key":"bt:{a}","temperature":60,"requestId":9,"expiresMs":18446744073709551615}"#;
+        assert!(matches!(parse_stdin_command(smart), Some(Command::SelectGear { key, selection: bs2pro::Selection { gear: 0, temperature: Some(60), .. } }) if key == "bt:{a}"));
+        for value in ["-1", "126", "null"] {
+            assert!(parse_stdin_command(&format!(r#"{{"cmd":"enable_cooler_smart","key":"bt:{{a}}","temperature":{value},"requestId":9,"expiresMs":18446744073709551615}}"#)).is_none());
+            assert!(parse_stdin_command(&format!(r#"{{"cmd":"cooler_temperature","key":"bt:{{a}}","temperature":{value},"expiresMs":18446744073709551615}}"#)).is_none());
+        }
+        assert!(parse_stdin_command(r#"{"cmd":"cooler_temperature","key":"bt:{a}","temperature":60,"expiresMs":18446744073709551615}"#).is_some());
+        assert!(matches!(parse_stdin_command(r#"{"cmd":"disable_cooler_smart","key":"bt:{a}","gear":2,"requestId":10,"expiresMs":18446744073709551615}"#), Some(Command::SelectGear { selection: bs2pro::Selection { gear: 0, preferred_gear: Some(2), .. }, .. })));
+        assert!(parse_stdin_command(r#"{"cmd":"enable_cooler_smart","key":"bt:{a}","temperature":60,"expiresMs":18446744073709551615}"#).is_none());
     }
 
     #[test]

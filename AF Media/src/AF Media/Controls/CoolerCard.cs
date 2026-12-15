@@ -11,6 +11,11 @@ internal sealed class CoolerCard : ObservableObject
     private WirelessCoolerInfo? _reading;
     private bool _busy;
     private bool _failed;
+    private bool _noTemperature;
+
+    public bool SmartOn => _reading?.IsSmart == true;
+    public bool CanToggleSmart => !_busy && _reading?.CanToggleSmart == true;
+    public string SmartState => Loc.Get(SmartOn ? "Main.Cooler.SmartOn" : "Main.Cooler.SmartOff");
 
     public string Key { get; }
     public GearButton[] Buttons { get; }
@@ -18,8 +23,10 @@ internal sealed class CoolerCard : ObservableObject
     public string Target => _reading is { Running: true } s ? Loc.Get("Main.Cooler.Target", s.TargetRpm) : string.Empty;
     public string Mode => ModeText(_reading);
     public string Hint => Loc.Get(_reading is null ? "Main.Cooler.NoData" : _busy ? "Main.Cooler.Switching" :
-        _failed ? "Main.Cooler.Failed" : !_reading.Running ? "Main.Cooler.Standby" :
-        !_reading.Allowed.Any(a => a) ? "Main.Cooler.ReadOnly" : "Main.Cooler.SmartHint");
+        _noTemperature ? "Main.Cooler.NoTemperature" : _failed ? "Main.Cooler.Failed" : !_reading.Running ? "Main.Cooler.Standby" :
+        !_reading.Allowed.Any(a => a) ? "Main.Cooler.ReadOnly" :
+        _reading.SmartManaged ? "Main.Cooler.SmartManagedHint" : _reading.IsSmart ? "Main.Cooler.SmartExternalHint" :
+        _reading.SmartSupported ? "Main.Cooler.SmartReadyHint" : "Main.Cooler.SmartHint");
 
     public static string ModeText(WirelessCoolerInfo? s) => s switch
     {
@@ -43,9 +50,12 @@ internal sealed class CoolerCard : ObservableObject
         if (previous?.TargetRpm != reading?.TargetRpm || previous?.Running != reading?.Running)
             OnPropertyChanged(nameof(Target));
         if (previous?.Gear == reading?.Gear && previous?.Running == reading?.Running &&
+            previous?.SmartManaged == reading?.SmartManaged && previous?.SmartSupported == reading?.SmartSupported &&
+            previous?.ReturnGear == reading?.ReturnGear &&
             (previous is null || (reading is not null && previous.Presets.SequenceEqual(reading.Presets) &&
              previous.Allowed.SequenceEqual(reading.Allowed)))) return;
         _failed = false;
+        _noTemperature = false;
         OnPropertyChanged(nameof(Mode));
         RefreshButtons();
     }
@@ -53,16 +63,42 @@ internal sealed class CoolerCard : ObservableObject
     private void RefreshButtons()
     {
         OnPropertyChanged(nameof(Hint));
+        OnPropertyChanged(nameof(SmartOn));
+        OnPropertyChanged(nameof(SmartState));
+        OnPropertyChanged(nameof(CanToggleSmart));
         foreach (var button in Buttons) button.Refresh();
     }
 
     internal async Task SelectAsync(int gear, Func<string, int, int, Task<bool>> select)
     {
         if (_busy || _reading?.CanSelect(gear) != true || gear == _reading.Gear) return;
+        var rpm = _reading.Presets[gear - 1];
+        await RunChangeAsync(() => select(Key, gear, rpm));
+    }
+
+    internal async Task ToggleSmartAsync(Func<string, Task<bool?>> enable,
+        Func<string, int, Task<bool>> disable,
+        Func<string, int, int, Task<bool>> select)
+    {
+        if (!CanToggleSmart || _reading is not { } reading) return;
+        if (reading.IsSmart) await RunChangeAsync(() => disable(Key, reading.ReturnGear));
+        else await RunChangeAsync(() => enable(Key));
+    }
+
+    private async Task RunChangeAsync(Func<Task<bool>> change) => await RunChangeAsync(async () => (bool?)await change());
+
+    private async Task RunChangeAsync(Func<Task<bool?>> change)
+    {
         _busy = true;
         _failed = false;
+        _noTemperature = false;
         RefreshButtons();
-        try { _failed = !await select(Key, gear, _reading.Presets[gear - 1]); }
+        try
+        {
+            var result = await change();
+            _failed = result == false;
+            _noTemperature = result is null;
+        }
         catch (Exception exception)
         {
             _failed = true;
