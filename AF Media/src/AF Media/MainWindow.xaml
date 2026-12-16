@@ -1154,14 +1154,14 @@
                         <Style TargetType="ComboBox">
                           <Setter Property="Width" Value="132" />
                           <Setter Property="Height" Value="27" />
+                          <Setter Property="Template" Value="{StaticResource BatteryModeSelector}" />
+                          <Setter Property="Foreground" Value="{DynamicResource BatteryCardTextBrush}" />
+                          <Setter Property="FontSize" Value="11.5" />
                           <Setter Property="Visibility" Value="Collapsed" />
                           <Style.Triggers>
                             <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Value="Compact">
                               <Setter Property="Width" Value="123" />
                               <Setter Property="Height" Value="25" />
-                              <Setter Property="Template" Value="{StaticResource BatteryModeSelector}" />
-                              <Setter Property="Foreground" Value="{DynamicResource BatteryCardTextBrush}" />
-                              <Setter Property="FontSize" Value="11.5" />
                             </DataTrigger>
                             <DataTrigger Binding="{Binding ShowSmartModeSelector}" Value="True">
                               <Setter Property="Visibility" Value="Visible" />
@@ -1207,7 +1207,7 @@
                             <Button.Template>
                               <ControlTemplate TargetType="Button">
                                 <Border x:Name="Pill" Background="{DynamicResource MenuHoverBrush}" BorderThickness="1"
-                                        CornerRadius="6" Padding="0,5">
+                                        CornerRadius="5" Padding="0,5">
                                   <StackPanel HorizontalAlignment="Center">
                                     <TextBlock Text="{Binding Label}" FontSize="11.5" FontWeight="SemiBold" TextAlignment="Center" />
                                     <TextBlock Text="{Binding Speed}" FontSize="10.5" Opacity="0.82" Margin="0,1,0,0" TextAlignment="Center" />
