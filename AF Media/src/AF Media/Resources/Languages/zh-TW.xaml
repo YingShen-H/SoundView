@@ -576,6 +576,13 @@
   <sys:String x:Key="Settings.Layout.PropertyBatteryDisplayIconAndPercent">圖示 + 百分比</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryDisplayIconOnly">僅圖示</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryDisplayPercentOnly">僅百分比</sys:String>
+  <sys:String x:Key="Main.Plugin.BatteryViewChart">看曲線</sys:String>
+  <sys:String x:Key="Main.Plugin.BatteryViewBattery">看電量</sys:String>
+  <sys:String x:Key="Main.Plugin.BatteryUnpin">已固定，點擊解鎖拖曳</sys:String>
+  <sys:String x:Key="Main.Plugin.BatteryPin">可與其他已解鎖卡片拖曳換位，點擊固定</sys:String>
+  <sys:String x:Key="Main.Plugin.BatterySleep">休眠</sys:String>
+  <sys:String x:Key="Main.Plugin.BatteryWake">等待喚醒</sys:String>
+  <sys:String x:Key="Main.Plugin.BatteryNoData">暫無電量資料</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryPopupTitle">無線周邊</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatterySelectDevice">請選擇裝置</sys:String>
   <sys:String x:Key="Main.Plugin.MenuRescan">重新偵測裝置</sys:String>

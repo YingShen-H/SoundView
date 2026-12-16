@@ -957,7 +957,7 @@
               MouseEnter="WirelessBatteryPopupRoot_OnMouseEnter"
               MouseLeave="WirelessBatteryPopupRoot_OnMouseLeave">
         <DockPanel>
-          <Border DockPanel.Dock="Top" Margin="1,1,1,5"
+          <Border x:Name="WirelessBatteryHeader" DockPanel.Dock="Top" Margin="1,1,1,5"
                   Padding="10,8"
                   Background="{DynamicResource ContextMenuHeaderBrush}"
                   BorderBrush="{DynamicResource ContextMenuHeaderBorderBrush}"
@@ -1032,8 +1032,156 @@
           <ScrollViewer x:Name="WirelessBatteryScrollViewer"
                         VerticalScrollBarVisibility="Auto"
                         HorizontalScrollBarVisibility="Disabled">
-            <ItemsControl x:Name="WirelessBatteryDeviceList">
+            <ItemsControl x:Name="WirelessBatteryDeviceList" MouseMove="CardList_OnMouseMove"
+                          MouseLeftButtonUp="CardList_OnMouseLeftButtonUp" LostMouseCapture="CardList_OnLostMouseCapture">
               <ItemsControl.Resources>
+                <Style x:Key="BatteryCardButton" TargetType="Button">
+                  <Setter Property="Foreground" Value="{DynamicResource BatteryCardTextBrush}" />
+                  <Setter Property="Background" Value="{DynamicResource MenuHoverBrush}" />
+                  <Setter Property="Cursor" Value="Hand" />
+                  <Setter Property="FontSize" Value="11" />
+                  <Setter Property="Height" Value="24" />
+                  <Setter Property="Template">
+                    <Setter.Value>
+                      <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" Background="{TemplateBinding Background}" BorderThickness="1"
+                                BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="5" Padding="{TemplateBinding Padding}">
+                          <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource BatteryCardAccentBrush}" />
+                          </Trigger>
+                          <Trigger Property="IsPressed" Value="True">
+                            <Setter TargetName="Surface" Property="Opacity" Value="0.72" />
+                          </Trigger>
+                          <Trigger Property="IsEnabled" Value="False">
+                            <Setter TargetName="Surface" Property="Opacity" Value="0.6" />
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </Setter.Value>
+                  </Setter>
+                  <Setter Property="Padding" Value="0" />
+                  <Setter Property="BorderBrush" Value="Transparent" />
+                </Style>
+                <ControlTemplate x:Key="BatteryModeSelector" TargetType="ComboBox">
+                  <Grid>
+                    <ToggleButton Focusable="False" ClickMode="Press" Cursor="Hand"
+                                  IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                      <ToggleButton.Template>
+                        <ControlTemplate TargetType="ToggleButton">
+                          <Border x:Name="Field" CornerRadius="5" Background="{DynamicResource BatteryCardBrush}"
+                                  BorderBrush="{DynamicResource ContextMenuBorderBrush}" BorderThickness="1">
+                            <Path Data="M0,0 L4,4 8,0" StrokeThickness="1.7" StrokeLineJoin="Round" Margin="0,0,7,0"
+                                  VerticalAlignment="Center" HorizontalAlignment="Right" Stroke="{DynamicResource BatteryCardTextBrush}" />
+                          </Border>
+                          <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                              <Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource BatteryCardAccentBrush}" />
+                            </Trigger>
+                          </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                      </ToggleButton.Template>
+                    </ToggleButton>
+                    <ContentPresenter Margin="10,0,21,0" IsHitTestVisible="False" VerticalAlignment="Center"
+                                      Content="{TemplateBinding SelectionBoxItem}" ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}" />
+                    <Popup x:Name="PART_Popup" Placement="Bottom" AllowsTransparency="True" Focusable="False"
+                           IsOpen="{TemplateBinding IsDropDownOpen}">
+                      <Border MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}" Padding="3"
+                              BorderBrush="{DynamicResource ContextMenuBorderBrush}" BorderThickness="1" CornerRadius="6"
+                              Background="{DynamicResource BatteryCardBrush}">
+                        <ScrollViewer CanContentScroll="True"><ItemsPresenter /></ScrollViewer>
+                      </Border>
+                    </Popup>
+                  </Grid>
+                </ControlTemplate>
+                <DataTemplate x:Key="CoolerSmartRow">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="{DynamicResource Main.Cooler.SmartSwitch}" FontSize="11.5"
+                               VerticalAlignment="Center" Margin="0,0,8,0" TextWrapping="NoWrap" />
+                    <Button Grid.Column="1" AutomationProperties.AutomationId="CoolerSmartSwitch"
+                            AutomationProperties.Name="{DynamicResource Main.Cooler.SmartSwitch}"
+                            AutomationProperties.ItemStatus="{Binding SmartState}"
+                            IsEnabled="{Binding CanToggleSmart}" Click="CoolerSmart_OnClick"
+                            ToolTip="{Binding SmartState}"
+                            Cursor="Hand" FocusVisualStyle="{x:Null}">
+                      <Button.Template>
+                        <ControlTemplate TargetType="Button">
+                          <Border x:Name="SwitchTrack" Background="{DynamicResource MenuHoverBrush}"
+                                  BorderThickness="1" BorderBrush="{DynamicResource ContextMenuHeaderBorderBrush}"
+                                  Width="36" Height="20" CornerRadius="10" Padding="2">
+                            <Border x:Name="SwitchKnob" Width="14" Height="14" CornerRadius="7"
+                                    Background="{DynamicResource MenuSecondaryTextBrush}" HorizontalAlignment="Left" />
+                          </Border>
+                          <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                              <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="{DynamicResource ContextMenuAccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                              <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="{DynamicResource ContextMenuAccentBrush}" />
+                            </Trigger>
+                            <DataTrigger Binding="{Binding SmartOn}" Value="True">
+                              <Setter TargetName="SwitchTrack" Property="Background" Value="{DynamicResource ContextMenuAccentBrush}" />
+                              <Setter TargetName="SwitchKnob" Property="Background" Value="White" />
+                              <Setter TargetName="SwitchKnob" Property="HorizontalAlignment" Value="Right" />
+                            </DataTrigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                              <Setter TargetName="SwitchTrack" Property="Opacity" Value="0.5" />
+                            </Trigger>
+                          </ControlTemplate.Triggers>
+                        </ControlTemplate>
+                      </Button.Template>
+                    </Button>
+                    <ComboBox x:Name="CoolerSmartModeComboBox" Grid.Column="2"
+                            Margin="8,0,0,0" VerticalAlignment="Center"
+                            AutomationProperties.AutomationId="CoolerSmartModeSelector"
+                            AutomationProperties.Name="{DynamicResource Main.Cooler.SmartModeLabel}"
+                            AutomationProperties.ItemStatus="{Binding SmartState}"
+                            ToolTip="{Binding SmartState}"
+                            Opacity="{Binding SmartModeSelectorOpacity}"
+                            ItemsSource="{Binding SmartModes}" SelectedValuePath="Mode"
+                            SelectedValue="{Binding SelectedSmartMode, Mode=OneWay}"
+                            IsEnabled="{Binding CanSelectSmartMode}"
+                            DropDownClosed="CoolerSmartMode_DropDownClosed"
+                            SelectionChanged="CoolerSmartMode_OnSelectionChanged">
+                      <ComboBox.Style>
+                        <Style TargetType="ComboBox">
+                          <Setter Property="Width" Value="132" />
+                          <Setter Property="Height" Value="27" />
+                          <Setter Property="Visibility" Value="Collapsed" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Value="Compact">
+                              <Setter Property="Width" Value="123" />
+                              <Setter Property="Height" Value="25" />
+                              <Setter Property="Template" Value="{StaticResource BatteryModeSelector}" />
+                              <Setter Property="Foreground" Value="{DynamicResource BatteryCardTextBrush}" />
+                              <Setter Property="FontSize" Value="11.5" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding ShowSmartModeSelector}" Value="True">
+                              <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </ComboBox.Style>
+                      <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                          <TextBlock Text="{Binding Label}" />
+                        </DataTemplate>
+                      </ComboBox.ItemTemplate>
+                      <ComboBox.ItemContainerStyle>
+                        <Style TargetType="ComboBoxItem">
+                          <Setter Property="IsEnabled" Value="{Binding Enabled}" />
+                        </Style>
+                      </ComboBox.ItemContainerStyle>
+                    </ComboBox>
+                  </Grid>
+                </DataTemplate>
                 <DataTemplate x:Key="CoolerTemplate">
                   <StackPanel TextElement.FontFamily="{DynamicResource AppTextFontFamily}"
                               TextElement.Foreground="{DynamicResource MenuPrimaryTextBrush}">
@@ -1044,81 +1192,7 @@
                                  Foreground="{DynamicResource MenuSecondaryTextBrush}" FontSize="11.5"
                                  Margin="10,0,0,3" VerticalAlignment="Bottom" />
                     </WrapPanel>
-                    <Grid Margin="0,0,0,8">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                      </Grid.ColumnDefinitions>
-                      <TextBlock Text="{DynamicResource Main.Cooler.SmartSwitch}" FontSize="11.5"
-                                 VerticalAlignment="Center" Margin="0,0,8,0" TextWrapping="NoWrap" />
-                      <Button Grid.Column="1" AutomationProperties.AutomationId="CoolerSmartSwitch"
-                              AutomationProperties.Name="{DynamicResource Main.Cooler.SmartSwitch}"
-                              AutomationProperties.ItemStatus="{Binding SmartState}"
-                              IsEnabled="{Binding CanToggleSmart}" Click="CoolerSmart_OnClick"
-                              ToolTip="{Binding SmartState}"
-                              Cursor="Hand" FocusVisualStyle="{x:Null}">
-                        <Button.Template>
-                          <ControlTemplate TargetType="Button">
-                            <Border x:Name="SwitchTrack" Background="{DynamicResource MenuHoverBrush}"
-                                    BorderThickness="1" BorderBrush="{DynamicResource ContextMenuHeaderBorderBrush}"
-                                    Width="36" Height="20" CornerRadius="10" Padding="2">
-                              <Border x:Name="SwitchKnob" Width="14" Height="14" CornerRadius="7"
-                                      Background="{DynamicResource MenuSecondaryTextBrush}" HorizontalAlignment="Left" />
-                            </Border>
-                            <ControlTemplate.Triggers>
-                              <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="{DynamicResource ContextMenuAccentBrush}" />
-                              </Trigger>
-                              <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="SwitchTrack" Property="BorderBrush" Value="{DynamicResource ContextMenuAccentBrush}" />
-                              </Trigger>
-                              <DataTrigger Binding="{Binding SmartOn}" Value="True">
-                                <Setter TargetName="SwitchTrack" Property="Background" Value="{DynamicResource ContextMenuAccentBrush}" />
-                                <Setter TargetName="SwitchKnob" Property="Background" Value="White" />
-                                <Setter TargetName="SwitchKnob" Property="HorizontalAlignment" Value="Right" />
-                              </DataTrigger>
-                              <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="SwitchTrack" Property="Opacity" Value="0.5" />
-                              </Trigger>
-                            </ControlTemplate.Triggers>
-                          </ControlTemplate>
-                        </Button.Template>
-                      </Button>
-                      <ComboBox x:Name="CoolerSmartModeComboBox" Grid.Column="2" Width="132" Height="27"
-                              Margin="8,0,0,0" VerticalAlignment="Center"
-                              AutomationProperties.AutomationId="CoolerSmartModeSelector"
-                              AutomationProperties.Name="{DynamicResource Main.Cooler.SmartModeLabel}"
-                              AutomationProperties.ItemStatus="{Binding SmartState}"
-                              ToolTip="{Binding SmartState}"
-                              Opacity="{Binding SmartModeSelectorOpacity}"
-                              ItemsSource="{Binding SmartModes}" SelectedValuePath="Mode"
-                              SelectedValue="{Binding SelectedSmartMode, Mode=OneWay}"
-                              IsEnabled="{Binding CanSelectSmartMode}"
-                              DropDownClosed="CoolerSmartMode_DropDownClosed"
-                              SelectionChanged="CoolerSmartMode_OnSelectionChanged">
-                        <ComboBox.Style>
-                          <Style TargetType="ComboBox">
-                            <Setter Property="Visibility" Value="Collapsed" />
-                            <Style.Triggers>
-                              <DataTrigger Binding="{Binding ShowSmartModeSelector}" Value="True">
-                                <Setter Property="Visibility" Value="Visible" />
-                              </DataTrigger>
-                            </Style.Triggers>
-                          </Style>
-                        </ComboBox.Style>
-                        <ComboBox.ItemTemplate>
-                          <DataTemplate>
-                            <TextBlock Text="{Binding Label}" />
-                          </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                        <ComboBox.ItemContainerStyle>
-                          <Style TargetType="ComboBoxItem">
-                            <Setter Property="IsEnabled" Value="{Binding Enabled}" />
-                          </Style>
-                        </ComboBox.ItemContainerStyle>
-                      </ComboBox>
-                    </Grid>
+                    <ContentPresenter Margin="0,0,0,8" Content="{Binding}" ContentTemplate="{StaticResource CoolerSmartRow}" />
                     <ItemsControl ItemsSource="{Binding Buttons}" Margin="-2,0">
                       <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -1162,14 +1236,7 @@
                     </ItemsControl>
                   </StackPanel>
                 </DataTemplate>
-              </ItemsControl.Resources>
-              <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                  <localControls:WirelessBatteryCardPanel />
-                </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
-              <ItemsControl.ItemTemplate>
-                <DataTemplate>
+                <DataTemplate x:Key="BatteryHoverTemplate">
                   <Border Margin="1,1,1,5"
                           Padding="12,10"
                           CornerRadius="9"
@@ -1419,7 +1486,235 @@
                     </StackPanel>
                   </Border>
                 </DataTemplate>
-              </ItemsControl.ItemTemplate>
+                <DataTemplate x:Key="CompactCoolerTemplate">
+                  <Grid>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="*" />
+                      <RowDefinition Height="27" />
+                      <RowDefinition Height="28" />
+                    </Grid.RowDefinitions>
+                    <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left" VerticalAlignment="Center">
+                      <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding Rpm}" AutomationProperties.AutomationId="CoolerRpm"
+                                   FontFamily="{DynamicResource AppDisplayFontFamily}" FontSize="22" FontWeight="Bold" />
+                        <TextBlock Text="{Binding Target}" AutomationProperties.AutomationId="CoolerTarget"
+                                   Foreground="{DynamicResource BatteryCardMutedBrush}" FontSize="11.5"
+                                   Margin="11,0,0,3" VerticalAlignment="Bottom" />
+                      </StackPanel>
+                    </Viewbox>
+                    <ContentPresenter Grid.Row="1" Tag="Compact" Content="{Binding}" ContentTemplate="{StaticResource CoolerSmartRow}" />
+                    <ItemsControl Grid.Row="2" ItemsSource="{Binding Buttons}" Margin="-2,4,-2,0">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Rows="1" Columns="4" /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Button Margin="2,0" IsEnabled="{Binding Enabled}" Click="CoolerGear_OnClick"
+                                  AutomationProperties.Name="{Binding Label}" AutomationProperties.ItemStatus="{Binding Speed}">
+                            <Button.Style>
+                              <Style TargetType="Button" BasedOn="{StaticResource BatteryCardButton}">
+                                <Style.Triggers>
+                                  <DataTrigger Binding="{Binding Active}" Value="True">
+                                    <Setter Property="Background" Value="{DynamicResource ContextMenuSelectionBrush}" />
+                                    <Setter Property="BorderBrush" Value="{DynamicResource BatteryCardAccentBrush}" />
+                                  </DataTrigger>
+                                </Style.Triggers>
+                              </Style>
+                            </Button.Style>
+                            <Viewbox StretchDirection="DownOnly" Margin="3,0">
+                              <TextBlock FontSize="10.5"><Run Text="{Binding Label, Mode=OneWay}" /> <Run Text="{Binding Speed, Mode=OneWay}" FontWeight="SemiBold" /></TextBlock>
+                            </Viewbox>
+                          </Button>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Grid>
+                </DataTemplate>
+                <DataTemplate x:Key="BatteryOverviewTemplate">
+                  <Border x:Name="Card" Margin="1,1,1,5" Padding="12,9" Height="134" CornerRadius="9" BorderThickness="1"
+                          Background="{DynamicResource BatteryCardBrush}" BorderBrush="{DynamicResource ContextMenuHeaderBorderBrush}"
+                          TextElement.FontFamily="{DynamicResource AppTextFontFamily}" TextElement.FontSize="11.5"
+                          TextElement.Foreground="{DynamicResource BatteryCardTextBrush}" PreviewMouseLeftButtonDown="Card_OnPreviewMouseLeftButtonDown">
+                    <Grid>
+                      <Grid.RowDefinitions>
+                        <RowDefinition Height="24" />
+                        <RowDefinition Height="*" />
+                      </Grid.RowDefinitions>
+                      <DockPanel>
+                        <Button x:Name="Pin" DockPanel.Dock="Right" Width="23" Margin="4,0,-5,0" Style="{StaticResource BatteryCardButton}"
+                                Background="Transparent" Click="CardPin_OnClick" AutomationProperties.AutomationId="BatteryCardPin"
+                                ToolTip="{DynamicResource Main.Plugin.BatteryUnpin}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}">
+                          <Grid Width="14" Height="14" RenderTransformOrigin="0.5,0.5" x:Name="PinIcon">
+                            <Path x:Name="PinHead" Data="M3.5,1.5 H10.5 V3 L9.5,3.5 V7 L12,9 H2 L4.5,7 V3.5 L3.5,3 Z"
+                                  Fill="{DynamicResource BatteryCardAccentBrush}" Stroke="{DynamicResource BatteryCardAccentBrush}"
+                                  StrokeThickness="1.1" StrokeLineJoin="Round" />
+                            <Path Data="M7,9 V13" Stroke="{DynamicResource BatteryCardAccentBrush}" StrokeThickness="1.3" StrokeEndLineCap="Round" />
+                          </Grid>
+                        </Button>
+                        <Button x:Name="Flip" DockPanel.Dock="Right" Margin="5,0,0,0" Style="{StaticResource BatteryCardButton}"
+                                Foreground="{DynamicResource BatteryCardAccentBrush}" Click="CardPage_OnClick" Padding="6,0"
+                                AutomationProperties.AutomationId="BatteryCardFlip" AutomationProperties.Name="{Binding Text, ElementName=FlipText}">
+                          <StackPanel Orientation="Horizontal">
+                            <Path x:Name="FlipIcon" Data="M1,1 V11 H12 M3,8 L6,5 8,7 12,2" StrokeThickness="1.1" StrokeLineJoin="Round"
+                                  Stroke="{DynamicResource BatteryCardAccentBrush}" VerticalAlignment="Center" Margin="0,0,5,0" />
+                            <TextBlock x:Name="FlipText" Text="{DynamicResource Main.Plugin.BatteryViewChart}" />
+                          </StackPanel>
+                        </Button>
+                        <Border x:Name="Badge" DockPanel.Dock="Right" CornerRadius="4" Background="{DynamicResource MenuHoverBrush}"
+                                Padding="6,2" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
+                          <Grid TextElement.Foreground="{DynamicResource BatteryCardMutedBrush}" TextElement.FontSize="10.5">
+                            <TextBlock Text="{Binding OverviewStatus}" Visibility="{Binding BatteryVisibility}" />
+                            <TextBlock Text="{Binding Cooler.Mode}" Visibility="{Binding CoolerVisibility}" AutomationProperties.AutomationId="CoolerMode" />
+                          </Grid>
+                        </Border>
+                        <StackPanel x:Name="Forecast" DockPanel.Dock="Right" Orientation="Horizontal" Visibility="Collapsed" VerticalAlignment="Center" Margin="3,0,4,0">
+                          <Line X2="15" Stroke="{Binding AccentBrush}" StrokeDashArray="3,2" VerticalAlignment="Center" Margin="0,0,4,0" />
+                          <TextBlock Text="{DynamicResource Main.Plugin.WirelessBatteryChartForecast}" FontSize="10.5" Foreground="{DynamicResource BatteryCardMutedBrush}" />
+                        </StackPanel>
+                        <artwork:WirelessDeviceIcon Width="17" Height="17" Margin="0,0,7,0" FontFamily="{StaticResource AppIconFontFamily}"
+                                                    FontSize="14.5" Foreground="{DynamicResource BatteryCardTextBrush}" IsEarbuds="{Binding IsEarbuds}" Glyph="{Binding IconGlyph}" />
+                        <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" AutomationProperties.AutomationId="BatteryCardName"
+                                   TextTrimming="CharacterEllipsis" FontWeight="SemiBold" FontSize="13.5" VerticalAlignment="Center" />
+                      </DockPanel>
+                      <Border Grid.Row="1" Visibility="{Binding CoolerVisibility}">
+                        <ContentPresenter Content="{Binding Cooler}" ContentTemplate="{StaticResource CompactCoolerTemplate}" />
+                      </Border>
+                      <Grid Grid.Row="1" Visibility="{Binding BatteryVisibility}" Opacity="{Binding CardOpacity}">
+                        <Grid x:Name="Summary">
+                          <Grid.RowDefinitions>
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="5" />
+                            <RowDefinition Height="33" />
+                          </Grid.RowDefinitions>
+                          <DockPanel VerticalAlignment="Center">
+                            <TextBlock Text="{Binding PercentText}" FontFamily="{DynamicResource AppDisplayFontFamily}" FontSize="25"
+                                       FontWeight="Bold" AutomationProperties.AutomationId="BatteryCardLevel" />
+                            <TextBlock Text="&#xE945;" FontFamily="{StaticResource AppIconFontFamily}" Foreground="{Binding AccentBrush}"
+                                       VerticalAlignment="Center" Margin="4,0,0,0" Visibility="{Binding ChargingVisibility}" />
+                            <TextBlock Text="{Binding OverviewRemaining}" Margin="10,0,0,0" VerticalAlignment="Center" TextWrapping="Wrap"
+                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding OverviewRemaining}" Foreground="{DynamicResource BatteryCardMutedBrush}" />
+                          </DockPanel>
+                          <ProgressBar Height="5" Grid.Row="1"
+                                       Minimum="0"
+                                       Maximum="100"
+                                       Value="{Binding PercentValue}"
+                                       Foreground="{Binding AccentBrush}"
+                                       Background="{DynamicResource MenuHoverBrush}">
+                            <ProgressBar.Template>
+                              <ControlTemplate TargetType="ProgressBar">
+                                <Border Background="{TemplateBinding Background}"
+                                        CornerRadius="2.5"
+                                        ClipToBounds="True">
+                                  <Grid x:Name="PART_Track">
+                                    <Border x:Name="PART_Indicator"
+                                            HorizontalAlignment="Left"
+                                            Background="{TemplateBinding Foreground}"
+                                            CornerRadius="2.5" />
+                                  </Grid>
+                                </Border>
+                              </ControlTemplate>
+                            </ProgressBar.Template>
+                          </ProgressBar>
+                          <DockPanel Grid.Row="2" x:Name="Metadata" VerticalAlignment="Bottom" Height="24" TextElement.Foreground="{DynamicResource BatteryCardMutedBrush}">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding OverviewTime}" VerticalAlignment="Center" />
+                            <TextBlock DockPanel.Dock="Right" x:Name="TimeIcon" FontFamily="{StaticResource AppIconFontFamily}" VerticalAlignment="Center"
+                                       Text="&#xE917;" Margin="6,0,5,0" />
+                            <TextBlock x:Name="Connection" VerticalAlignment="Center" Text="{Binding ViaText}" TextTrimming="CharacterEllipsis" ToolTip="{Binding ViaText}" />
+                          </DockPanel>
+                          <DockPanel Grid.Row="2" Visibility="{Binding DpiVisibility}" Height="24" VerticalAlignment="Bottom">
+                            <TextBlock Text="DPI" FontSize="11" Margin="0,0,5,0" VerticalAlignment="Center" Foreground="{DynamicResource BatteryCardMutedBrush}" />
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding DpiEditButtonVisibility}">
+                              <Button Width="20" Content="−" Tag="{Binding}" Click="DpiStepDown_OnClick" Margin="2,0"
+                                      AutomationProperties.Name="{DynamicResource Main.Plugin.WirelessBatteryDpiStepDown}" Style="{StaticResource BatteryCardButton}" />
+                              <Button Width="20" Content="+" Tag="{Binding}" Click="DpiStepUp_OnClick"
+                                      AutomationProperties.Name="{DynamicResource Main.Plugin.WirelessBatteryDpiStepUp}" Style="{StaticResource BatteryCardButton}" />
+                            </StackPanel>
+                            <ItemsControl ItemsSource="{Binding DpiStages}" Margin="0,0,-2,0">
+                              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                              <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                  <Button Style="{StaticResource BatteryCardButton}" Tag="{Binding}" Margin="2,0" Click="DpiPillButton_OnClick"
+                                          Background="{Binding PillBackground}" Foreground="{Binding PillForeground}" FontWeight="{Binding PillWeight}"
+                                          AutomationProperties.Name="{Binding Label, StringFormat={}{0} DPI}">
+                                    <Viewbox StretchDirection="DownOnly" Margin="2,0"><TextBlock Text="{Binding Label}" FontSize="11" /></Viewbox>
+                                  </Button>
+                                </DataTemplate>
+                              </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                          </DockPanel>
+                        </Grid>
+                        <artwork:BatteryHistoryChartControl x:Name="OverviewChart" CompactOverview="True" Visibility="Collapsed"
+                              Background="{DynamicResource BatteryCardBrush}" ToolTip="{Binding Readout, RelativeSource={RelativeSource Self}}"
+                              NoReadingLabel="{DynamicResource Main.Plugin.WirelessBatteryChartNoReading}"
+                              ForecastLabel="{DynamicResource Main.Plugin.WirelessBatteryChartForecast}"
+                              HistoryPoints="{Binding History12h}"
+                              CurrentPercent="{Binding CurrentPercent}"
+                              IsCharging="{Binding IsCharging}"
+                              IsAsleep="{Binding IsAsleep}"
+                              IsConnected="{Binding IsConnected}"
+                              DischargeRatePerHour="{Binding DischargeRatePerHour}"
+                              ChargeRatePerHour="{Binding ChargeRatePerHour}"
+                              ReferenceTimestamp="{Binding ReferenceTimestamp}"
+                              LowThreshold="{Binding LowThreshold}"
+                              AccentBrush="{Binding AccentBrush}"
+                              GridLineBrush="{DynamicResource MenuSeparatorBrush}"
+                              LabelBrush="{DynamicResource MenuSecondaryTextBrush}"
+                              PastLabel="{Binding PastLabel}"
+                              NowLabel="{Binding NowLabel}"
+                              FutureLabel="{Binding FutureLabel}"
+                              FontFamily="{DynamicResource AppTextFontFamily}" />
+                      </Grid>
+                    </Grid>
+                  </Border>
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Face.IsPinned}" Value="False">
+                      <Setter TargetName="PinHead" Property="Fill" Value="Transparent" />
+                      <Setter TargetName="PinIcon" Property="RenderTransform"><Setter.Value><RotateTransform Angle="35" /></Setter.Value></Setter>
+                      <Setter TargetName="Pin" Property="ToolTip" Value="{DynamicResource Main.Plugin.BatteryPin}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Face.IsDropTarget}" Value="True">
+                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BatteryCardAccentBrush}" />
+                      <Setter TargetName="Card" Property="Background" Value="{DynamicResource BatteryPanelBrush}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Face.CanShowChart}" Value="False">
+                      <Setter TargetName="Flip" Property="Visibility" Value="Collapsed" />
+                      <Setter TargetName="Badge" Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Face.ShowChart}" Value="True">
+                      <Setter TargetName="Summary" Property="Visibility" Value="Collapsed" />
+                      <Setter TargetName="OverviewChart" Property="Visibility" Value="Visible" />
+                      <Setter TargetName="FlipText" Property="Text" Value="{DynamicResource Main.Plugin.BatteryViewBattery}" />
+                      <Setter TargetName="FlipIcon" Property="Data" Value="M1,3 H11 V10 H1 Z M13,5 V8 M3,5.5 H8 V7.5 H3 Z" />
+                    </DataTrigger>
+                    <MultiDataTrigger>
+                      <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Face.ShowChart}" Value="True" />
+                        <Condition Binding="{Binding HasForecast}" Value="True" />
+                      </MultiDataTrigger.Conditions>
+                      <Setter TargetName="Forecast" Property="Visibility" Value="Visible" />
+                    </MultiDataTrigger>
+                    <DataTrigger Binding="{Binding DpiVisibility}" Value="Visible">
+                      <Setter TargetName="Metadata" Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding BudsVisibility}" Value="Visible">
+                      <Setter TargetName="Connection" Property="Text" Value="{Binding BudsSummary}" />
+                      <Setter TargetName="Connection" Property="ToolTip" Value="{Binding BudsSummary}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding IsAsleep}" Value="True">
+                      <Setter TargetName="TimeIcon" Property="Text" Value="&#xE708;" />
+                      <Setter TargetName="Badge" Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding OverviewTime}" Value="">
+                      <Setter TargetName="TimeIcon" Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </ItemsControl.Resources>
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <localControls:WirelessBatteryCardPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
             </ItemsControl>
           </ScrollViewer>
         </DockPanel>

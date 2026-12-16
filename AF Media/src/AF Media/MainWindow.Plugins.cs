@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
 using AFMedia.Components.Plugins;
@@ -242,6 +243,7 @@ public partial class MainWindow
 
     private void OpenWirelessBatteryPopup(FrameworkElement? placementTarget, bool fromHover)
     {
+        CancelCardGesture();
         // The pointer can leave the button to interact with this popup. Keep only
         // the originating carousel paused until the card closes or becomes the full list.
         if (_wirelessBatteryHoverOwner is not null) _wirelessBatteryHoverOwner.IsHoverCardOpen = false;
@@ -256,6 +258,14 @@ public partial class MainWindow
             _audioPopupCoordinator.SetWirelessBatteryPlacementTarget(placementTarget);
         }
 
+        WirelessBatteryDeviceList.ItemTemplate = (DataTemplate)WirelessBatteryDeviceList.FindResource(
+            WirelessBatteryOpenedByHover ? "BatteryHoverTemplate" : "BatteryOverviewTemplate");
+        WirelessBatteryPopupRoot.Padding = WirelessBatteryOpenedByHover ? new Thickness(6) : new Thickness(6, 6, 6, 2);
+        WirelessBatteryHeader.Padding = WirelessBatteryOpenedByHover ? new Thickness(10, 8, 10, 8) : new Thickness(10, 7, 10, 7);
+        WirelessBatteryPopupRoot.SetResourceReference(Border.BackgroundProperty,
+            WirelessBatteryOpenedByHover ? "ContextMenuBackgroundBrush" : "BatteryPanelBrush");
+        WirelessBatteryHeader.SetResourceReference(Border.BackgroundProperty,
+            WirelessBatteryOpenedByHover ? "ContextMenuHeaderBrush" : "BatteryCardBrush");
         RefreshWirelessBatteryPopupItems(_lastWirelessBatterySnapshot);
         WirelessBatteryScrollViewer.ScrollToTop();
         WirelessBatteryScrollViewer.ScrollToLeftEnd();
@@ -832,6 +842,103 @@ public partial class MainWindow
         }
     }
 
+    private WirelessBatteryCardGesture? _cardGesture;
+    private WirelessBatteryCardFace? _cardDropTarget;
+
+    private void CardPin_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: WirelessBatteryPopupItem card }) return;
+        var settings = _wirelessBatteryPluginService.CurrentSettings;
+        _wirelessBatteryPluginService.UpdateSettings(settings.SetDevicePinned(card.DeviceKey, !settings.IsDevicePinned(card.DeviceKey)));
+    }
+
+    private void CardPage_OnClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: WirelessBatteryPopupItem card }) card.Face.ToggleChart();
+    }
+
+    private void Card_OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not Border { DataContext: WirelessBatteryPopupItem card } ||
+            WirelessBatteryCardGesture.IsInteractive(e.OriginalSource as DependencyObject)) return;
+        var list = WirelessBatteryDeviceList;
+        if (!list.CaptureMouse()) return;
+        _cardGesture = new WirelessBatteryCardGesture(card.DeviceKey, e.GetPosition(list));
+        e.Handled = true;
+    }
+
+    private WirelessBatteryPopupItem? CardAt(Point position)
+    {
+        var list = WirelessBatteryDeviceList;
+        if (!new Rect(WirelessBatteryScrollViewer.RenderSize).Contains(list.TranslatePoint(position, WirelessBatteryScrollViewer)))
+            return null;
+        var hit = list.InputHitTest(position) as DependencyObject;
+        return hit is not null && ItemsControl.ContainerFromElement(list, hit) is FrameworkElement { DataContext: WirelessBatteryPopupItem card }
+            ? card : null;
+    }
+
+    private void CardList_OnMouseMove(object sender, MouseEventArgs e)
+    {
+        if (_cardGesture is not { } gesture) return;
+        if (e.LeftButton != MouseButtonState.Pressed)
+        {
+            CancelCardGesture();
+            return;
+        }
+        var position = e.GetPosition(WirelessBatteryDeviceList);
+        gesture.Move(position);
+        if (!gesture.Moved) return;
+        var target = CardAt(position);
+        var settings = _wirelessBatteryPluginService.CurrentSettings;
+        var allowed = target is not null && !settings.IsDevicePinned(gesture.DeviceKey) &&
+            !settings.IsDevicePinned(target.DeviceKey) && !StringComparer.OrdinalIgnoreCase.Equals(gesture.DeviceKey, target.DeviceKey);
+        var face = allowed ? target!.Face : null;
+        if (_cardDropTarget != face)
+        {
+            if (_cardDropTarget is not null) _cardDropTarget.IsDropTarget = false;
+            _cardDropTarget = face;
+            if (face is not null) face.IsDropTarget = true;
+        }
+        WirelessBatteryDeviceList.Cursor = allowed ? Cursors.SizeAll : Cursors.No;
+    }
+
+    private void CardList_OnMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (_cardGesture is not { } gesture) return;
+        var position = e.GetPosition(WirelessBatteryDeviceList);
+        gesture.Move(position);
+        var target = CardAt(position);
+        CancelCardGesture();
+        e.Handled = true;
+        if (target is null || WirelessBatteryOpenedByHover) return;
+        if (!gesture.Moved)
+        {
+            if (StringComparer.OrdinalIgnoreCase.Equals(gesture.DeviceKey, target.DeviceKey)) target.Face.ToggleChart();
+            return;
+        }
+
+        // Only commit on release, against the latest device list and pin states.
+        var settings = _wirelessBatteryPluginService.CurrentSettings;
+        var visible = settings.GetCardDevices(_lastWirelessBatterySnapshot.Devices, false, null);
+        var swapped = settings.SwapUnpinnedDevices(gesture.DeviceKey, target.DeviceKey, visible.Select(d => d.Key).ToArray());
+        if (!ReferenceEquals(settings, swapped)) _wirelessBatteryPluginService.UpdateSettings(swapped);
+    }
+
+    private void CardList_OnLostMouseCapture(object sender, MouseEventArgs e)
+    {
+        if (e.OriginalSource == WirelessBatteryDeviceList) CancelCardGesture();
+    }
+
+    private void CancelCardGesture()
+    {
+        if (_cardGesture is null) return;
+        _cardGesture = null;
+        if (_cardDropTarget is not null) _cardDropTarget.IsDropTarget = false;
+        _cardDropTarget = null;
+        WirelessBatteryDeviceList.ClearValue(CursorProperty);
+        if (WirelessBatteryDeviceList.IsMouseCaptured) WirelessBatteryDeviceList.ReleaseMouseCapture();
+    }
+
     private void WirelessBatteryPopup_OnClosed(object? sender, EventArgs e)
     {
         _wirelessBatteryHoverOpenTimer?.Stop();
@@ -839,6 +946,8 @@ public partial class MainWindow
         if (_wirelessBatteryHoverOwner is not null) _wirelessBatteryHoverOwner.IsHoverCardOpen = false;
         _wirelessBatteryHoverOwner = null;
         _pendingWirelessBatteryHoverTarget = null;
+        CancelCardGesture();
+        WirelessBatteryDeviceList.ItemsSource = null;
         WirelessBatteryPopup.PlacementTarget = null;
         UpdateMouseHookState();
         ScheduleCollapse();
@@ -855,7 +964,7 @@ public partial class MainWindow
         // Reserve the shadow and the popup gap. Keep a readable minimum card width
         // and scroll horizontally only when both rows cannot fit the monitor.
         const double chrome = 14; // padding and borders
-        var desiredWidth = WirelessBatteryCardPanel.RowWidth(count, 354) + chrome;
+        var desiredWidth = WirelessBatteryCardPanel.RowWidth(count, WirelessBatteryOpenedByHover ? 354 : 353) + chrome;
         var availableWidth = Math.Max(1, workArea.Width - 40);
         WirelessBatteryPopupRoot.Width = Math.Min(availableWidth, desiredWidth);
         WirelessBatteryPopupRoot.MaxHeight = Math.Max(1, workArea.Height - 40);
@@ -878,12 +987,13 @@ public partial class MainWindow
         var cards = WirelessBatteryDeviceList.ItemsSource as ObservableCollection<WirelessBatteryPopupItem>;
         var sameOrder = cards is not null && cards.Count == visibleDevices.Count &&
             cards.Select(c => c.DeviceKey).SequenceEqual(visibleDevices.Select(d => d.Key), StringComparer.Ordinal);
-        if (telemetryOnly && sameOrder)
+        if (sameOrder && (telemetryOnly || _cardGesture is not null || WirelessBatteryDeviceList.IsMouseCaptureWithin))
         {
             for (var i = 0; i < visibleDevices.Count; i++) cards![i].Cooler?.Update(visibleDevices[i].Cooler);
             return;
         }
 
+        if (!sameOrder) CancelCardGesture();
         SizeWirelessBatteryPopup(visibleDevices.Count);
         if (visibleDevices.Count == 0)
         {
@@ -911,7 +1021,9 @@ public partial class MainWindow
         for (var i = 0; i < visibleDevices.Count; i++)
         {
             var device = visibleDevices[i];
-            var existing = cards?.FirstOrDefault(c => c.DeviceKey == device.Key);
+            var existing = cards?.FirstOrDefault(c => StringComparer.OrdinalIgnoreCase.Equals(c.DeviceKey, device.Key));
+            var face = existing?.Face ?? new WirelessBatteryCardFace();
+            face.Update(settings, device);
             var cooler = device.IsCooler ? existing?.Cooler ?? new CoolerCard(device.Key, device.Cooler) : null;
             cooler?.Update(device.Cooler);
             if (cooler is not null)
@@ -920,7 +1032,8 @@ public partial class MainWindow
             if (sameOrder && cooler is not null && existing?.Cooler == cooler &&
                 existing.Name == settings.ResolveDisplayName(device) && existing.IsEarbuds == (iconKind == "earbuds") &&
                 existing.IconGlyph == WirelessBatteryViewModel.ResolveGlyphForKind(iconKind)) continue;
-            var item = WirelessBatteryPopupItem.FromDevice(device, settings, iconKind, nowSec, inactivePillBg, inactivePillFg, cooler);
+            var item = WirelessBatteryPopupItem.FromDevice(device, settings, iconKind, nowSec,
+                inactivePillBg, inactivePillFg, cooler, face, overview: !WirelessBatteryOpenedByHover);
             if (sameOrder) next[i] = item;
             else next.Add(item);
         }
@@ -974,8 +1087,16 @@ public partial class MainWindow
         string FutureLabel,
         Visibility ChartVisibility,
         double CardOpacity,
-        CoolerCard? Cooler)
+        CoolerCard? Cooler,
+        WirelessBatteryCardFace Face)
     {
+        public string OverviewStatus => IsAsleep ? Loc.Get("Main.Plugin.BatterySleep") : StatusText;
+        public string OverviewTime => IsAsleep ? Loc.Get("Main.Plugin.BatteryWake") : RelativeTimeText;
+        public bool HasForecast => IsConnected && !IsAsleep && (IsCharging
+            ? CurrentPercent < 100 && ChargeRatePerHour is > 0
+            : CurrentPercent > 0 && DischargeRatePerHour is > 0);
+        public string OverviewRemaining => TimeRemainingVisibility == Visibility.Visible ? TimeRemainingText :
+            CurrentPercent is null ? Loc.Get("Main.Plugin.BatteryNoData") : string.Empty;
         public Visibility BatteryVisibility => Cooler is null ? Visibility.Visible : Visibility.Collapsed;
         public Visibility CoolerVisibility => Cooler is null ? Visibility.Collapsed : Visibility.Visible;
 
@@ -986,7 +1107,9 @@ public partial class MainWindow
             long nowSec,
             Brush inactivePillBackground,
             Brush inactivePillForeground,
-            CoolerCard? cooler)
+            CoolerCard? cooler,
+            WirelessBatteryCardFace face,
+            bool overview)
         {
             var pref = settings.GetDevicePreferences(device.Key);
             var displayName = settings.ResolveDisplayName(device);
@@ -995,6 +1118,7 @@ public partial class MainWindow
             var percent = FormatLevel(device);
             var percentValue = device.Percent is { } pctVal ? Math.Clamp(pctVal, 0, 100) : 0.0;
             var accentColor = BatteryHistoryChartControl.ResolveBatteryColor(device.Percent, device.Charging, threshold);
+            if (overview && accentColor == Color.FromRgb(22, 163, 74)) accentColor = Color.FromRgb(21, 163, 86);
             var accentBrush = new SolidColorBrush(accentColor);
             if (accentBrush.CanFreeze)
             {
@@ -1098,7 +1222,7 @@ public partial class MainWindow
                 Loc.Get("Main.Plugin.WirelessBatteryChartFuture"),
                 showChart ? Visibility.Visible : Visibility.Collapsed,
                 !device.IsCooler && !device.Connected ? 0.55 : device.Asleep ? 0.78 : 1.0,
-                cooler);
+                cooler, face);
         }
 
         internal static string FormatStatus(WirelessDeviceBatteryInfo device) => device switch

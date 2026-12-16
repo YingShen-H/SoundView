@@ -20,6 +20,16 @@ public sealed class BatteryHistoryChartControl : Control
 {
     private const double WindowSeconds = BatteryChartTimeline.HalfWindow;
 
+    public static readonly DependencyProperty CompactOverviewProperty = DependencyProperty.Register(
+        nameof(CompactOverview), typeof(bool), typeof(BatteryHistoryChartControl),
+        new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public bool CompactOverview
+    {
+        get => (bool)GetValue(CompactOverviewProperty);
+        set => SetValue(CompactOverviewProperty, value);
+    }
+
     public static readonly DependencyProperty HistoryPointsProperty = DependencyProperty.Register(
         nameof(HistoryPoints),
         typeof(IReadOnlyList<BatteryHistoryChartPoint>),
@@ -258,7 +268,7 @@ public sealed class BatteryHistoryChartControl : Control
         drawingContext.DrawRectangle(Brushes.Transparent, null, new Rect(RenderSize));
         const double left = 4.0;
         const double rightPad = 4.0;
-        const double top = 6.0;
+        var top = CompactOverview ? 18.0 : 6.0;
         const double bottomPad = 18.0;
         var right = width - rightPad;
         var bottom = height - bottomPad;
@@ -310,6 +320,18 @@ public sealed class BatteryHistoryChartControl : Control
             using (var ctx = geometry.Open())
             {
                 var hasOpenSegment = false;
+                var lastX = left;
+                void StartSegment(Point start)
+                {
+                    if (CompactOverview)
+                    {
+                        // Close each area independently: a gap in readings must stay empty.
+                        if (hasOpenSegment) ctx.LineTo(new Point(lastX, bottom), false, false);
+                        ctx.BeginFigure(new Point(start.X, bottom), true, false);
+                        ctx.LineTo(start, false, false);
+                    }
+                    else ctx.BeginFigure(start, false, false);
+                }
                 BatteryHistoryChartPoint? prevPoint = null;
                 foreach (var pt in points)
                 {
@@ -331,12 +353,12 @@ public sealed class BatteryHistoryChartControl : Control
                     {
                         if (prevPoint is not null && !pt.IsSegmentStart && prevPoint.Timestamp < startSec)
                         {
-                            ctx.BeginFigure(new Point(left, LevelToY(prevPoint.Level)), isFilled: false, isClosed: false);
+                            StartSegment(new Point(left, LevelToY(prevPoint.Level)));
                             ctx.LineTo(new Point(x, y), isStroked: true, isSmoothJoin: true);
                         }
                         else
                         {
-                            ctx.BeginFigure(new Point(x, y), isFilled: false, isClosed: false);
+                            StartSegment(new Point(x, y));
                         }
                         hasOpenSegment = true;
                     }
@@ -345,16 +367,25 @@ public sealed class BatteryHistoryChartControl : Control
                         ctx.LineTo(new Point(x, y), isStroked: true, isSmoothJoin: true);
                     }
 
+                    lastX = x;
                     prevPoint = pt;
                 }
 
                 if (hasOpenSegment && livePercent is { } curPct)
                 {
                     ctx.LineTo(new Point(nowX, LevelToY(curPct)), isStroked: true, isSmoothJoin: true);
+                    lastX = nowX;
                 }
+                if (CompactOverview && hasOpenSegment) ctx.LineTo(new Point(lastX, bottom), false, false);
             }
 
             if (geometry.CanFreeze) geometry.Freeze();
+            if (CompactOverview)
+            {
+                drawingContext.PushOpacity(0.09);
+                drawingContext.DrawGeometry(accent, null, geometry);
+                drawingContext.Pop();
+            }
             drawingContext.DrawGeometry(null, historyPen, geometry);
         }
 
@@ -376,7 +407,8 @@ public sealed class BatteryHistoryChartControl : Control
                 drawingContext.DrawLine(forecastPen, new Point(nowX, nowY), new Point(endX, endY));
             }
 
-            drawingContext.DrawEllipse(accent, null, new Point(nowX, nowY), 3.2, 3.2);
+            var rim = CompactOverview && Background is not null ? new Pen(Background, 1.5) : null;
+            drawingContext.DrawEllipse(accent, rim, new Point(nowX, nowY), 3.8, 3.8);
         }
 
         var dpi = VisualTreeHelper.GetDpi(this);
@@ -396,6 +428,15 @@ public sealed class BatteryHistoryChartControl : Control
         }
 
         var typeface = new Typeface(FontFamily, FontStyle, FontWeight, FontStretch);
+        if (CompactOverview && livePercent is { } level)
+        {
+            var reading = new FormattedText($"{level}%", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
+                new Typeface(FontFamily, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal),
+                11, accent, dpi.PixelsPerDip);
+            var at = new Point(nowX - reading.Width / 2, Math.Max(0, LevelToY(level) - reading.Height - 5));
+            drawingContext.DrawRoundedRectangle(Background, null, new Rect(at.X - 2, at.Y, reading.Width + 4, reading.Height), 2, 2);
+            drawingContext.DrawText(reading, at);
+        }
         var labelY = bottom + 3.0;
         DrawLabel(drawingContext, PastLabel, left, labelY, 0.0, typeface, textBrush, dpi.PixelsPerDip);
         DrawLabel(drawingContext, NowLabel, nowX, labelY, 0.5, typeface, textBrush, dpi.PixelsPerDip);

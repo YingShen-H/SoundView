@@ -285,6 +285,11 @@ internal sealed class SystemThemeService : IDisposable
         contextMenuShadow.Freeze();
 
         SetBrush("MenuSeparatorBrush", separator);
+        SetBrush("BatteryPanelBrush", usesLightTheme ? Color.FromRgb(241, 243, 244) : background);
+        SetBrush("BatteryCardBrush", usesLightTheme ? Color.FromRgb(250, 251, 252) : Color.FromRgb(44, 47, 51));
+        SetBrush("BatteryCardAccentBrush", usesLightTheme ? Color.FromRgb(39, 89, 101) : Color.FromRgb(137, 206, 210));
+        SetBrush("BatteryCardTextBrush", usesLightTheme ? Color.FromRgb(32, 40, 45) : primary);
+        SetBrush("BatteryCardMutedBrush", usesLightTheme ? Color.FromRgb(96, 109, 117) : secondary);
         SetBrush("ContextMenuBackgroundBrush", contextMenuBackground);
         SetBrush("ContextMenuBorderBrush", contextMenuBorder);
         SetBrush("ContextMenuHeaderBrush", contextMenuHeader);
@@ -341,6 +346,11 @@ internal sealed class SystemThemeService : IDisposable
         SetBrush("MenuSeparatorBrush", SystemColors.WindowTextBrush);
         SetBrush("ContextMenuBackgroundBrush", SystemColors.MenuBrush);
         SetBrush("ContextMenuBorderBrush", SystemColors.WindowTextBrush);
+        SetBrush("BatteryPanelBrush", SystemColors.MenuBrush);
+        SetBrush("BatteryCardBrush", SystemColors.ControlBrush);
+        SetBrush("BatteryCardAccentBrush", SystemColors.HighlightBrush);
+        SetBrush("BatteryCardTextBrush", SystemColors.ControlTextBrush);
+        SetBrush("BatteryCardMutedBrush", SystemColors.ControlTextBrush);
         SetBrush("ContextMenuHeaderBrush", SystemColors.ControlBrush);
         SetBrush("ContextMenuHeaderBorderBrush", SystemColors.WindowTextBrush);
         SetBrush("ContextMenuAccentBrush", SystemColors.HighlightBrush);

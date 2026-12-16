@@ -271,7 +271,9 @@ public sealed record WirelessBatteryPluginSettings(
     [property: JsonPropertyName("lowBatteryNotification")] bool LowBatteryNotification = true,
     [property: JsonPropertyName("vibrateOnLowBattery")] bool VibrateOnLowBattery = false,
     [property: JsonPropertyName("devicePreferences")] Dictionary<string, WirelessDeviceUserPreferences>? DevicePreferences = null,
-    [property: JsonPropertyName("ignoredDevices")] Dictionary<string, IgnoredWirelessDevice>? IgnoredDevices = null)
+    [property: JsonPropertyName("ignoredDevices")] Dictionary<string, IgnoredWirelessDevice>? IgnoredDevices = null,
+    [property: JsonPropertyName("cardDeviceOrder")] string[]? CardDeviceOrder = null,
+    [property: JsonPropertyName("unpinnedCardDeviceKeys")] string[]? UnpinnedCardDeviceKeys = null)
 {
     [JsonPropertyName("flydigiCustomCoolingConfigs")]
     public Dictionary<string, string> FlydigiCustomCoolingConfigs { get; init; } = new(StringComparer.OrdinalIgnoreCase);
@@ -319,9 +321,14 @@ public sealed record WirelessBatteryPluginSettings(
             }
         }
 
+        var deviceOrder = NormalizeDeviceKeys(CardDeviceOrder);
+        var unpinnedKeys = NormalizeDeviceKeys(UnpinnedCardDeviceKeys);
+
         return this with
         {
             PollIntervalSeconds = Math.Clamp(PollIntervalSeconds, 5, 300),
+            CardDeviceOrder = deviceOrder,
+            UnpinnedCardDeviceKeys = unpinnedKeys,
             KeepAsleepHours = Math.Clamp(KeepAsleepHours, 0, 168),
             DefaultLowThreshold = Math.Clamp(DefaultLowThreshold, 5, 50),
             DevicePreferences = prefs,
@@ -332,6 +339,37 @@ public sealed record WirelessBatteryPluginSettings(
                     .Where(pair => !string.IsNullOrWhiteSpace(pair.Key) && !string.IsNullOrWhiteSpace(pair.Value))
                     .Take(32), StringComparer.OrdinalIgnoreCase)
         };
+    }
+
+    private static string[] NormalizeDeviceKeys(IEnumerable<string>? keys) =>
+        (keys ?? []).Where(key => !string.IsNullOrWhiteSpace(key))
+            .Select(key => key.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+
+    public bool IsDevicePinned(string key) => string.IsNullOrWhiteSpace(key) ||
+        !(UnpinnedCardDeviceKeys ?? []).Contains(key.Trim(), StringComparer.OrdinalIgnoreCase);
+
+    public WirelessBatteryPluginSettings SetDevicePinned(string key, bool pinned)
+    {
+        if (string.IsNullOrWhiteSpace(key) || IsDevicePinned(key) == pinned) return this;
+        var unlocked = new HashSet<string>(UnpinnedCardDeviceKeys ?? [], StringComparer.OrdinalIgnoreCase);
+        if (pinned) unlocked.Remove(key.Trim());
+        else unlocked.Add(key.Trim());
+        return this with { UnpinnedCardDeviceKeys = unlocked.ToArray() };
+    }
+
+    public WirelessBatteryPluginSettings SwapUnpinnedDevices(string source, string target, IReadOnlyList<string> visibleKeys)
+    {
+        var comparer = StringComparer.OrdinalIgnoreCase;
+        if (IsDevicePinned(source) || IsDevicePinned(target) || comparer.Equals(source, target) ||
+            !visibleKeys.Contains(source, comparer) || !visibleKeys.Contains(target, comparer)) return this;
+
+        // Exchange only the two slots. Devices that are hidden or away keep their place on return.
+        var order = NormalizeDeviceKeys((CardDeviceOrder ?? []).Concat(visibleKeys));
+        var from = Array.FindIndex(order, key => comparer.Equals(key, source));
+        var to = Array.FindIndex(order, key => comparer.Equals(key, target));
+        if (from < 0 || to < 0) return this;
+        (order[from], order[to]) = (order[to], order[from]);
+        return this with { CardDeviceOrder = order };
     }
 
     public bool IsIgnored(string deviceKey) =>
@@ -352,9 +390,17 @@ public sealed record WirelessBatteryPluginSettings(
     public IReadOnlyList<WirelessDeviceBatteryInfo> GetCardDevices(
         IReadOnlyList<WirelessDeviceBatteryInfo> devices, bool fromHover, string? deviceKey)
     {
-        return devices.Where(device =>
-            (!fromHover || string.Equals(device.Key, deviceKey, StringComparison.OrdinalIgnoreCase)) &&
-            !IsIgnored(device.Key) && !GetDevicePreferences(device.Key).HiddenInList).ToArray();
+        var comparer = StringComparer.OrdinalIgnoreCase;
+        var visible = devices.Where(device => !string.IsNullOrWhiteSpace(device.Key) &&
+            (!fromHover || comparer.Equals(device.Key, deviceKey)) &&
+            !IsIgnored(device.Key) && !GetDevicePreferences(device.Key).HiddenInList)
+            .DistinctBy(device => device.Key, comparer);
+        if (fromHover || CardDeviceOrder is not { Length: > 0 }) return visible.ToArray();
+
+        var slots = new Dictionary<string, int>(comparer);
+        foreach (var key in CardDeviceOrder)
+            if (!string.IsNullOrWhiteSpace(key)) slots.TryAdd(key, slots.Count);
+        return visible.OrderBy(device => slots.GetValueOrDefault(device.Key, int.MaxValue)).ToArray();
     }
 
     public string ResolveDisplayName(WirelessDeviceBatteryInfo device)
