@@ -41,6 +41,59 @@ public sealed class WirelessCoolerTests
     }
 
     [TestMethod]
+    public void FanHeartbeatKeepsOfficialModeAndCustomCurveAvailability()
+    {
+        var initial = new WirelessDeviceBatterySnapshot(1, [Fan with { Cooler = Sample }], true, true, true);
+        var mode = initial.WithFlydigiMode(Fan.Key, 1, customAvailable: true);
+        var nextHeartbeat = mode.WithCooler(Fan.Key, Sample with { Rpm = 1900 });
+
+        Assert.AreEqual(1, nextHeartbeat.Devices[0].Cooler?.FlydigiMode);
+        Assert.IsTrue(nextHeartbeat.Devices[0].Cooler?.FlydigiModeKnown);
+        Assert.IsTrue(nextHeartbeat.Devices[0].Cooler?.FlydigiCustomAvailable);
+        Assert.AreEqual(1900, nextHeartbeat.Devices[0].Cooler?.Rpm);
+    }
+
+    [TestMethod]
+    public void FailedOfficialModeReadDoesNotMarkTheModeAsKnownAndCanRecover()
+    {
+        var initial = new WirelessDeviceBatterySnapshot(1, [Fan with { Cooler = Sample }], true, true, true);
+
+        var failed = initial.WithFlydigiMode(Fan.Key, null, customAvailable: false, readFailed: true);
+        Assert.IsFalse(failed.Devices[0].Cooler?.FlydigiModeKnown);
+        Assert.IsTrue(failed.Devices[0].Cooler?.FlydigiModeReadFailed);
+
+        var recovered = failed.WithFlydigiMode(Fan.Key, 1, customAvailable: true);
+        Assert.IsTrue(recovered.Devices[0].Cooler?.FlydigiModeKnown);
+        Assert.IsFalse(recovered.Devices[0].Cooler?.FlydigiModeReadFailed);
+        Assert.AreEqual(1, recovered.Devices[0].Cooler?.FlydigiMode);
+    }
+
+    [TestMethod]
+    public async Task FixedGearControlsAreUnavailableInSmartModeAndReturnWhenSmartModeTurnsOff()
+    {
+        var fixedFan = Sample with { Gear = 2, TargetRpm = 2400 };
+        var smartFan = fixedFan with { FlydigiMode = 1, FlydigiModeKnown = true, FlydigiCustomAvailable = true };
+        var card = new CoolerCard(Fan.Key, smartFan);
+
+        Assert.IsTrue(card.SmartOn);
+        Assert.IsFalse(card.Buttons[0].Enabled);
+
+        var gearSelections = 0;
+        await card.SelectAsync(1, (_, _, _) =>
+        {
+            gearSelections++;
+            return Task.FromResult(true);
+        });
+        Assert.AreEqual(0, gearSelections);
+
+        await card.ChangeOfficialModeAsync(null, null, _ => Task.FromResult(true));
+
+        Assert.IsFalse(card.SmartOn);
+        Assert.IsTrue(card.Buttons[0].Enabled);
+    }
+
+
+    [TestMethod]
     public void FanSelectionNeedsLiveGearAndMatchingTargetNotTachometer()
     {
         var fixedFan = Sample with { Gear = 3, TargetRpm = 3000 };
@@ -73,7 +126,8 @@ public sealed class WirelessCoolerTests
     [TestMethod]
     public async Task GearSelectionSurvivesTelemetryAndWaitsForHardware()
     {
-        var card = new CoolerCard(Fan.Key, Sample);
+        var fixedSample = Sample with { FlydigiModeKnown = true };
+        var card = new CoolerCard(Fan.Key, fixedSample);
         var strong = card.Buttons[2];
         var ack = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var calls = 0;
@@ -84,14 +138,14 @@ public sealed class WirelessCoolerTests
             return ack.Task;
         }
         var pending = card.SelectAsync(3, Select);
-        card.Update(Sample with { Rpm = 1850 });
+        card.Update(fixedSample with { Rpm = 1850 });
         Assert.AreSame(strong, card.Buttons[2]);
         Assert.AreEqual("1850 RPM", card.Rpm);
         Assert.IsFalse(strong.Active);
         Assert.IsTrue(card.Buttons.All(b => !b.Enabled));
         await card.SelectAsync(1, Select);
         Assert.AreEqual(1, calls);
-        card.Update(Sample with { Gear = 3, TargetRpm = 3000 });
+        card.Update(fixedSample with { Gear = 3, TargetRpm = 3000 });
         ack.SetResult(true);
         await pending;
         Assert.IsTrue(strong.Active);
@@ -102,7 +156,7 @@ public sealed class WirelessCoolerTests
     [TestMethod]
     public async Task LostConnectionAndRejectedSelectionsNeverDisplayAnAssumedGear()
     {
-        var card = new CoolerCard(Fan.Key, Sample);
+        var card = new CoolerCard(Fan.Key, Sample with { FlydigiModeKnown = true });
         await card.SelectAsync(2, (_, _, _) => Task.FromResult(false));
         Assert.IsFalse(card.Buttons.Any(b => b.Active));
         card.Update(null);
@@ -112,39 +166,37 @@ public sealed class WirelessCoolerTests
     }
 
     [TestMethod]
-    public async Task SmartSwitchUsesTelemetryAndRestoresThePreviousPreset()
+    public async Task OfficialSmartModeStateComesFromReadBackAndOnlyUpdatesAfterConfirmation()
     {
-        var fixedMode = Sample with { Gear = 2, TargetRpm = 2400, SmartSupported = true, ReturnGear = 2 };
-        Assert.IsTrue(fixedMode.CanToggleSmart);
-        Assert.IsFalse((fixedMode with { ReturnGear = 5 }).CanToggleSmart);
-        Assert.IsFalse((fixedMode with { SmartSupported = false }).CanToggleSmart);
+        var fixedMode = Sample with { Gear = 2, TargetRpm = 2400 };
         var card = new CoolerCard(Fan.Key, fixedMode);
-        var reply = new TaskCompletionSource<bool?>();
-        Task<bool> Restore(string key, int gear, int rpm)
-        {
-            Assert.AreEqual((Fan.Key, 2, 2400), (key, gear, rpm));
-            card.Update(fixedMode);
-            return Task.FromResult(true);
-        }
-        Task<bool> Disable(string key, int gear)
+        Assert.IsTrue(card.CanToggleSmart);
+        Assert.IsFalse(card.ShowSmartModeSelector);
+
+        await card.RefreshOfficialModeAsync(_ => Task.FromResult(new FlydigiModeRead(true, 1, true)));
+        Assert.IsTrue(card.SmartOn);
+        Assert.IsTrue(card.ShowSmartModeSelector);
+        Assert.IsTrue(card.CanToggleSmart);
+
+        await card.ChangeOfficialModeAsync(0, (_, _) => Task.FromResult(false));
+        Assert.AreEqual(1, card.SelectedSmartMode);
+
+        await card.ChangeOfficialModeAsync(2, (key, mode) =>
         {
             Assert.AreEqual(Fan.Key, key);
-            Assert.AreEqual(2, gear);
-            card.Update(fixedMode);
+            Assert.AreEqual(2, mode);
+            card.Update(fixedMode with { FlydigiMode = 2, FlydigiModeKnown = true, FlydigiCustomAvailable = true });
             return Task.FromResult(true);
-        }
-        var switching = card.ToggleSmartAsync(_ => reply.Task, Disable, Restore);
+        });
+        Assert.AreEqual(2, card.SelectedSmartMode);
+
+        await card.ChangeOfficialModeAsync(null, null, _ =>
+        {
+            card.Update(fixedMode with { FlydigiMode = null, FlydigiModeKnown = true });
+            return Task.FromResult(true);
+        });
         Assert.IsFalse(card.SmartOn);
-        Assert.IsFalse(card.CanToggleSmart);
-        reply.SetResult(null);
-        await switching;
-        Assert.IsFalse(card.SmartOn);
-        Assert.AreEqual("Main.Cooler.NoTemperature", card.Hint);
-        card.Update(fixedMode with { Gear = 0, TargetRpm = 2750, SmartManaged = true });
-        Assert.IsTrue(card.SmartOn);
-        Assert.IsTrue(card.CanToggleSmart);
-        await card.ToggleSmartAsync(_ => throw new InvalidOperationException(), Disable, Restore);
-        Assert.IsFalse(card.SmartOn);
+        Assert.IsFalse(card.ShowSmartModeSelector);
         Assert.IsTrue(card.Buttons[1].Active);
     }
 

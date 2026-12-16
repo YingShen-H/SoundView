@@ -115,6 +115,10 @@ public sealed record WirelessCoolerInfo(
     [JsonPropertyName("smartSupported")] public bool SmartSupported { get; init; }
     [JsonPropertyName("smartManaged")] public bool SmartManaged { get; init; }
     [JsonPropertyName("returnGear")] public int ReturnGear { get; init; }
+    [JsonPropertyName("flydigiMode")] public int? FlydigiMode { get; init; }
+    [JsonPropertyName("flydigiModeKnown")] public bool FlydigiModeKnown { get; init; }
+    [JsonPropertyName("flydigiModeReadFailed")] public bool FlydigiModeReadFailed { get; init; }
+    [JsonPropertyName("flydigiCustomAvailable")] public bool FlydigiCustomAvailable { get; init; }
     public bool IsSmart => Gear == 0 && Running;
     public bool CanToggleSmart => SmartSupported && CanSelect(ReturnGear);
 
@@ -184,9 +188,35 @@ public sealed record WirelessDeviceBatterySnapshot(
         if (!IsRunning || !IsPluginEnabled || !IsPluginInstalled) return this;
         var device = Devices.FirstOrDefault(d => d.IsCooler && string.Equals(d.Key, key, StringComparison.OrdinalIgnoreCase));
         if (device is null) return this;
-        var reading = value is { Valid: true } ? value : null;
+        var reading = value is { Valid: true } && device.Cooler is { } previous
+            ? value with
+            {
+                FlydigiMode = previous.FlydigiMode,
+                FlydigiModeKnown = previous.FlydigiModeKnown,
+                FlydigiCustomAvailable = previous.FlydigiCustomAvailable,
+                FlydigiModeReadFailed = previous.FlydigiModeReadFailed
+            }
+            : value is { Valid: true } ? value : null;
         var updated = device with { Cooler = reading, Connected = reading is not null };
         return this with { Devices = Devices.Select(d => d == device ? updated : d).ToArray() };
+    }
+
+    public WirelessDeviceBatterySnapshot WithFlydigiMode(string key, int? mode, bool customAvailable, bool readFailed = false)
+    {
+        if (!IsRunning || !IsPluginEnabled || !IsPluginInstalled) return this;
+        var device = Devices.FirstOrDefault(d => d.IsCooler && string.Equals(d.Key, key, StringComparison.OrdinalIgnoreCase));
+        if (device?.Cooler is not { } cooler) return this;
+        var updated = device with
+        {
+            Cooler = cooler with
+            {
+                FlydigiMode = readFailed ? cooler.FlydigiMode : mode,
+                FlydigiModeKnown = !readFailed,
+                FlydigiModeReadFailed = readFailed,
+                FlydigiCustomAvailable = readFailed ? cooler.FlydigiCustomAvailable : customAvailable
+            }
+        };
+        return this with { Devices = Devices.Select(d => d == device ? updated : d).ToArray(), CoolerUpdate = true };
     }
 
     public static readonly WirelessDeviceBatterySnapshot Empty = new(
@@ -243,6 +273,9 @@ public sealed record WirelessBatteryPluginSettings(
     [property: JsonPropertyName("devicePreferences")] Dictionary<string, WirelessDeviceUserPreferences>? DevicePreferences = null,
     [property: JsonPropertyName("ignoredDevices")] Dictionary<string, IgnoredWirelessDevice>? IgnoredDevices = null)
 {
+    [JsonPropertyName("flydigiCustomCoolingConfigs")]
+    public Dictionary<string, string> FlydigiCustomCoolingConfigs { get; init; } = new(StringComparer.OrdinalIgnoreCase);
+
     public static WirelessBatteryPluginSettings Default { get; } = new();
 
     public WirelessBatteryPluginSettings Normalize()
@@ -292,7 +325,12 @@ public sealed record WirelessBatteryPluginSettings(
             KeepAsleepHours = Math.Clamp(KeepAsleepHours, 0, 168),
             DefaultLowThreshold = Math.Clamp(DefaultLowThreshold, 5, 50),
             DevicePreferences = prefs,
-            IgnoredDevices = ignored
+            IgnoredDevices = ignored,
+            FlydigiCustomCoolingConfigs = FlydigiCustomCoolingConfigs is null
+                ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                : new Dictionary<string, string>(FlydigiCustomCoolingConfigs
+                    .Where(pair => !string.IsNullOrWhiteSpace(pair.Key) && !string.IsNullOrWhiteSpace(pair.Value))
+                    .Take(32), StringComparer.OrdinalIgnoreCase)
         };
     }
 

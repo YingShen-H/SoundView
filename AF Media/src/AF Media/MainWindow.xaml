@@ -1048,13 +1048,15 @@
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
                       </Grid.ColumnDefinitions>
                       <TextBlock Text="{DynamicResource Main.Cooler.SmartSwitch}" FontSize="11.5"
-                                 VerticalAlignment="Center" Margin="0,0,8,0" TextWrapping="Wrap" />
+                                 VerticalAlignment="Center" Margin="0,0,8,0" TextWrapping="NoWrap" />
                       <Button Grid.Column="1" AutomationProperties.AutomationId="CoolerSmartSwitch"
                               AutomationProperties.Name="{DynamicResource Main.Cooler.SmartSwitch}"
                               AutomationProperties.ItemStatus="{Binding SmartState}"
                               IsEnabled="{Binding CanToggleSmart}" Click="CoolerSmart_OnClick"
+                              ToolTip="{Binding SmartState}"
                               Cursor="Hand" FocusVisualStyle="{x:Null}">
                         <Button.Template>
                           <ControlTemplate TargetType="Button">
@@ -1083,6 +1085,39 @@
                           </ControlTemplate>
                         </Button.Template>
                       </Button>
+                      <ComboBox x:Name="CoolerSmartModeComboBox" Grid.Column="2" Width="132" Height="27"
+                              Margin="8,0,0,0" VerticalAlignment="Center"
+                              AutomationProperties.AutomationId="CoolerSmartModeSelector"
+                              AutomationProperties.Name="{DynamicResource Main.Cooler.SmartModeLabel}"
+                              AutomationProperties.ItemStatus="{Binding SmartState}"
+                              ToolTip="{Binding SmartState}"
+                              Opacity="{Binding SmartModeSelectorOpacity}"
+                              ItemsSource="{Binding SmartModes}" SelectedValuePath="Mode"
+                              SelectedValue="{Binding SelectedSmartMode, Mode=OneWay}"
+                              IsEnabled="{Binding CanSelectSmartMode}"
+                              DropDownClosed="CoolerSmartMode_DropDownClosed"
+                              SelectionChanged="CoolerSmartMode_OnSelectionChanged">
+                        <ComboBox.Style>
+                          <Style TargetType="ComboBox">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                              <DataTrigger Binding="{Binding ShowSmartModeSelector}" Value="True">
+                                <Setter Property="Visibility" Value="Visible" />
+                              </DataTrigger>
+                            </Style.Triggers>
+                          </Style>
+                        </ComboBox.Style>
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate>
+                            <TextBlock Text="{Binding Label}" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                        <ComboBox.ItemContainerStyle>
+                          <Style TargetType="ComboBoxItem">
+                            <Setter Property="IsEnabled" Value="{Binding Enabled}" />
+                          </Style>
+                        </ComboBox.ItemContainerStyle>
+                      </ComboBox>
                     </Grid>
                     <ItemsControl ItemsSource="{Binding Buttons}" Margin="-2,0">
                       <ItemsControl.ItemsPanel>
@@ -1125,8 +1160,6 @@
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock Text="{Binding Hint}" AutomationProperties.AutomationId="CoolerHint" Margin="0,8,0,0"
-                               Foreground="{DynamicResource MenuSecondaryTextBrush}" TextWrapping="Wrap" FontSize="11" />
                   </StackPanel>
                 </DataTemplate>
               </ItemsControl.Resources>

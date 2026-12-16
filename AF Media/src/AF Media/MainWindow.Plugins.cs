@@ -26,8 +26,6 @@ public partial class MainWindow
     private WirelessBatteryViewModel? _wirelessBatteryHoverOwner;
     private bool WirelessBatteryOpenedByHover => _wirelessBatteryHoverOwner is not null;
     private ContextMenu? _wirelessBatteryQuickMenu;
-    private CoolerTemperatureUpdateLoop? _coolerTemperatureUpdateLoop;
-    private int _coolerWarmups;
 
     private void InitializePlugins()
     {
@@ -42,8 +40,6 @@ public partial class MainWindow
 
     private void DisposePlugins()
     {
-        _coolerTemperatureUpdateLoop?.Dispose();
-        _coolerTemperatureUpdateLoop = null;
         _wirelessBatteryHoverOpenTimer?.Stop();
         _wirelessBatteryHoverCloseTimer?.Stop();
         if (_wirelessBatteryQuickMenu is not null)
@@ -146,20 +142,6 @@ public partial class MainWindow
 
     private void ApplyWirelessBatterySnapshot(WirelessDeviceBatterySnapshot snapshot, bool telemetryOnly = false)
     {
-        if (_wirelessBatteryPluginService.HasManagedCoolers)
-        {
-            _coolerTemperatureUpdateLoop ??= new CoolerTemperatureUpdateLoop(
-                isActive: () => !_isClosed && _wirelessBatteryPluginService.HasManagedCoolers,
-                readTemperature: _systemMetricsService.ReadCoolingTemperature,
-                sendTemperature: _wirelessBatteryPluginService.UpdateCoolerTemperatureAsync,
-                report: details => DiagnosticsLogService.Write("wireless-cooler-temperature", details: details));
-            _coolerTemperatureUpdateLoop.Start();
-        }
-        else
-        {
-            _coolerTemperatureUpdateLoop?.Dispose();
-            _coolerTemperatureUpdateLoop = null;
-        }
         _componentSurface?.SetWirelessBatterySnapshot(snapshot);
         foreach (var edge in _edgeSurfaces)
         {
@@ -251,7 +233,8 @@ public partial class MainWindow
 
     private void WirelessBatteryPopupRoot_OnMouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
     {
-        if (WirelessBatteryOpenedByHover && _audioPopupCoordinator.IsWirelessBatteryOpen)
+        if (WirelessBatteryOpenedByHover && _audioPopupCoordinator.IsWirelessBatteryOpen &&
+            !HasOpenWirelessBatteryComboBox())
         {
             ScheduleWirelessBatteryHoverClose();
         }
@@ -738,12 +721,28 @@ public partial class MainWindow
 
         var overPopup = WirelessBatteryPopup.Child is UIElement child && child.IsMouseOver;
         var overTarget = WirelessBatteryPopup.PlacementTarget is { IsMouseOver: true };
-        if (overPopup || overTarget)
+        if (overPopup || overTarget || HasOpenWirelessBatteryComboBox())
         {
             return;
         }
 
         WirelessBatteryPopup.IsOpen = false;
+    }
+
+    private bool HasOpenWirelessBatteryComboBox()
+    {
+        if (WirelessBatteryPopup.Child is not DependencyObject root) return false;
+        return FindOpenComboBox(root);
+
+        static bool FindOpenComboBox(DependencyObject parent)
+        {
+            if (parent is ComboBox { IsDropDownOpen: true }) return true;
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+            {
+                if (FindOpenComboBox(VisualTreeHelper.GetChild(parent, i))) return true;
+            }
+            return false;
+        }
     }
 
     private void RefreshWirelessBattery_OnClick(object sender, RoutedEventArgs e)
@@ -760,26 +759,33 @@ public partial class MainWindow
     private async void CoolerSmart_OnClick(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: CoolerCard card })
-            await card.ToggleSmartAsync(EnableCoolerSmartWithTemperatureAsync,
-                _wirelessBatteryPluginService.DisableCoolerSmartAsync,
-                _wirelessBatteryPluginService.SelectCoolerGearAsync);
+        {
+            if (!card.CanToggleSmart) return;
+            if (card.SmartOn)
+            {
+                await card.ChangeOfficialModeAsync(null, null, _wirelessBatteryPluginService.SelectFixedCoolerModeAsync);
+                return;
+            }
+
+            await card.ChangeOfficialModeAsync(1,
+                _wirelessBatteryPluginService.SelectFlydigiSmartModeAsync);
+        }
     }
 
-    private async Task<bool?> EnableCoolerSmartWithTemperatureAsync(string key)
+    private async void CoolerSmartMode_OnSelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        _coolerWarmups++;
-        try
+        if (sender is not ComboBox { DataContext: CoolerCard card, SelectedValue: int mode } ||
+            e.AddedItems.Count == 0 || card.SelectedSmartMode == mode) return;
+        await card.ChangeOfficialModeAsync(mode, _wirelessBatteryPluginService.SelectFlydigiSmartModeAsync);
+    }
+
+    private void CoolerSmartMode_DropDownClosed(object sender, EventArgs e)
+    {
+        if (WirelessBatteryOpenedByHover && _audioPopupCoordinator.IsWirelessBatteryOpen &&
+            WirelessBatteryPopup.Child is UIElement child && !child.IsMouseOver)
         {
-            var deadline = Environment.TickCount64 + 4500;
-            while (!_isClosed && Environment.TickCount64 < deadline)
-            {
-                if (_systemMetricsService.ReadCoolingTemperature() is { } temperature)
-                    return await _wirelessBatteryPluginService.EnableCoolerSmartAsync(key, temperature);
-                await Task.Delay(200);
-            }
-            return null;
+            ScheduleWirelessBatteryHoverClose();
         }
-        finally { _coolerWarmups--; }
     }
 
     private async void CoolerGear_OnClick(object sender, RoutedEventArgs e)
@@ -908,6 +914,8 @@ public partial class MainWindow
             var existing = cards?.FirstOrDefault(c => c.DeviceKey == device.Key);
             var cooler = device.IsCooler ? existing?.Cooler ?? new CoolerCard(device.Key, device.Cooler) : null;
             cooler?.Update(device.Cooler);
+            if (cooler is not null)
+                _ = cooler.RefreshOfficialModeAsync(_wirelessBatteryPluginService.ReadFlydigiSmartModeAsync);
             var iconKind = settings.ResolveIconKind(device.Key, device.Kind);
             if (sameOrder && cooler is not null && existing?.Cooler == cooler &&
                 existing.Name == settings.ResolveDisplayName(device) && existing.IsEarbuds == (iconKind == "earbuds") &&

@@ -10,6 +10,8 @@ public sealed partial class WirelessBatteryPluginService
     private readonly Dictionary<string, long> _lastFanReports = new(StringComparer.OrdinalIgnoreCase);
     private long _nextGearRequest;
     private Timer? _fanExpiry;
+    private readonly FlydigiSpaceStationClient _flydigiClient = new();
+    private int _flydigiOperation;
 
     // The host can still be paired with a previous, independently installed worker.
     internal static WirelessDeviceBatteryInfo MergeDevice(WirelessDeviceBatteryInfo row, WirelessDeviceBatteryInfo? previous)
@@ -35,6 +37,114 @@ public sealed partial class WirelessBatteryPluginService
 
     public Task<bool> EnableCoolerSmartAsync(string key, int temperature) =>
         ChangeCoolerModeAsync(key, 0, 0, temperature, null);
+
+    public async Task<FlydigiModeRead> ReadFlydigiSmartModeAsync(string key)
+    {
+        if (!IsBs2ProKey(key)) return new(false, null, false);
+        try
+        {
+            var reading = await _flydigiClient.ReadSmartModeAsync().WaitAsync(TimeSpan.FromSeconds(8)).ConfigureAwait(false);
+            DiagnosticsLogService.Write("wireless-cooler-official-mode-read-result", details: $"key={key}; success={reading.Success}; mode={reading.Mode?.ToString() ?? "fixed"}; custom={reading.CustomAvailable}");
+            if (reading.SavedCustomConfig is { Length: > 0 } config)
+                SaveFlydigiCustomConfig(key, config);
+            ApplyFlydigiMode(key, reading);
+            return reading;
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLogService.Write("wireless-cooler-official-mode-read", exception, key);
+            ApplyFlydigiMode(key, new(false, null, false));
+            return new(false, null, false);
+        }
+    }
+
+    public async Task<bool> SelectFlydigiSmartModeAsync(string key, int mode)
+    {
+        if (!IsBs2ProKey(key) || mode is < 0 or > 2 || Interlocked.CompareExchange(ref _flydigiOperation, 1, 0) != 0)
+            return false;
+        try
+        {
+            var cached = LoadFlydigiCustomConfig(key);
+            var reading = await _flydigiClient.SelectSmartModeAsync(mode, cached).WaitAsync(TimeSpan.FromSeconds(20)).ConfigureAwait(false);
+            DiagnosticsLogService.Write("wireless-cooler-official-mode-change-result", details: $"key={key}; requested={mode}; success={reading.Success}; mode={reading.Mode?.ToString() ?? "fixed"}");
+            if (reading.SavedCustomConfig is { Length: > 0 } config)
+                SaveFlydigiCustomConfig(key, config);
+            ApplyFlydigiMode(key, reading);
+            return reading.Success && reading.Mode == mode;
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLogService.Write("wireless-cooler-official-mode-change", exception, $"key={key}; mode={mode}");
+            return false;
+        }
+        finally { Volatile.Write(ref _flydigiOperation, 0); }
+    }
+
+    public async Task<bool> SelectFixedCoolerModeAsync(string key)
+    {
+        if (!IsBs2ProKey(key) || Interlocked.CompareExchange(ref _flydigiOperation, 1, 0) != 0)
+            return false;
+        try
+        {
+            var reading = await _flydigiClient.SetFixedModeAsync(LoadFlydigiCustomConfig(key))
+                .WaitAsync(TimeSpan.FromSeconds(20)).ConfigureAwait(false);
+            DiagnosticsLogService.Write("wireless-cooler-official-fixed-mode-change-result", details: $"key={key}; success={reading.Success}; mode={reading.Mode?.ToString() ?? "fixed"}");
+            if (reading.SavedCustomConfig is { Length: > 0 } config)
+                SaveFlydigiCustomConfig(key, config);
+            ApplyFlydigiMode(key, reading);
+            return reading.Success && reading.Mode is null;
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLogService.Write("wireless-cooler-official-fixed-mode-change", exception, key);
+            return false;
+        }
+        finally { Volatile.Write(ref _flydigiOperation, 0); }
+    }
+
+    private static bool IsBs2ProKey(string key) => key.StartsWith("bt:", StringComparison.OrdinalIgnoreCase);
+
+    private void ApplyFlydigiMode(string key, FlydigiModeRead reading)
+    {
+        lock (_gate)
+        {
+            if (_disposed || !_snapshot.IsRunning) return;
+            var mode = reading.Success ? reading.Mode : null;
+            var next = _snapshot.WithFlydigiMode(key, mode, reading.CustomAvailable, !reading.Success);
+            if (ReferenceEquals(next, _snapshot)) return;
+            UpdateSnapshotLocked(next);
+        }
+    }
+
+    private byte[]? LoadFlydigiCustomConfig(string key)
+    {
+        lock (_gate)
+        {
+            var configs = _settings.FlydigiCustomCoolingConfigs;
+            if (configs is null || !configs.TryGetValue(key, out var encoded)) return null;
+            try { return Convert.FromBase64String(encoded); }
+            catch (FormatException exception)
+            {
+                DiagnosticsLogService.Write("wireless-cooler-custom-curve-cache-invalid", exception, key);
+                return null;
+            }
+        }
+    }
+
+    private void SaveFlydigiCustomConfig(string key, byte[] config)
+    {
+        if (config.Length is <= 0 or > 65_536) return;
+        lock (_gate)
+        {
+            if (_disposed) return;
+            var configs = new Dictionary<string, string>(_settings.FlydigiCustomCoolingConfigs, StringComparer.OrdinalIgnoreCase)
+            {
+                [key] = Convert.ToBase64String(config)
+            };
+            _settings = (_settings with { FlydigiCustomCoolingConfigs = configs }).Normalize();
+            SaveSettingsToDiskLocked(_settingsFilePathProvider(), _settings);
+        }
+    }
 
     public bool HasManagedCoolers
     {

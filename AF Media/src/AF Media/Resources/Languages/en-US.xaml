@@ -602,10 +602,12 @@
   <sys:String x:Key="Main.Cooler.SmartOn">On</sys:String>
   <sys:String x:Key="Main.Cooler.SmartOff">Off</sys:String>
   <sys:String x:Key="Main.Cooler.NoTemperature">No CPU or GPU temperature is available. The current preset was kept.</sys:String>
-  <sys:String x:Key="Main.Cooler.SmartManagedHint">SoundView adjusts speed using CPU / GPU temperature. Turn off to restore the preset.</sys:String>
-  <sys:String x:Key="Main.Cooler.SmartExternalHint">The cooler is in smart mode. Turn off to return to a fixed preset.</sys:String>
-  <sys:String x:Key="Main.Cooler.SmartReadyHint">SoundView will adjust speed automatically using CPU / GPU temperature.</sys:String>
-  <sys:String x:Key="Main.Cooler.SmartHint">A fixed speed turns off Smart mode. Restore it in Flydigi Space Station.</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartModeLabel">Smart cooling mode</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartModeQuiet">Quiet mode</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartModePerformance">Performance mode</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartModeCustom">Custom mode</sys:String>
+  <sys:String x:Key="Main.Cooler.OfficialModeHint">Modes are managed by Flydigi Space Station. Close its main window before switching.</sys:String>
+  <sys:String x:Key="Main.Cooler.OfficialModeUnavailable">Could not read the Flydigi Space Station mode. Close its main window and retry.</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryOffline">Disconnected</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryOpenSettings">Open Plugin Settings</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryAllHidden">Right-click the battery widget and select the device to show it again.</sys:String>

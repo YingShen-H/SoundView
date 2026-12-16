@@ -601,10 +601,12 @@
   <sys:String x:Key="Main.Cooler.SmartOn">已開啟</sys:String>
   <sys:String x:Key="Main.Cooler.SmartOff">已關閉</sys:String>
   <sys:String x:Key="Main.Cooler.NoTemperature">未讀取到 CPU 或 GPU 溫度，已保留目前檔位。</sys:String>
-  <sys:String x:Key="Main.Cooler.SmartManagedHint">SoundView 正依 CPU / GPU 溫度調速，關閉後恢復原固定檔。</sys:String>
-  <sys:String x:Key="Main.Cooler.SmartExternalHint">裝置處於智慧變頻。關閉可切回固定檔。</sys:String>
-  <sys:String x:Key="Main.Cooler.SmartReadyHint">開啟後，SoundView 將依 CPU / GPU 溫度自動調速。</sys:String>
-  <sys:String x:Key="Main.Cooler.SmartHint">切換固定檔將退出智慧變頻，可在飛智空間站恢復。</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartModeLabel">智慧變頻模式</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartModeQuiet">靜音模式</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartModePerformance">效能模式</sys:String>
+  <sys:String x:Key="Main.Cooler.SmartModeCustom">自訂模式</sys:String>
+  <sys:String x:Key="Main.Cooler.OfficialModeHint">模式由飛智空間站控制，切換前請先關閉其主介面。</sys:String>
+  <sys:String x:Key="Main.Cooler.OfficialModeUnavailable">無法讀取飛智空間站模式，請關閉其主介面後重試。</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryOffline">未連線</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryOpenSettings">開啟外掛設定</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryAllHidden">裝置已隱藏，可在電量圖示的右鍵選單中恢復顯示。</sys:String>
