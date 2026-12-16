@@ -562,6 +562,11 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
     private string FormatWirelessBatteryWidgetName(WirelessBatteryWidgetSettings battery)
     {
         var baseTitle = _localize("Settings.LayoutWidget.WirelessBatteryTitle");
+        if (battery.MatchMode == WirelessBatteryMatchMode.ByCategory && battery.DeviceCategory == WirelessDeviceCategory.Any)
+        {
+            return _localize("Settings.Layout.BatteryPaletteAutomatic");
+        }
+
         if (battery.MatchMode == WirelessBatteryMatchMode.SpecificDevice &&
             !string.IsNullOrWhiteSpace(battery.TargetDeviceName))
         {
@@ -569,7 +574,7 @@ public sealed partial class LayoutEditorViewModel : ObservableObject, IDisposabl
         }
 
         return battery.DeviceCategory == WirelessDeviceCategory.Any
-            ? _localize("Settings.Layout.BatteryPaletteAutomatic")
+            ? baseTitle
             : $"{baseTitle} · {_localize(GetWirelessDeviceCategoryResourceKey(battery.DeviceCategory))}";
     }
 

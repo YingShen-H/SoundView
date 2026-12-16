@@ -205,6 +205,11 @@ public sealed record KnownWirelessDeviceItem(
     string Kind,
     bool IsCurrentlyPresent);
 
+public sealed record IgnoredWirelessDevice(
+    [property: JsonPropertyName("name")] string Name,
+    [property: JsonPropertyName("via")] string Via,
+    [property: JsonPropertyName("kind")] string Kind);
+
 public sealed record WirelessDeviceUserPreferences(
     [property: JsonPropertyName("customName")] string? CustomName = null,
     [property: JsonPropertyName("lowBatteryThreshold")] int? LowBatteryThreshold = null,
@@ -235,7 +240,8 @@ public sealed record WirelessBatteryPluginSettings(
     [property: JsonPropertyName("showChargingIndicator")] bool ShowChargingIndicator = true,
     [property: JsonPropertyName("lowBatteryNotification")] bool LowBatteryNotification = true,
     [property: JsonPropertyName("vibrateOnLowBattery")] bool VibrateOnLowBattery = false,
-    [property: JsonPropertyName("devicePreferences")] Dictionary<string, WirelessDeviceUserPreferences>? DevicePreferences = null)
+    [property: JsonPropertyName("devicePreferences")] Dictionary<string, WirelessDeviceUserPreferences>? DevicePreferences = null,
+    [property: JsonPropertyName("ignoredDevices")] Dictionary<string, IgnoredWirelessDevice>? IgnoredDevices = null)
 {
     public static WirelessBatteryPluginSettings Default { get; } = new();
 
@@ -266,14 +272,32 @@ public sealed record WirelessBatteryPluginSettings(
             }
         }
 
+        var ignored = new Dictionary<string, IgnoredWirelessDevice>(StringComparer.OrdinalIgnoreCase);
+        if (IgnoredDevices is not null)
+        {
+            foreach (var (key, device) in IgnoredDevices)
+            {
+                if (string.IsNullOrWhiteSpace(key) || device is null) continue;
+                var id = key.Trim();
+                ignored[id] = new IgnoredWirelessDevice(
+                    string.IsNullOrWhiteSpace(device.Name) ? id : device.Name,
+                    device.Via ?? string.Empty,
+                    string.IsNullOrWhiteSpace(device.Kind) ? "other" : device.Kind);
+            }
+        }
+
         return this with
         {
             PollIntervalSeconds = Math.Clamp(PollIntervalSeconds, 5, 300),
             KeepAsleepHours = Math.Clamp(KeepAsleepHours, 0, 168),
             DefaultLowThreshold = Math.Clamp(DefaultLowThreshold, 5, 50),
-            DevicePreferences = prefs
+            DevicePreferences = prefs,
+            IgnoredDevices = ignored
         };
     }
+
+    public bool IsIgnored(string deviceKey) =>
+        !string.IsNullOrWhiteSpace(deviceKey) && IgnoredDevices?.ContainsKey(deviceKey) == true;
 
     public WirelessDeviceUserPreferences GetDevicePreferences(string deviceKey)
     {
@@ -292,7 +316,7 @@ public sealed record WirelessBatteryPluginSettings(
     {
         return devices.Where(device =>
             (!fromHover || string.Equals(device.Key, deviceKey, StringComparison.OrdinalIgnoreCase)) &&
-            !GetDevicePreferences(device.Key).HiddenInList).ToArray();
+            !IsIgnored(device.Key) && !GetDevicePreferences(device.Key).HiddenInList).ToArray();
     }
 
     public string ResolveDisplayName(WirelessDeviceBatteryInfo device)

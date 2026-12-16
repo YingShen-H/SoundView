@@ -1,7 +1,9 @@
 ﻿using System.IO;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -561,6 +563,17 @@ public sealed class LayoutEditorContentFramesTests
                 var child = slot.Children.Single(c => c.InstanceId == "mouse-one");
                 ((TreeViewItem)slotItem.ItemContainerGenerator.ContainerFromItem(child)).IsSelected = true;
                 Layout();
+                var properties = (Border)window.FindName("LayoutPropertyHost");
+                Assert.IsFalse(Descendants(properties).OfType<TextBlock>().Any(text => text.IsVisible && text.Text == "匹配方式"));
+                Assert.IsTrue(Descendants(properties).OfType<TextBlock>().Any(text => text.IsVisible && text.Text == "设备图标"),
+                    "固定设备的属性栏应显示本地化标签，不能显示资源键。");
+                SelectIcon("键盘", properties);
+                Assert.AreEqual("keyboard", service.CurrentSettings.GetDevicePreferences(first.Key).IconKind);
+                Assert.IsNull(service.CurrentSettings.GetDevicePreferences(second.Key).IconKind);
+                Assert.AreEqual(original, coordinator.Current.Layout, "属性栏换图标不应更改固定组件的设备绑定。");
+                SelectIcon("使用推荐图标", properties);
+                Assert.IsNull(service.CurrentSettings.GetDevicePreferences(first.Key).IconKind);
+                Assert.AreEqual(original, coordinator.Current.Layout);
                 Assert.AreEqual(WirelessBatteryIconStyle.Ring, picker.SelectedValue);
                 picker.SelectedValue = WirelessBatteryIconStyle.Plain;
                 Layout();
@@ -606,18 +619,38 @@ public sealed class LayoutEditorContentFramesTests
                 Assert.AreEqual(beforeStaleDrop, coordinator.Current.Layout);
 
                 Assert.IsTrue(model.CanRedo);
-                var manage = Descendants(palette).OfType<Button>().Single(button =>
-                    System.Windows.Automation.AutomationProperties.GetAutomationId(button) == "ManageBatteryDevices");
-                manage.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Click(palette, "ManageBatteryDevices");
                 Layout();
                 var devicePage = (FrameworkElement)window.FindName("WirelessBatteryPage");
                 Assert.IsTrue(devicePage.IsVisible);
+                var rows = Visible<FrameworkElement>(devicePage, "BatteryDeviceRow").ToArray();
+                Assert.HasCount(2, rows);
+                foreach (var row in rows)
+                    Assert.IsTrue(row.ActualHeight is > 0 and <= 70, $"900 宽窗口中设备行高度为 {row.ActualHeight}。");
+                Assert.IsEmpty(Visible<TextBox>(devicePage, "BatteryRenameInput"));
+                var beforeIgnore = service.CurrentSettings.GetDevicePreferences(first.Key);
+                Assert.IsNull(service.CurrentSettings.GetDevicePreferences(second.Key).CustomName);
+
+                Click(Visible<FrameworkElement>(devicePage, "BatteryDeviceRow").First(), "BatteryIgnore");
+                Layout();
+                Assert.AreEqual(first.Key, service.GetIgnoredDevices().Single().Key);
+                Assert.AreEqual(beforeIgnore, service.CurrentSettings.GetDevicePreferences(first.Key));
+                Assert.AreEqual(beforeStaleDrop, coordinator.Current.Layout);
+                var ignored = Visible<Expander>(devicePage, "BatteryIgnoredDevices").Single();
+                ignored.IsExpanded = true;
+                Layout();
+                Click(ignored, "BatteryRestore");
+                Layout();
+                Assert.IsEmpty(service.GetIgnoredDevices());
+                Assert.AreEqual(beforeIgnore, service.CurrentSettings.GetDevicePreferences(first.Key));
+                Assert.AreEqual(beforeStaleDrop, coordinator.Current.Layout);
                 var optIn = Descendants(devicePage).OfType<CheckBox>().Single(box =>
-                    System.Windows.Automation.AutomationProperties.GetName(box) == "G903 · 1 · 加入组件库");
+                    AutomationProperties.GetName(box) == "G903 · 1 · 加入组件库");
                 Assert.IsTrue(optIn.IsChecked);
                 optIn.IsChecked = false;
                 Layout();
                 Assert.IsFalse(service.CurrentSettings.GetDevicePreferences(first.Key).ShowInPalette);
+                Assert.IsTrue(service.CurrentSettings.GetDevicePreferences(second.Key).ShowInPalette);
                 navigation.SelectedItem = navigation.Items.OfType<ListBoxItem>().Single(i => Equals(i.Tag, "LayoutEditor"));
                 Layout();
                 var returned = (LayoutEditorViewModel)palette.DataContext;
@@ -629,12 +662,21 @@ public sealed class LayoutEditorContentFramesTests
                 Assert.IsNotNull(palette.BatteryIconFinder?.Invoke(remainingCard));
                 Assert.AreEqual(beforeStaleDrop, coordinator.Current.Layout);
 
-                void SelectIcon(string name)
+                static IEnumerable<T> Visible<T>(DependencyObject scope, string id) where T : FrameworkElement =>
+                    Descendants(scope).OfType<T>().Where(control => control.IsVisible && AutomationProperties.GetAutomationId(control) == id);
+                static void Click(DependencyObject scope, string id)
                 {
-                    window.OpenBatteryIconPicker(palette.BatteryIconFinder!(card)!, first.Key);
+                    var button = Visible<Button>(scope, id).Single();
+                    Assert.IsTrue(button.IsEnabled, id);
+                    button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                void SelectIcon(string name, FrameworkElement? propertyHost = null)
+                {
+                    if (propertyHost is null) window.OpenBatteryIconPicker(palette.BatteryIconFinder!(card)!, first.Key);
+                    else Click(propertyHost, "BatteryDeviceIcon");
                     var menu = (ContextMenu)typeof(SettingsWindow).GetField("_batteryIconPicker", flags)!.GetValue(window)!;
                     var option = menu.Items.OfType<MenuItem>().Single(item =>
-                        System.Windows.Automation.AutomationProperties.GetName(item) == name);
+                        AutomationProperties.GetName(item) == name);
                     option.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
                     menu.IsOpen = false;
                     RefreshPalette();
@@ -663,6 +705,88 @@ public sealed class LayoutEditorContentFramesTests
                 }
             }
             finally { window.Close(); }
+        }
+        finally
+        {
+            app.Resources.MergedDictionaries.Remove(language);
+            ConfigurationDataPathService.Configure(originalRoot);
+            root.Delete(recursive: true);
+        }
+    }
+
+    [STATestMethod]
+    public void IgnoredWirelessDeviceCanBeFoundAndRestoredFromPluginSettings()
+    {
+        var originalRoot = ConfigurationDataPathService.RootDirectory;
+        var root = Directory.CreateTempSubdirectory("af-media-ignored-device-settings-");
+        var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var language = new ResourceDictionary
+        {
+            Source = new Uri("/AF Media;component/Resources/Languages/zh-CN.xaml", UriKind.Relative)
+        };
+        app.Resources.MergedDictionaries.Add(language);
+        try
+        {
+            ConfigurationDataPathService.Configure(root.FullName);
+            var pluginRoot = root.CreateSubdirectory("plugins");
+            var plugin = pluginRoot.CreateSubdirectory("wireless-device-battery");
+            File.WriteAllText(Path.Combine(plugin.FullName, "plugin.json"), """
+                { "schemaVersion": 1, "id": "wireless-device-battery", "name": "Battery", "version": "1.0.0",
+                  "entryExecutable": "SoundView.exe" }
+                """);
+            File.WriteAllBytes(Path.Combine(plugin.FullName, "SoundView.exe"), []);
+            var catalog = new PluginCatalogService(() => pluginRoot.FullName,
+                () => Path.Combine(root.FullName, "plugins-state.json"));
+            var registry = AFMedia.Components.CompositeComponentRegistry.CreateDefault();
+            var coordinator = new SettingsCoordinator();
+            using var service = new WirelessBatteryPluginService(catalog);
+            var device = new AFMedia.Models.WirelessDeviceBatteryInfo("mouse:recover", "Wireless Mouse", "USB Receiver",
+                "mouse", 44, null, null, false, false, false, true);
+            var preferences = new AFMedia.Models.WirelessDeviceUserPreferences("Desk Mouse", 18,
+                IconKind: "keyboard", ShowInPalette: true);
+            service.UpdateDevicePreferences(device.Key, _ => preferences);
+            typeof(WirelessBatteryPluginService).GetField("_snapshot",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+                .SetValue(service, new AFMedia.Models.WirelessDeviceBatterySnapshot(1, [device], true, true, true));
+            service.ForgetDeviceAsync(device.Key).GetAwaiter().GetResult();
+
+            var window = new SettingsWindow(coordinator, new SettingsWindowViewModel(), registry,
+                new Schema5ComponentSettingsMapper(registry), pluginCatalog: catalog, wirelessBatteryPlugin: service);
+            try
+            {
+                window.Width = 900;
+                window.WindowStartupLocation = WindowStartupLocation.Manual;
+                window.Left = -10000;
+                window.Top = -10000;
+                window.ShowInTaskbar = false;
+                window.Show();
+                var navigation = (ListBox)window.FindName("NavigationList");
+                navigation.SelectedItem = navigation.Items.OfType<ListBoxItem>()
+                    .Single(item => Equals(item.Tag, "WirelessBattery"));
+                window.UpdateLayout();
+                window.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+
+                var page = (FrameworkElement)window.FindName("WirelessBatteryPage");
+                var expander = Descendants(page).OfType<Expander>().Single(item =>
+                    AutomationProperties.GetAutomationId(item) == "BatteryIgnoredDevices");
+                Assert.AreEqual("已忽略设备（1）", expander.Header?.ToString());
+                expander.IsExpanded = true;
+                window.UpdateLayout();
+                var restore = Descendants(expander).OfType<Button>().Single(button =>
+                    AutomationProperties.GetAutomationId(button) == "BatteryRestore");
+                restore.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+
+                Assert.IsEmpty(service.GetIgnoredDevices());
+                Assert.AreEqual(preferences, service.CurrentSettings.GetDevicePreferences(device.Key));
+                Assert.AreEqual(device.Key, service.GetKnownDevices().Single().Key,
+                    "恢复后设备应回到已知设备管理中，即使当前没有在线电量快照。");
+                Assert.IsTrue(service.GetKnownDevices().Single().IsCurrentlyPresent == false ||
+                    service.CurrentSnapshot.Devices.Any(current => current.Key == device.Key));
+            }
+            finally
+            {
+                window.Close();
+            }
         }
         finally
         {

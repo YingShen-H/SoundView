@@ -555,6 +555,7 @@
   <sys:String x:Key="Settings.Layout.PropertyBatteryCarouselDevices">參與輪播的裝置</sys:String>
   <sys:String x:Key="Settings.Layout.BatteryIconRecommended">使用推薦圖示</sys:String>
   <sys:String x:Key="Settings.Layout.BatteryChangeIcon">變更裝置圖示</sys:String>
+  <sys:String x:Key="Settings.Layout.PropertyBatteryIcon">裝置圖示</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryIconCooler">散熱器</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryIconOther">通用裝置</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryMouse">滑鼠</sys:String>
@@ -658,6 +659,15 @@
   <sys:String x:Key="Settings.Plugins.BatteryPaletteHelp">按一下圖示可變更圖案。勾選後可在版面編輯器的「外掛」中拖入裝置，取消勾選不影響現有版面和輪播。</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryDeviceAlias">裝置別名</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryOfflineDevices">離線裝置（{0}）</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryIgnoredDevices">已忽略裝置（{0}）</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryRename">重新命名</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryRenameHint">輸入顯示名稱（按 Enter 或離開欄位儲存）</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryIgnoreDevice">忽略裝置</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryRecoverIgnored">恢復</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryRecover">找回已忽略裝置</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryRecoverIgnoredHelp">若裝置來自舊版忽略記錄，請重新掃描已連線裝置；清單中的裝置可直接恢復。</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryRescanIgnored">重新掃描裝置</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryRescanRequested">已要求重新掃描外接裝置。</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryDeviceCustomNameHint">自訂顯示名稱（Enter 或失焦儲存）</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryDeviceHideFromList">在卡片和輪播中隱藏</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryRestoreDevice">恢復卡片和輪播顯示</sys:String>

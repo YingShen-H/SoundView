@@ -81,6 +81,14 @@ public static class LayoutPropertyEditService
                     defaultCommand with { Command = currentCommand.Command },
                 (MediaTextWidgetSettings defaultText, MediaTextWidgetSettings currentText) =>
                     defaultText with { TextKind = currentText.TextKind },
+                (WirelessBatteryWidgetSettings defaultBattery, WirelessBatteryWidgetSettings battery) =>
+                    defaultBattery with
+                    {
+                        MatchMode = battery.MatchMode,
+                        DeviceCategory = battery.DeviceCategory,
+                        TargetDeviceKey = battery.TargetDeviceKey,
+                        TargetDeviceName = battery.TargetDeviceName
+                    },
                 _ => defaults
             };
             return widget with

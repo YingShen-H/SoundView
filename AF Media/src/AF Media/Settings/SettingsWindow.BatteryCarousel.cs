@@ -10,11 +10,12 @@ namespace AFMedia.Settings;
 
 public partial class SettingsWindow
 {
-    internal readonly record struct CarouselDeviceChoice(string Key, string Name, bool Included, bool Asleep);
+    internal readonly record struct CarouselDeviceChoice(string Key, string Name, bool Included, bool Asleep, string? Kind);
 
     private sealed class CarouselDeviceList : StackPanel
     {
         public CarouselDeviceChoice[]? Choices { get; set; }
+        public Button[] IconButtons { get; set; } = [];
     }
 
     private void AddWirelessBatteryCarouselProperties(
@@ -53,6 +54,10 @@ public partial class SettingsWindow
         }
 
         PopulateBatteryCarouselDevices(list, widget, battery);
+        foreach (var button in list.IconButtons)
+        {
+            RefreshBatteryIconButton(button);
+        }
     }
 
     private void PopulateBatteryCarouselDevices(
@@ -64,20 +69,25 @@ public partial class SettingsWindow
 
         list.Choices = choices;
         list.Children.Clear();
+        list.IconButtons = [];
         if (choices.Length == 0)
         {
             list.Children.Add(CreateEmptyHint("Settings.Layout.BatteryPaletteEmpty"));
             return;
         }
 
+        var iconButtons = new List<Button>(choices.Length);
         foreach (var choice in choices)
         {
+            var row = new Grid { Margin = new Thickness(12, 2, 0, 2) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var check = new CheckBox
             {
                 Content = new TextBlock { Text = choice.Name, TextWrapping = TextWrapping.Wrap },
                 IsChecked = choice.Included,
                 Opacity = choice.Asleep ? 0.6 : 1,
-                Margin = new Thickness(12, 2, 0, 2),
+                Margin = new Thickness(0, 2, 8, 2),
                 Style = TryFindResource("SettingsCheckBoxStyle") as Style,
                 ToolTip = choice.Name
             };
@@ -85,8 +95,16 @@ public partial class SettingsWindow
                 SetCarouselDeviceIncluded((WirelessBatteryWidgetSettings)current, choice.Key, included));
             check.Checked += (_, _) => SetIncluded(true);
             check.Unchecked += (_, _) => SetIncluded(false);
-            list.Children.Add(check);
+            Grid.SetColumn(check, 0);
+            row.Children.Add(check);
+
+            var iconButton = CreateBatteryIconButton(choice.Key, choice.Kind, choice.Name);
+            iconButtons.Add(iconButton);
+            Grid.SetColumn(iconButton, 1);
+            row.Children.Add(iconButton);
+            list.Children.Add(row);
         }
+        list.IconButtons = iconButtons.ToArray();
     }
 
     internal static CarouselDeviceChoice[] GetCarouselDeviceChoices(
@@ -103,7 +121,7 @@ public partial class SettingsWindow
                 var name = labels[device.Key];
                 var excluded = battery.ExcludedDeviceKeys?.Contains(device.Key, StringComparer.OrdinalIgnoreCase) == true;
                 return new CarouselDeviceChoice(device.Key, string.IsNullOrWhiteSpace(name) ? device.Key : name,
-                    !excluded, device.Asleep);
+                    !excluded, device.Asleep, device.Kind);
             })
             .ToArray();
     }

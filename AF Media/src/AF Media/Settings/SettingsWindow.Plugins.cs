@@ -5,9 +5,10 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using AFMedia.Components.BuiltIn.System;
+using System.Windows.Automation;
+using AFMedia.Controls;
 using AFMedia.Components.Wpf.Controls;
 using AFMedia.Components.Wpf.Plugins.WirelessBattery;
-using AFMedia.Controls;
 using AFMedia.LayoutEditor.Wpf.ViewModels;
 using AFMedia.Models;
 using AFMedia.Services;
@@ -26,6 +27,7 @@ public partial class SettingsWindow
     private bool _wirelessBatterySettingsSyncing;
     private bool _wirelessBatteryRefreshPending;
     private bool _offlineDevicesExpanded;
+    private bool _ignoredDevicesExpanded;
     private readonly Dictionary<string, (TextBlock Summary, bool Present)> _coolerDescriptions = new(StringComparer.OrdinalIgnoreCase);
 
     private void PluginCatalog_OnCatalogChanged(object? sender, EventArgs e)
@@ -96,6 +98,7 @@ public partial class SettingsWindow
 
             RefreshBatteryPreviews();
             if (LayoutEditorPage.Visibility == Visibility.Visible &&
+                _batteryIconPicker?.IsOpen != true &&
                 !HasOpenComboBox(LayoutPropertyHost) &&
                 !_layoutEditorResizeInProgress &&
                 !_layoutEditorMoveInProgress &&
@@ -119,6 +122,7 @@ public partial class SettingsWindow
             if (!_isInitialized) return;
             RefreshBatteryPreviews();
             RefreshBatteryCarouselDevices();
+            RefreshBatteryPropertyIcons();
             if (WirelessBatteryPage.Visibility == Visibility.Visible)
             {
                 RefreshWirelessBatterySettingsPanel();
@@ -374,21 +378,143 @@ public partial class SettingsWindow
 
         var offline = _wirelessBatteryPluginService.GetKnownDevices()
             .Where(device => !labels.ContainsKey(device.Key)).ToArray();
-        if (offline.Length == 0) return;
-        var history = new StackPanel();
-        foreach (var device in offline)
-            history.Children.Add(BuildWirelessDevicePreferenceCard(device.Key, device.Name,
-                device.Via, device.Kind, null, settings));
+        if (offline.Length > 0)
+        {
+            var history = new StackPanel();
+            foreach (var device in offline)
+                history.Children.Add(BuildWirelessDevicePreferenceCard(device.Key, device.Name,
+                    device.Via, device.Kind, null, settings));
+            var expander = new System.Windows.Controls.Expander
+            {
+                Header = Loc.Get("Settings.Plugins.BatteryOfflineDevices", offline.Length),
+                Style = TryFindResource("LayoutEditorExpanderStyle") as Style,
+                Margin = new Thickness(0, 4, 0, 0),
+                IsExpanded = _offlineDevicesExpanded,
+                Content = history
+            };
+            expander.Expanded += (_, _) => _offlineDevicesExpanded = true;
+            expander.Collapsed += (_, _) => _offlineDevicesExpanded = false;
+            WirelessBatterySettingsPanel.Children.Add(expander);
+        }
+
+        AddIgnoredWirelessDevices();
+    }
+
+    private void AddIgnoredWirelessDevices()
+    {
+        var ignored = _wirelessBatteryPluginService.GetIgnoredDevices();
+
+        var rows = new StackPanel();
+        foreach (var device in ignored)
+        {
+            var row = new Border
+            {
+                Padding = new Thickness(10, 7, 8, 7),
+                Margin = new Thickness(0, 0, 0, 4),
+                CornerRadius = new CornerRadius(9),
+                BorderThickness = new Thickness(1),
+                Child = new Grid()
+            };
+            SetDynamicResource(row, Border.BackgroundProperty, "MenuBackdropSurfaceBrush");
+            SetDynamicResource(row, Border.BorderBrushProperty, "MenuBorderBrush");
+            AutomationProperties.SetAutomationId(row, "BatteryIgnoredDeviceRow");
+            var grid = (Grid)row.Child;
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var text = new StackPanel();
+            text.Children.Add(new TextBlock
+            {
+                Text = device.Name,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Style = TryFindResource("SettingsRowTitleStyle") as Style
+            });
+            text.Children.Add(new TextBlock
+            {
+                Text = string.Join(" · ", new[] { device.Via, device.IsCurrentlyPresent
+                    ? Loc.Get("Main.Plugin.WirelessBatteryConnected")
+                    : Loc.Get("Main.Plugin.WirelessBatteryOffline") }.Where(value => !string.IsNullOrWhiteSpace(value))),
+                Style = TryFindResource("SettingsRowDescriptionStyle") as Style
+            });
+            grid.Children.Add(text);
+            var restore = new Button
+            {
+                Content = Loc.Get("Settings.Plugins.BatteryRecoverIgnored"),
+                Margin = new Thickness(8, 0, 0, 0),
+                Padding = new Thickness(9, 4, 9, 4),
+                VerticalAlignment = VerticalAlignment.Center,
+                Style = TryFindResource("SettingsActionButtonStyle") as Style
+            };
+            AutomationProperties.SetAutomationId(restore, "BatteryRestore");
+            AutomationProperties.SetName(restore, $"{device.Name} · {restore.Content}");
+            restore.Click += async (_, _) =>
+            {
+                restore.IsEnabled = false;
+                try
+                {
+                    await _wirelessBatteryPluginService.RestoreDeviceAsync(device.Key);
+                    RefreshWirelessBatterySettingsPanel();
+                }
+                catch (Exception exception)
+                {
+                    DiagnosticsLogService.Write("wireless-battery-restore-device", exception);
+                }
+                finally
+                {
+                    restore.IsEnabled = true;
+                }
+            };
+            Grid.SetColumn(restore, 1);
+            grid.Children.Add(restore);
+            rows.Children.Add(row);
+        }
+
         var expander = new System.Windows.Controls.Expander
         {
-            Header = Loc.Get("Settings.Plugins.BatteryOfflineDevices", offline.Length),
+            Header = Loc.Get("Settings.Plugins.BatteryIgnoredDevices", ignored.Count),
             Style = TryFindResource("LayoutEditorExpanderStyle") as Style,
             Margin = new Thickness(0, 4, 0, 0),
-            IsExpanded = _offlineDevicesExpanded,
-            Content = history
+            IsExpanded = _ignoredDevicesExpanded
         };
-        expander.Expanded += (_, _) => _offlineDevicesExpanded = true;
-        expander.Collapsed += (_, _) => _offlineDevicesExpanded = false;
+        AutomationProperties.SetAutomationId(expander, "BatteryIgnoredDevices");
+        var recoveryPanel = new StackPanel();
+        recoveryPanel.Children.Add(new TextBlock
+        {
+            Text = Loc.Get("Settings.Plugins.BatteryRecoverIgnoredHelp"),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(2, 2, 2, 6),
+            Style = TryFindResource("SettingsRowDescriptionStyle") as Style
+        });
+        var rescan = new Button
+        {
+            Content = Loc.Get("Settings.Plugins.BatteryRescanIgnored"),
+            Padding = new Thickness(9, 4, 9, 4),
+            Margin = new Thickness(0, 0, 0, 6),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Style = TryFindResource("SettingsActionButtonStyle") as Style
+        };
+        AutomationProperties.SetAutomationId(rescan, "BatteryRescanIgnoredDevices");
+        rescan.Click += async (_, _) =>
+        {
+            rescan.IsEnabled = false;
+            try
+            {
+                await _wirelessBatteryPluginService.RequestRefreshAsync(rescan: true);
+                SetPluginStatus(Loc.Get("Settings.Plugins.BatteryRescanRequested"));
+            }
+            catch (Exception exception)
+            {
+                DiagnosticsLogService.Write("wireless-battery-rescan", exception);
+            }
+            finally
+            {
+                rescan.IsEnabled = true;
+            }
+        };
+        recoveryPanel.Children.Add(rescan);
+        recoveryPanel.Children.Add(rows);
+        expander.Content = recoveryPanel;
+        expander.Expanded += (_, _) => _ignoredDevicesExpanded = true;
+        expander.Collapsed += (_, _) => _ignoredDevicesExpanded = false;
         WirelessBatterySettingsPanel.Children.Add(expander);
     }
 
@@ -593,7 +719,7 @@ public partial class SettingsWindow
         return string.Join(" · ", new[] { via, live?.LevelText, state }.Where(t => !string.IsNullOrWhiteSpace(t)));
     }
 
-    private CardControl BuildWirelessDevicePreferenceCard(
+    private Border BuildWirelessDevicePreferenceCard(
         string deviceKey,
         string originalName,
         string via,
@@ -602,22 +728,29 @@ public partial class SettingsWindow
         WirelessBatteryPluginSettings settings)
     {
         var pref = settings.GetDevicePreferences(deviceKey);
-        var card = new CardControl
+        var card = new Border
         {
-            Margin = new Thickness(0, 0, 0, 4)
+            Margin = new Thickness(0, 0, 0, 4),
+            Padding = new Thickness(8, 1, 7, 1),
+            CornerRadius = new CornerRadius(9),
+            BorderThickness = new Thickness(1)
         };
+        SetDynamicResource(card, Border.BackgroundProperty, "MenuBackdropSurfaceBrush");
+        SetDynamicResource(card, Border.BorderBrushProperty, "MenuBorderBrush");
+        AutomationProperties.SetAutomationId(card, "BatteryDeviceRow");
 
-        var headerGrid = new Grid();
-        headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        headerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var rowGrid = new Grid();
+        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        rowGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var iconKind = settings.ResolveIconKind(deviceKey, kind);
         var icon = new WirelessDeviceIcon
         {
-            Width = 22,
-            Height = 22,
+            Width = 20,
+            Height = 20,
             FontFamily = TryFindResource("AppIconFontFamily") as FontFamily,
-            FontSize = 18,
+            FontSize = 16,
             IsEarbuds = iconKind == "earbuds",
             Glyph = WirelessBatteryViewModel.ResolveGlyphForKind(iconKind)
         };
@@ -625,23 +758,27 @@ public partial class SettingsWindow
         var changeIcon = new Button
         {
             Content = icon,
-            Margin = new Thickness(0, 0, 10, 0),
+            Width = 32,
+            Height = 32,
+            Margin = new Thickness(0, 0, 8, 0),
             VerticalAlignment = VerticalAlignment.Top,
-            Padding = new Thickness(5),
+            Padding = new Thickness(4),
             ToolTip = Loc.Get("Settings.Layout.BatteryChangeIcon"),
             Style = TryFindResource("SettingsActionButtonStyle") as Style
         };
+        AutomationProperties.SetAutomationId(changeIcon, "BatteryManagedDeviceIcon");
         System.Windows.Automation.AutomationProperties.SetName(changeIcon, $"{originalName} · {changeIcon.ToolTip}");
         changeIcon.Click += (_, _) => OpenBatteryIconPicker(changeIcon, deviceKey);
-        headerGrid.Children.Add(changeIcon);
+        rowGrid.Children.Add(changeIcon);
 
         var details = new StackPanel();
         Grid.SetColumn(details, 1);
 
+        var displayName = string.IsNullOrWhiteSpace(pref.CustomName) ? originalName : pref.CustomName;
         details.Children.Add(new TextBlock
         {
-            Text = originalName,
-            TextWrapping = TextWrapping.Wrap,
+            Text = displayName,
+            TextTrimming = TextTrimming.CharacterEllipsis,
             Style = TryFindResource("SettingsRowTitleStyle") as Style
         });
 
@@ -649,57 +786,83 @@ public partial class SettingsWindow
         var summary = new TextBlock
         {
             Text = FormatDeviceSummary(via, live),
-            Margin = new Thickness(0, 2, 0, 8),
+            Margin = new Thickness(0, 0, 0, 2),
             Style = TryFindResource("SettingsRowDescriptionStyle") as Style
         };
         if (isCooler) _coolerDescriptions[deviceKey] = (summary, live is not null);
         details.Children.Add(summary);
 
-        var nameBox = new Wpf.Ui.Controls.TextBox
+        var renameInput = new Wpf.Ui.Controls.TextBox
         {
-            Width = 168,
-            PlaceholderText = Loc.Get("Settings.Plugins.BatteryDeviceAlias"),
+            Width = 156,
+            PlaceholderText = Loc.Get("Settings.Plugins.BatteryRenameHint"),
             HorizontalAlignment = HorizontalAlignment.Left,
-            MinHeight = 30,
-            Padding = new Thickness(8, 4, 8, 4),
-            Margin = new Thickness(0, 0, 16, 4),
+            MinHeight = 27,
+            Padding = new Thickness(7, 3, 7, 3),
+            Margin = new Thickness(0, 0, 7, 0),
             VerticalContentAlignment = VerticalAlignment.Center,
             Text = pref.CustomName ?? string.Empty,
-            ToolTip = Loc.Get("Settings.Plugins.BatteryDeviceCustomNameHint")
+            ToolTip = Loc.Get("Settings.Plugins.BatteryDeviceCustomNameHint"),
+            Visibility = Visibility.Collapsed
         };
-        void CommitCustomName()
+        AutomationProperties.SetAutomationId(renameInput, "BatteryRenameInput");
+        var renameButton = new Button
         {
-            if (_wirelessBatterySettingsSyncing)
+            Content = Loc.Get("Settings.Plugins.BatteryRename"),
+            Padding = new Thickness(7, 3, 7, 3),
+            MinHeight = 27,
+            Margin = new Thickness(0, 0, 7, 0),
+            Style = TryFindResource("SettingsActionButtonStyle") as Style
+        };
+        AutomationProperties.SetAutomationId(renameButton, "BatteryRename");
+        AutomationProperties.SetName(renameButton, $"{originalName} · {renameButton.Content}");
+        var isRenaming = false;
+        void FinishRename(bool save)
+        {
+            if (!isRenaming) return;
+            isRenaming = false;
+            if (save && !_wirelessBatterySettingsSyncing)
             {
-                return;
+                var trimmed = string.IsNullOrWhiteSpace(renameInput.Text) ? null : renameInput.Text.Trim();
+                var current = _wirelessBatteryPluginService.CurrentSettings.GetDevicePreferences(deviceKey).CustomName;
+                if (!string.Equals(trimmed, current, StringComparison.Ordinal))
+                    _wirelessBatteryPluginService.UpdateDevicePreferences(deviceKey, p => p with { CustomName = trimmed });
             }
-
-            var trimmed = string.IsNullOrWhiteSpace(nameBox.Text) ? null : nameBox.Text.Trim();
-            var current = _wirelessBatteryPluginService.CurrentSettings.GetDevicePreferences(deviceKey).CustomName;
-            if (!string.Equals(trimmed, current, StringComparison.Ordinal))
-            {
-                _wirelessBatteryPluginService.UpdateDevicePreferences(
-                    deviceKey,
-                    p => p with { CustomName = trimmed });
-            }
+            renameInput.Visibility = Visibility.Collapsed;
+            renameButton.Visibility = Visibility.Visible;
         }
-        nameBox.LostFocus += (_, _) => CommitCustomName();
-        nameBox.KeyDown += (_, args) =>
+        renameButton.Click += (_, _) =>
+        {
+            isRenaming = true;
+            renameButton.Visibility = Visibility.Collapsed;
+            renameInput.Text = _wirelessBatteryPluginService.CurrentSettings.GetDevicePreferences(deviceKey).CustomName ?? string.Empty;
+            renameInput.Visibility = Visibility.Visible;
+            renameInput.Focus();
+            renameInput.SelectAll();
+        };
+        renameInput.LostKeyboardFocus += (_, _) => FinishRename(save: true);
+        renameInput.KeyDown += (_, args) =>
         {
             if (args.Key == Key.Enter)
             {
-                CommitCustomName();
+                FinishRename(save: true);
+                Keyboard.ClearFocus();
+            }
+            else if (args.Key == Key.Escape)
+            {
+                FinishRename(save: false);
                 Keyboard.ClearFocus();
             }
         };
         var deviceOptions = new WrapPanel();
-        deviceOptions.Children.Add(nameBox);
+        deviceOptions.Children.Add(renameButton);
+        deviceOptions.Children.Add(renameInput);
         var showInPalette = new CheckBox
         {
             Style = TryFindResource("SettingsOptionCheckBoxStyle") as Style,
             Content = Loc.Get("Settings.Plugins.BatteryAddToPalette"),
-            Margin = new Thickness(0, 0, 0, 4),
-            MinHeight = 30,
+            Margin = new Thickness(0),
+            MinHeight = 27,
             IsChecked = pref.ShowInPalette
         };
         System.Windows.Automation.AutomationProperties.SetName(showInPalette, $"{originalName} · {showInPalette.Content}");
@@ -713,24 +876,9 @@ public partial class SettingsWindow
         showInPalette.Unchecked += SavePaletteChoice;
         deviceOptions.Children.Add(showInPalette);
         details.Children.Add(deviceOptions);
-        // A hidden device is no longer reachable from the carousel's right-click menu.
-        if (pref.HiddenInList)
-        {
-            var restore = new Button
-            {
-                Content = Loc.Get("Settings.Plugins.BatteryRestoreDevice"),
-                Style = TryFindResource("SettingsActionButtonStyle") as Style,
-                Padding = new Thickness(8, 4, 8, 4),
-                HorizontalAlignment = HorizontalAlignment.Left
-            };
-            restore.Click += (_, _) => _wirelessBatteryPluginService.UpdateDevicePreferences(
-                deviceKey, current => current with { HiddenInList = false });
-            details.Children.Add(restore);
-        }
-        headerGrid.Children.Add(details);
-        card.Header = headerGrid;
 
-        var actions = new StackPanel
+
+        var controls = new WrapPanel
         {
             Orientation = Orientation.Horizontal,
             VerticalAlignment = VerticalAlignment.Center
@@ -738,7 +886,9 @@ public partial class SettingsWindow
         var clearDeviceHistoryBtn = new Button
         {
             Content = Loc.Get("Settings.Plugins.BatteryClearDeviceHistory"),
-            Margin = new Thickness(0, 0, 8, 0),
+            Margin = new Thickness(0, 0, 5, 0),
+            Padding = new Thickness(7, 3, 7, 3),
+            MinHeight = 27,
             Style = TryFindResource("SettingsActionButtonStyle") as Style
         };
         clearDeviceHistoryBtn.Click += async (_, _) =>
@@ -754,14 +904,17 @@ public partial class SettingsWindow
                 clearDeviceHistoryBtn.IsEnabled = true;
             }
         };
-        if (!isCooler) actions.Children.Add(clearDeviceHistoryBtn);
+        if (!isCooler) controls.Children.Add(clearDeviceHistoryBtn);
 
         var forgetBtn = new Button
         {
-            Content = Loc.Get("Settings.Plugins.BatteryForgetDevice"),
+            Content = Loc.Get("Settings.Plugins.BatteryIgnoreDevice"),
             Margin = new Thickness(0),
+            Padding = new Thickness(7, 3, 7, 3),
+            MinHeight = 27,
             Style = TryFindResource("SettingsActionButtonStyle") as Style
         };
+        AutomationProperties.SetAutomationId(forgetBtn, "BatteryIgnore");
         forgetBtn.Click += async (_, _) =>
         {
             forgetBtn.IsEnabled = false;
@@ -775,8 +928,25 @@ public partial class SettingsWindow
                 DiagnosticsLogService.Write("wireless-battery-forget-device", exception);
             }
         };
-        actions.Children.Add(forgetBtn);
-        card.Content = actions;
+        controls.Children.Add(forgetBtn);
+        if (pref.HiddenInList)
+        {
+            var restore = new Button
+            {
+                Content = Loc.Get("Settings.Plugins.BatteryRestoreDevice"),
+                Style = TryFindResource("SettingsActionButtonStyle") as Style,
+                Padding = new Thickness(7, 3, 7, 3),
+                MinHeight = 27,
+                Margin = new Thickness(0, 0, 5, 0)
+            };
+            restore.Click += (_, _) => _wirelessBatteryPluginService.UpdateDevicePreferences(
+                deviceKey, current => current with { HiddenInList = false });
+            controls.Children.Insert(0, restore);
+        }
+        rowGrid.Children.Add(details);
+        Grid.SetColumn(controls, 2);
+        rowGrid.Children.Add(controls);
+        card.Child = rowGrid;
         return card;
     }
 

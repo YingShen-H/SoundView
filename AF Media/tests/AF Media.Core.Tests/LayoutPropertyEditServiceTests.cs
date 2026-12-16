@@ -1,3 +1,5 @@
+using AFMedia.Components.Abstractions;
+using AFMedia.Components.Plugins;
 using AFMedia.Layout.Defaults;
 using AFMedia.Layout.Editing;
 using AFMedia.Layout.Models;
@@ -61,6 +63,25 @@ public sealed class LayoutPropertyEditServiceTests
         Assert.AreEqual(MediaCommandKind.Next, FindWidget(reset, widget.InstanceId).Settings.As<CommandWidgetSettings>().Command);
         Assert.AreEqual(CommandWidgetSettings.DefaultButtonSizeDip,
             FindWidget(reset, widget.InstanceId).Settings.As<CommandWidgetSettings>().ButtonSizeDip);
+    }
+
+    [TestMethod]
+    public void ResettingDeviceAppearanceDoesNotConvertTheWidgetToACarousel()
+    {
+        var profile = LayoutDefaultTemplates.LoadDocument().Horizontal;
+        var owner = profile.Containers[0];
+        var binding = new WirelessBatteryWidgetSettings(WirelessBatteryMatchMode.SpecificDevice,
+            WirelessDeviceCategory.Any, "fan-1", "Cooler");
+        var widget = new LayoutWidgetElement("fan", true, LayoutGeometry.Auto, ComponentTypeIds.WirelessBattery,
+            binding with { IconStyle = WirelessBatteryIconStyle.Bar });
+        profile = profile with { Containers = [owner with { PrimarySlot = new LayoutSlot("primary", [widget]) }] };
+
+        Assert.IsTrue(LayoutPropertyEditService.TryResetWidgetProperties(profile, widget.InstanceId, out var reset));
+        var resetBinding = (WirelessBatteryWidgetSettings)FindWidget(reset, widget.InstanceId).Settings;
+        Assert.AreEqual(binding.MatchMode, resetBinding.MatchMode);
+        Assert.AreEqual(binding.DeviceCategory, resetBinding.DeviceCategory);
+        Assert.AreEqual(binding.TargetDeviceKey, resetBinding.TargetDeviceKey);
+        Assert.AreEqual(binding.TargetDeviceName, resetBinding.TargetDeviceName);
     }
 
     [TestMethod]

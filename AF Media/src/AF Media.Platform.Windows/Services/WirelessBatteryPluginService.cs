@@ -34,6 +34,7 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
     private readonly HashSet<string> _lowBatteryNotifiedKeys = new(StringComparer.OrdinalIgnoreCase);
     private Win32JobObject? _jobObject;
     private Process? _process;
+    // Keep full readings for smart cooling and for immediate restoration of ignored devices.
     private WirelessDeviceBatterySnapshot _snapshot = WirelessDeviceBatterySnapshot.Empty;
     private WirelessBatteryPluginSettings _settings;
     private DateTimeOffset _retryAfter = DateTimeOffset.MinValue;
@@ -47,6 +48,7 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
         _catalog = catalog ?? PluginCatalogService.Shared;
         _settingsFilePathProvider = settingsFilePathProvider ?? (() => ConfigurationDataPathService.WirelessBatterySettingsFilePath);
         _settings = LoadSettingsFromDisk(_settingsFilePathProvider());
+        RememberIgnoredDevicesLocked(_settings);
         _catalog.CatalogChanged += Catalog_OnCatalogChanged;
         _catalog.BeforePluginUninstalling += Catalog_OnBeforePluginUninstalling;
     }
@@ -61,7 +63,7 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
         {
             lock (_gate)
             {
-                return _snapshot;
+                return VisibleSnapshot(_snapshot, _settings);
             }
         }
     }
@@ -77,14 +79,41 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
         }
     }
 
-    public IReadOnlyList<KnownWirelessDeviceItem> GetKnownDevices()
+    private static WirelessDeviceBatterySnapshot VisibleSnapshot(
+        WirelessDeviceBatterySnapshot snapshot, WirelessBatteryPluginSettings settings) =>
+        settings.IgnoredDevices is not { Count: > 0 }
+            ? snapshot
+            : snapshot with { Devices = snapshot.Devices.Where(device => !settings.IsIgnored(device.Key)).ToArray() };
+
+    private static KnownWirelessDeviceItem ToKnownDevice(WirelessDeviceBatteryInfo device) =>
+        new(device.Key, string.IsNullOrWhiteSpace(device.Name) ? device.Key : device.Name,
+            device.Via, device.Kind, device.Connected || device.Asleep);
+
+    private void RememberIgnoredDevicesLocked(WirelessBatteryPluginSettings settings)
+    {
+        if (settings.IgnoredDevices is null) return;
+        foreach (var (key, device) in settings.IgnoredDevices)
+            _knownDevices.TryAdd(key, new KnownWirelessDeviceItem(key, device.Name, device.Via, device.Kind, false));
+    }
+
+    public IReadOnlyList<KnownWirelessDeviceItem> GetKnownDevices() => GetDevices(ignored: false);
+
+    public IReadOnlyList<KnownWirelessDeviceItem> GetIgnoredDevices() => GetDevices(ignored: true);
+
+    private IReadOnlyList<KnownWirelessDeviceItem> GetDevices(bool ignored)
     {
         lock (_gate)
         {
             // History preserves identity; only the latest live poll decides presence.
             var present = _snapshot.Devices.Where(device => device.Connected || device.Asleep)
                 .Select(device => device.Key).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            return _knownDevices.Values
+            var devices = ignored
+                ? _settings.IgnoredDevices!.Select(pair => new KnownWirelessDeviceItem(
+                    pair.Key, pair.Value.Name, pair.Value.Via, pair.Value.Kind, false))
+                : _snapshot.Devices.Select(ToKnownDevice).Concat(_knownDevices.Values);
+            return devices
+                .DistinctBy(item => item.Key, StringComparer.OrdinalIgnoreCase)
+                .Where(item => ignored || !_settings.IsIgnored(item.Key))
                 .Select(item => item with { IsCurrentlyPresent = present.Contains(item.Key) })
                 .OrderByDescending(item => item.IsCurrentlyPresent)
                 .ThenBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase)
@@ -137,25 +166,37 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
         await SendStdinCommandAsync(payload, ensureStarted: false).ConfigureAwait(false);
     }
 
-    public async Task ForgetDeviceAsync(string deviceKey)
-    {
-        if (string.IsNullOrWhiteSpace(deviceKey))
-        {
-            return;
-        }
+    public Task ForgetDeviceAsync(string deviceKey) => SetIgnoredAsync(deviceKey, ignored: true);
 
+    public Task RestoreDeviceAsync(string deviceKey) => SetIgnoredAsync(deviceKey, ignored: false);
+
+    private Task SetIgnoredAsync(string deviceKey, bool ignored)
+    {
+        if (string.IsNullOrWhiteSpace(deviceKey)) return Task.CompletedTask;
+        deviceKey = deviceKey.Trim();
         lock (_gate)
         {
-            _knownDevices.Remove(deviceKey);
-            _lowBatteryNotifiedKeys.Remove(deviceKey);
+            if (_disposed || _settings.IsIgnored(deviceKey) == ignored) return Task.CompletedTask;
+            var devices = new Dictionary<string, IgnoredWirelessDevice>(
+                _settings.IgnoredDevices!, StringComparer.OrdinalIgnoreCase);
+            if (ignored)
+            {
+                var live = _snapshot.Devices.FirstOrDefault(device =>
+                    string.Equals(device.Key, deviceKey, StringComparison.OrdinalIgnoreCase));
+                var known = live is null ? _knownDevices.GetValueOrDefault(deviceKey) : ToKnownDevice(live);
+                if (known is null) return Task.CompletedTask;
+                devices[known.Key] = new IgnoredWirelessDevice(known.Name, known.Via, known.Kind);
+            }
+            else
+            {
+                devices.Remove(deviceKey);
+            }
+            UpdateSettings(_settings with { IgnoredDevices = devices });
         }
 
-        var payload = JsonSerializer.Serialize(new
-        {
-            cmd = "forget_device",
-            key = deviceKey
-        });
-        await SendStdinCommandAsync(payload, ensureStarted: false).ConfigureAwait(false);
+        // A rescan is useful only for a running worker. Starting one here would clear
+        // the last readings, including those shown by a preview-only service.
+        return ignored ? Task.CompletedTask : SendStdinCommandAsync("rescan", ensureStarted: false);
     }
 
     public WirelessBatteryPluginSettings UpdateSettings(WirelessBatteryPluginSettings nextSettings)
@@ -170,8 +211,15 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
                 return _settings;
             }
 
+            var previous = _settings.IgnoredDevices ?? new Dictionary<string, IgnoredWirelessDevice>(StringComparer.OrdinalIgnoreCase);
             _settings = normalized;
             SaveSettingsToDiskLocked(_settingsFilePathProvider(), normalized);
+            if (previous.Count != normalized.IgnoredDevices!.Count || previous.Keys.Any(key => !normalized.IsIgnored(key)))
+            {
+                RememberIgnoredDevicesLocked(normalized);
+                _lowBatteryNotifiedKeys.RemoveWhere(normalized.IsIgnored);
+                UpdateSnapshotLocked(_snapshot with { CoolerUpdate = false });
+            }
             configJson = BuildConfigCommandJson(normalized);
         }
 
@@ -196,7 +244,6 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
         ArgumentException.ThrowIfNullOrWhiteSpace(deviceKey);
         ArgumentNullException.ThrowIfNull(updater);
 
-        WirelessBatteryPluginSettings updated;
         lock (_gate)
         {
             var map = _settings.DevicePreferences is null
@@ -215,10 +262,8 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
                 map[deviceKey] = nextPref;
             }
 
-            updated = (_settings with { DevicePreferences = map }).Normalize();
+            return UpdateSettings(_settings with { DevicePreferences = map });
         }
-
-        return UpdateSettings(updated);
     }
 
     public void Dispose()
@@ -444,12 +489,7 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
                     var previous = _snapshot.Devices.FirstOrDefault(d => d.IsCooler &&
                         string.Equals(device.Key, d.Key, StringComparison.OrdinalIgnoreCase));
                     devices[i] = device = MergeDevice(device, previous);
-                    _knownDevices[device.Key] = new KnownWirelessDeviceItem(
-                        device.Key,
-                        string.IsNullOrWhiteSpace(device.Name) ? device.Key : device.Name,
-                        device.Via,
-                        device.Kind,
-                        IsCurrentlyPresent: device.Connected || device.Asleep);
+                    _knownDevices[device.Key] = ToKnownDevice(device);
 
                     var alert = CheckLowBatteryAlertLocked(device, _settings);
                     if (alert is not null)
@@ -476,7 +516,10 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
                 {
                     foreach (var alert in lowAlerts)
                     {
-                        _ = Task.Run(() => alertHandler(this, alert));
+                        _ = Task.Run(() =>
+                        {
+                            if (!CurrentSettings.IsIgnored(alert.Device.Key)) alertHandler(this, alert);
+                        });
                     }
                 }
             }
@@ -576,7 +619,8 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
         var handler = SnapshotChanged;
         if (handler is not null)
         {
-            _ = Task.Run(() => handler(this, next));
+            var visible = VisibleSnapshot(next, _settings);
+            _ = Task.Run(() => handler(this, visible));
         }
     }
 
@@ -584,7 +628,7 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
         WirelessDeviceBatteryInfo device,
         WirelessBatteryPluginSettings settings)
     {
-        if (!device.Connected || device.Asleep || device.Percent is not { } percent)
+        if (settings.IsIgnored(device.Key) || !device.Connected || device.Asleep || device.Percent is not { } percent)
         {
             return null;
         }

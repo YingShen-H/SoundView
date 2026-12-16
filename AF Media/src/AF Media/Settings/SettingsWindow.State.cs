@@ -182,6 +182,9 @@ public partial class SettingsWindow
             results.Add(new(SectionTag.WirelessBattery, Loc.Get("Settings.Plugins.BatteryDevicesTitle"), Loc.Get("Search.Kw.Plugins")));
             results.Add(new(SectionTag.WirelessBattery, Loc.Get("Settings.Plugins.BatteryAddToPalette"),
                 Loc.Get("Settings.Layout.BatteryChangeIcon")));
+            results.Add(new(SectionTag.WirelessBattery, Loc.Get("Settings.Plugins.BatteryRename"), Loc.Get("Search.Kw.Plugins")));
+            results.Add(new(SectionTag.WirelessBattery, Loc.Get("Settings.Plugins.BatteryRecover"),
+                Loc.Get("Settings.Plugins.BatteryIgnoreDevice")));
         }
 
         return results;

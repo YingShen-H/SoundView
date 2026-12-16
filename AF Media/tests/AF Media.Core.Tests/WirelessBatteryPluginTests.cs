@@ -1,5 +1,6 @@
 using System.IO;
 using System.IO.Compression;
+using System.Reflection;
 using System.Text.Json;
 using AFMedia.Components.Abstractions;
 using AFMedia.Components;
@@ -325,6 +326,128 @@ public sealed class WirelessBatteryPluginTests
             root.Delete(recursive: true);
         }
     }
+
+    [TestMethod]
+    public async Task IgnoringADeviceFiltersSnapshotsAndRestoresLatestReadingWithPreferencesAndHistory()
+    {
+        var root = Directory.CreateTempSubdirectory("SoundViewIgnored-");
+        try
+        {
+            var catalog = new PluginCatalogService(() => root.FullName, () => Path.Combine(root.FullName, "state.json"));
+            var path = Path.Combine(root.FullName, "wireless-battery-settings.json");
+            using var service = new WirelessBatteryPluginService(catalog, () => path);
+            var first = new WirelessDeviceBatteryInfo("mouse:a", "Mouse", "USB", "mouse", 12,
+                null, null, false, false, false, true, History12h: [new(100, 40)]);
+            var second = first with { Key = "mouse:b" };
+            var prefs = new WirelessDeviceUserPreferences("Desk", 18, HiddenInList: true,
+                IconKind: "keyboard", ShowInPalette: true);
+            service.UpdateDevicePreferences(first.Key, _ => prefs);
+            SetSnapshot(service, first, second);
+            var hidden = new TaskCompletionSource<WirelessDeviceBatterySnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var restored = new TaskCompletionSource<WirelessDeviceBatterySnapshot>(TaskCreationOptions.RunContinuationsAsynchronously);
+            service.SnapshotChanged += (_, snapshot) =>
+            {
+                if (snapshot.Devices.Count == 1) hidden.TrySetResult(snapshot);
+                else restored.TrySetResult(snapshot);
+            };
+
+            await service.ForgetDeviceAsync("MOUSE:A");
+            var filtered = await hidden.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            Assert.AreEqual(second, filtered.Devices.Single());
+            Assert.AreEqual(second, service.CurrentSnapshot.Devices.Single());
+            Assert.AreEqual(second.Key, service.GetKnownDevices().Single().Key);
+            Assert.AreEqual(new KnownWirelessDeviceItem(first.Key, first.Name, first.Via, first.Kind, true),
+                service.GetIgnoredDevices().Single());
+            Assert.IsTrue(service.CurrentSettings.IsIgnored(first.Key));
+            Assert.IsFalse(service.CurrentSettings.IsIgnored(second.Key));
+            Assert.AreEqual(prefs, service.CurrentSettings.GetDevicePreferences(first.Key));
+            var latest = first with { Percent = 7, Connected = false, Asleep = true };
+            SetSnapshot(service, latest, second);
+            Assert.AreEqual(second, service.CurrentSnapshot.Devices.Single());
+
+            await service.RestoreDeviceAsync("MOUSE:A");
+            var shown = await restored.Task.WaitAsync(TimeSpan.FromSeconds(3));
+            CollectionAssert.AreEqual(new[] { latest, second }, shown.Devices.ToArray());
+            Assert.AreSame(latest, service.CurrentSnapshot.Devices[0]);
+            Assert.AreEqual(prefs, service.CurrentSettings.GetDevicePreferences(first.Key));
+            Assert.IsEmpty(service.GetIgnoredDevices());
+            Assert.HasCount(2, service.GetKnownDevices());
+            Assert.AreEqual(second, service.CurrentSettings.GetCardDevices(shown.Devices, false, null).Single());
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public async Task IgnoredIdentitySurvivesRestartAndCanBeRestoredOfflineWithoutStartingPlugin()
+    {
+        var root = Directory.CreateTempSubdirectory("SoundViewIgnoredOffline-");
+        try
+        {
+            var catalog = new PluginCatalogService(() => root.FullName, () => Path.Combine(root.FullName, "state.json"));
+            var path = Path.Combine(root.FullName, "wireless-battery-settings.json");
+            var mouse = new WirelessDeviceBatteryInfo("mouse:a", "Mouse", "Receiver", "mouse", 12,
+                null, null, false, false, false, false);
+            using (var service = new WirelessBatteryPluginService(catalog, () => path))
+            {
+                SetSnapshot(service, mouse);
+                service.UpdateDevicePreferences(mouse.Key, pref => pref with { ShowInPalette = true, CustomName = "Desk" });
+                await service.ForgetDeviceAsync(mouse.Key);
+                service.UpdateDevicePreferences(mouse.Key, pref => pref with { IconKind = "keyboard" });
+            }
+            using var reopened = new WirelessBatteryPluginService(catalog, () => path);
+            var offline = new KnownWirelessDeviceItem(mouse.Key, mouse.Name, mouse.Via, mouse.Kind, false);
+            Assert.AreEqual(offline, reopened.GetIgnoredDevices().Single());
+            Assert.IsEmpty(reopened.GetKnownDevices());
+            Assert.IsTrue(reopened.CurrentSettings.IsIgnored("MOUSE:A"));
+            await reopened.RestoreDeviceAsync("MOUSE:A");
+            Assert.AreEqual(offline, reopened.GetKnownDevices().Single());
+            Assert.AreEqual(WirelessDeviceBatterySnapshot.Empty, reopened.CurrentSnapshot);
+            using var restored = new WirelessBatteryPluginService(catalog, () => path);
+            Assert.IsEmpty(restored.GetIgnoredDevices());
+            SetSnapshot(restored, mouse with { Connected = true });
+            Assert.AreEqual("Desk", restored.CurrentSettings.ResolveDisplayName(restored.CurrentSnapshot.Devices.Single()));
+            Assert.AreEqual("keyboard", restored.CurrentSettings.ResolveIconKind(mouse.Key, mouse.Kind));
+            Assert.IsTrue(restored.CurrentSettings.GetDevicePreferences(mouse.Key).ShowInPalette);
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    [TestMethod]
+    public async Task IgnoringManagedCoolerKeepsTemperatureControlActive()
+    {
+        var root = Directory.CreateTempSubdirectory("SoundViewIgnoredFan-");
+        try
+        {
+            var catalog = new PluginCatalogService(() => root.FullName, () => Path.Combine(root.FullName, "state.json"));
+            using var service = new WirelessBatteryPluginService(catalog, () => Path.Combine(root.FullName, "config.json"));
+            var fan = new WirelessDeviceBatteryInfo("fan", "BS2 PRO", "Bluetooth", "cooler", null,
+                null, null, false, false, false, true)
+            {
+                Cooler = new WirelessCoolerInfo(1500, 1600, 0, true, [1600, 2100, 2800, 3600], [true, true, true, true])
+                    { SmartManaged = true }
+            };
+            SetSnapshot(service, fan);
+            await service.ForgetDeviceAsync(fan.Key);
+            Assert.IsEmpty(service.CurrentSnapshot.Devices);
+            Assert.IsTrue(service.HasManagedCoolers);
+            await service.RestoreDeviceAsync(fan.Key);
+            Assert.AreSame(fan, service.CurrentSnapshot.Devices.Single());
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    private static void SetSnapshot(WirelessBatteryPluginService service, params WirelessDeviceBatteryInfo[] devices) =>
+        typeof(WirelessBatteryPluginService).GetField("_snapshot", BindingFlags.Instance | BindingFlags.NonPublic)!
+            .SetValue(service, new WirelessDeviceBatterySnapshot(1, devices, true, true, true));
 
     [TestMethod]
     public void IconOverrideIsVisualOnlyAndUnknownIconsFallBackToBuiltInChoices()

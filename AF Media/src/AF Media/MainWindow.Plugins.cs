@@ -116,7 +116,7 @@ public partial class MainWindow
 
         Dispatcher.BeginInvoke(() =>
         {
-            if (_isClosed)
+            if (_isClosed || _wirelessBatteryPluginService.CurrentSettings.IsIgnored(e.Device.Key))
             {
                 return;
             }
@@ -146,7 +146,7 @@ public partial class MainWindow
 
     private void ApplyWirelessBatterySnapshot(WirelessDeviceBatterySnapshot snapshot, bool telemetryOnly = false)
     {
-        if (snapshot.Devices.Any(d => d.Cooler is { IsSmart: true, SmartManaged: true }))
+        if (_wirelessBatteryPluginService.HasManagedCoolers)
         {
             _coolerTemperatureUpdateLoop ??= new CoolerTemperatureUpdateLoop(
                 isActive: () => !_isClosed && _wirelessBatteryPluginService.HasManagedCoolers,

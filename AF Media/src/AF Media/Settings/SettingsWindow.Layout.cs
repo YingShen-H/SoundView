@@ -4488,6 +4488,7 @@ public partial class SettingsWindow
 
         _layoutPropertySyncing = true;
         _activeSliderBadgeRows = [];
+        _batteryPropertyIconButton = null;
         try
         {
             var panel = new StackPanel();
@@ -4721,26 +4722,22 @@ public partial class SettingsWindow
                     FormatDip);
                 break;
             case WirelessBatteryWidgetSettings battery:
-                AddEnumRow(panel, "Settings.Layout.PropertyBatteryMatchMode", battery.MatchMode,
-                    new Dictionary<WirelessBatteryMatchMode, string>
-                    {
-                        [WirelessBatteryMatchMode.ByCategory] = "Settings.Layout.PropertyBatteryMatchByCategory",
-                        [WirelessBatteryMatchMode.SpecificDevice] = "Settings.Layout.PropertyBatteryMatchSpecificDevice"
-                    },
-                    value => UpdateWidget(widget, current => ((WirelessBatteryWidgetSettings)current) with { MatchMode = value }));
-                if (battery.MatchMode == WirelessBatteryMatchMode.ByCategory)
+                if (battery.MatchMode == WirelessBatteryMatchMode.SpecificDevice)
                 {
-                    AddEnumRow(panel, "Settings.Layout.PropertyBatteryCategory", battery.DeviceCategory,
-                        Enum.GetValues<WirelessDeviceCategory>().ToDictionary(c => c, GetWirelessDeviceCategoryKey),
-                        value => UpdateWidget(widget, current => ((WirelessBatteryWidgetSettings)current) with { DeviceCategory = value }));
-                    if (battery.DeviceCategory == WirelessDeviceCategory.Any)
-                    {
-                        AddWirelessBatteryCarouselProperties(panel, widget, battery);
-                    }
+                    AddBatteryDeviceIconRow(panel, battery);
+                    AddWirelessDeviceSelectorRow(panel, widget, battery);
+                }
+                else if (battery.DeviceCategory == WirelessDeviceCategory.Any)
+                {
+                    AddWirelessBatteryCarouselProperties(panel, widget, battery);
                 }
                 else
                 {
-                    AddWirelessDeviceSelectorRow(panel, widget, battery);
+                    // Existing category-based widgets still follow the chosen class of devices.
+                    AddEnumRow(panel, "Settings.Layout.PropertyBatteryCategory", battery.DeviceCategory,
+                        Enum.GetValues<WirelessDeviceCategory>().Where(category => category != WirelessDeviceCategory.Any)
+                            .ToDictionary(category => category, GetWirelessDeviceCategoryKey),
+                        value => UpdateWidget(widget, current => ((WirelessBatteryWidgetSettings)current) with { DeviceCategory = value }));
                 }
                 AddEnumRow(panel, "Settings.Layout.PropertyBatteryDisplayMode", battery.DisplayMode,
                     new Dictionary<WirelessBatteryDisplayMode, string>

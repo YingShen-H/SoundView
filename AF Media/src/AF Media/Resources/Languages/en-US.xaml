@@ -556,6 +556,7 @@
   <sys:String x:Key="Settings.Layout.PropertyBatteryCarouselDevices">Devices in rotation</sys:String>
   <sys:String x:Key="Settings.Layout.BatteryIconRecommended">Use recommended icon</sys:String>
   <sys:String x:Key="Settings.Layout.BatteryChangeIcon">Change device icon</sys:String>
+  <sys:String x:Key="Settings.Layout.PropertyBatteryIcon">Device icon</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryIconCooler">Cooling fan</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryIconOther">Generic device</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatteryCategoryMouse">Mouse</sys:String>
@@ -659,6 +660,15 @@
   <sys:String x:Key="Settings.Plugins.BatteryPaletteHelp">Click an icon to change it. Check a device to add it to the Plugins tab in the layout editor. Unchecking it keeps existing widgets and carousels.</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryDeviceAlias">Device alias</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryOfflineDevices">Offline devices ({0})</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryIgnoredDevices">Ignored devices ({0})</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryRename">Rename</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryRenameHint">Enter a display name (press Enter or leave the field to save)</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryIgnoreDevice">Ignore device</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryRecoverIgnored">Restore</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryRecover">Recover ignored devices</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryRecoverIgnoredHelp">For devices ignored by an older version, rescan connected devices. Devices listed here can be restored directly.</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryRescanIgnored">Rescan devices</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryRescanRequested">A device rescan was requested.</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryDeviceCustomNameHint">Custom display name (press Enter or leave box to save)</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryDeviceHideFromList">Hide from cards and carousels</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryRestoreDevice">Show in cards and carousels</sys:String>
