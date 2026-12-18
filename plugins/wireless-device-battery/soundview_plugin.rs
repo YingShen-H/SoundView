@@ -43,9 +43,7 @@ enum Command {
     ClearHistory {
         key: Option<String>,
     },
-    ForgetDevice {
-        key: String,
-    },
+    ForgetDevice { key: String, request_id: Option<u64> },
     UpdateConfig(PluginConfigPatch),
 }
 
@@ -377,7 +375,7 @@ fn parse_stdin_command(line: &str) -> Option<Command> {
             key: json_str(trimmed, "key").filter(|s| !s.is_empty()),
         }),
         "forget_device" => Some(Command::ForgetDevice {
-            key: json_str(trimmed, "key")?,
+            key: json_str(trimmed, "key")?, request_id: json_u64(trimmed, "requestId"),
         }),
         "config" => Some(Command::UpdateConfig(PluginConfigPatch {
             interval_ms: json_u64(trimmed, "intervalMs").map(|v| v.clamp(2_000, 300_000)),
@@ -994,11 +992,9 @@ fn main() {
     let cli = parse_args();
     let mut config = cli.config;
     let history_path = resolve_history_path(cli.data_dir.as_deref());
-    let mut history = if config.history_enabled {
-        load_history(&history_path)
-    } else {
-        History::default()
-    };
+    // Even when history recording is disabled, load the existing store so a permanent
+    // device removal can erase it instead of letting a later enablement restore stale data.
+    let mut history = load_history(&history_path);
     let mut tracked = BTreeMap::new();
     let mut vibrations = Vibrations::default();
     let mut monitors = BTreeMap::new();
@@ -1117,15 +1113,44 @@ fn main() {
                 }
                 emit_snapshot(&tracked, &history, &config);
             }
-            Ok(Command::ForgetDevice { key }) => {
-                monitors.remove(&key);
-                let removed_tracked = tracked.remove(&key).is_some();
-                let removed_hist = history.remove(&key);
-                if removed_hist {
-                    history.flush();
-                    let _ = history.save_to(&history_path);
+            Ok(Command::ForgetDevice { key, request_id }) => {
+                let keys = tracked.keys().filter(|candidate| {
+                    candidate.eq_ignore_ascii_case(&key)
+                        || candidate.get(..key.len()).is_some_and(|prefix| prefix.eq_ignore_ascii_case(&key))
+                            && candidate.get(key.len()..).is_some_and(|suffix| suffix.starts_with('#'))
+                        || candidate.strip_suffix("#before").is_some_and(|base| {
+                            base.eq_ignore_ascii_case(&key)
+                                || base.get(..key.len()).is_some_and(|prefix| prefix.eq_ignore_ascii_case(&key))
+                                    && base.get(key.len()..).is_some_and(|suffix| suffix.starts_with('#'))
+                        })
+                }).cloned().collect::<Vec<_>>();
+                for device_key in &keys {
+                    if let Some(device) = tracked.remove(device_key) {
+                        monitors.remove(&device.status.key);
+                    }
                 }
-                if removed_tracked || removed_hist {
+                monitors.remove(&key);
+                let removed_hist = history.remove(&key);
+                history.flush();
+                let saved = history.save_to(&history_path).is_ok();
+                let success = saved && !history.keys().any(|candidate| {
+                    candidate.eq_ignore_ascii_case(&key)
+                        || candidate.get(..key.len()).is_some_and(|prefix| prefix.eq_ignore_ascii_case(&key))
+                            && candidate.get(key.len()..).is_some_and(|suffix| suffix.starts_with('#'))
+                        || candidate.strip_suffix("#before").is_some_and(|base| {
+                            base.eq_ignore_ascii_case(&key)
+                                || base.get(..key.len()).is_some_and(|prefix| prefix.eq_ignore_ascii_case(&key))
+                                    && base.get(key.len()..).is_some_and(|suffix| suffix.starts_with('#'))
+                        })
+                });
+                if let Some(request_id) = request_id {
+                    let mut out = std::io::stdout().lock();
+                    let _ = writeln!(out, r#"{{"schemaVersion":1,"pluginId":"{}","timestamp":{},"requestId":{},"deviceForget":{}}}"#, PLUGIN_ID, now_unix_secs(), request_id, success);
+                    let _ = out.flush();
+                } else if removed_hist && !saved {
+                    eprintln!("cannot persist removed history for device {key}");
+                }
+                if success && (!keys.is_empty() || removed_hist) {
                     emit_snapshot(&tracked, &history, &config);
                 }
             }

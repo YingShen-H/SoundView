@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
+using System.Windows.Automation;
 using AFMedia.Interop;
 using AFMedia.Services;
 using Loc = AFMedia.Services.Localization;

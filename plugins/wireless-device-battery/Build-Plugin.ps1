@@ -32,6 +32,47 @@ Add-Content -LiteralPath (Join-Path $src 'Cargo.toml') -Value @'
 name = "SoundView"
 path = "src/bin/soundview_plugin.rs"
 '@
+# BatteryHub 1.0.1 only removes case-sensitive key prefixes; ignored device
+# identities are case-insensitive and must stop at the component separator.
+Replace-SourceText 'src/history.rs' @'
+        let part = format!("{key}#");
+        let before = self.devices.len();
+        self.devices.retain(|k, _| k != key && !k.starts_with(&part));
+'@ @'
+        let before = self.devices.len();
+        self.devices.retain(|candidate, _| {
+            let same_identity = candidate.eq_ignore_ascii_case(key)
+                || candidate.get(..key.len()).is_some_and(|prefix| prefix.eq_ignore_ascii_case(key))
+                    && candidate.get(key.len()..).is_some_and(|suffix| suffix.starts_with('#'));
+            let before_join_backup = candidate.strip_suffix("#before").is_some_and(|base| {
+                base.eq_ignore_ascii_case(key)
+                    || base.get(..key.len()).is_some_and(|prefix| prefix.eq_ignore_ascii_case(key))
+                        && base.get(key.len()..).is_some_and(|suffix| suffix.starts_with('#'))
+            });
+            !same_identity && !before_join_backup
+        });
+'@
+Replace-SourceText 'src/history.rs' @'
+        assert!(!h.remove("pods"));
+    }
+}
+'@ @'
+        assert!(!h.remove("pods"));
+    }
+
+    #[test]
+    fn remove_erases_join_backups_but_keeps_similarly_named_devices() {
+        let mut h = History::default();
+        for k in ["mouse", "mouse#before", "mouse#L", "mouse#L#before", "mouse-old", "mouse-old#before", "keyboard"] {
+            h.record(k, 1000, 50, false, false, 900);
+        }
+        assert!(h.remove("MOUSE"));
+        let mut left: Vec<&String> = h.keys().collect();
+        left.sort();
+        assert_eq!(left, ["keyboard", "mouse-old", "mouse-old#before"]);
+    }
+}
+'@
 # Register the additional keyboard driver in both full and receiver-only scans.
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'lofree.rs') -Destination (Join-Path $src 'src/drivers/lofree.rs')
 Replace-SourceText 'src/drivers/mod.rs' 'pub mod sonix;' @'

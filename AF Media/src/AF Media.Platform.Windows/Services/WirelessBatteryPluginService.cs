@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Collections.Concurrent;
 using AFMedia.Interop;
 using AFMedia.Models;
 
@@ -28,10 +29,13 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
 
     private readonly PluginCatalogService _catalog;
     private readonly Func<string> _settingsFilePathProvider;
+    private readonly Func<string, Task<bool>>? _historyForgetHandler;
     private readonly object _gate = new();
     private readonly SemaphoreSlim _writeGate = new(1, 1);
     private readonly Dictionary<string, KnownWirelessDeviceItem> _knownDevices = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _lowBatteryNotifiedKeys = new(StringComparer.OrdinalIgnoreCase);
+    private readonly ConcurrentDictionary<long, TaskCompletionSource<bool>> _pendingHistoryForgetRequests = new();
+    private long _nextHistoryForgetRequestId;
     private Win32JobObject? _jobObject;
     private Process? _process;
     // Keep full readings for smart cooling and for immediate restoration of ignored devices.
@@ -43,10 +47,12 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
 
     public WirelessBatteryPluginService(
         PluginCatalogService? catalog = null,
-        Func<string>? settingsFilePathProvider = null)
+        Func<string>? settingsFilePathProvider = null,
+        Func<string, Task<bool>>? historyForgetHandler = null)
     {
         _catalog = catalog ?? PluginCatalogService.Shared;
         _settingsFilePathProvider = settingsFilePathProvider ?? (() => ConfigurationDataPathService.WirelessBatterySettingsFilePath);
+        _historyForgetHandler = historyForgetHandler;
         _settings = LoadSettingsFromDisk(_settingsFilePathProvider());
         RememberIgnoredDevicesLocked(_settings);
         _catalog.CatalogChanged += Catalog_OnCatalogChanged;
@@ -166,7 +172,114 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
         await SendStdinCommandAsync(payload, ensureStarted: false).ConfigureAwait(false);
     }
 
+    private async Task<bool> ForgetDeviceHistoryAsync(string deviceKey)
+    {
+        var requestId = Interlocked.Increment(ref _nextHistoryForgetRequestId);
+        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (!_pendingHistoryForgetRequests.TryAdd(requestId, completion)) return false;
+        try
+        {
+            var payload = JsonSerializer.Serialize(new { cmd = "forget_device", key = deviceKey, requestId });
+            if (!await SendStdinCommandAsync(payload, ensureStarted: true).ConfigureAwait(false)) return false;
+            return await completion.Task.WaitAsync(TimeSpan.FromSeconds(8)).ConfigureAwait(false);
+        }
+        catch (TimeoutException exception)
+        {
+            DiagnosticsLogService.Write("wireless-battery-forget-device-history-timeout", exception, deviceKey);
+            return false;
+        }
+        finally { _pendingHistoryForgetRequests.TryRemove(requestId, out _); }
+    }
+
     public Task ForgetDeviceAsync(string deviceKey) => SetIgnoredAsync(deviceKey, ignored: true);
+
+    public async Task RemoveDevicePermanentlyAsync(string deviceKey, Func<Task>? removeLayoutBindings = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(deviceKey);
+        deviceKey = deviceKey.Trim();
+        lock (_gate)
+        {
+            if (_disposed || !_settings.IsIgnored(deviceKey)) return;
+        }
+
+        deviceKey = GetCanonicalIgnoredKey(deviceKey);
+
+        var historyRemoved = _historyForgetHandler is { } handler
+            ? await handler(deviceKey).ConfigureAwait(false)
+            : await ForgetDeviceHistoryAsync(deviceKey).ConfigureAwait(false);
+        if (!historyRemoved)
+            throw new IOException($"Battery history for {deviceKey} was not confirmed as removed.");
+
+        lock (_gate)
+        {
+            if (_disposed) throw new ObjectDisposedException(nameof(WirelessBatteryPluginService));
+            if (!_settings.IsIgnored(deviceKey)) return;
+        }
+
+        if (removeLayoutBindings is not null)
+            await removeLayoutBindings().ConfigureAwait(false);
+
+        WirelessBatteryPluginSettings settingsToSave;
+        lock (_gate)
+        {
+            if (_disposed) throw new ObjectDisposedException(nameof(WirelessBatteryPluginService));
+            if (!_settings.IsIgnored(deviceKey)) return;
+            settingsToSave = CreateSettingsWithoutDevice(_settings, deviceKey);
+            if (!SaveSettingsToDiskLocked(_settingsFilePathProvider(), settingsToSave))
+                throw new IOException($"Device settings for {deviceKey} could not be saved.");
+            _settings = settingsToSave;
+            foreach (var key in _knownDevices.Keys.Where(key => IsSameDeviceIdentity(key, deviceKey)).ToArray())
+                _knownDevices.Remove(key);
+            _lowBatteryNotifiedKeys.RemoveWhere(key => IsSameDeviceIdentity(key, deviceKey));
+            DropCoolerLocked(deviceKey);
+            UpdateSnapshotLocked(_snapshot with
+            {
+                Devices = _snapshot.Devices.Where(device =>
+                    !IsSameDeviceIdentity(device.Key, deviceKey)).ToArray()
+            });
+        }
+
+        var settingsHandler = SettingsChanged;
+        if (settingsHandler is not null)
+            _ = Task.Run(() => settingsHandler(this, settingsToSave));
+    }
+
+    private string GetCanonicalIgnoredKey(string deviceKey)
+    {
+        lock (_gate)
+            return _settings.IgnoredDevices!.Keys.FirstOrDefault(key =>
+                string.Equals(key, deviceKey, StringComparison.OrdinalIgnoreCase)) ?? deviceKey;
+    }
+
+    private static bool IsSameDeviceIdentity(string candidate, string key) =>
+        string.Equals(candidate, key, StringComparison.OrdinalIgnoreCase) ||
+        candidate.Length > key.Length && candidate.StartsWith(key, StringComparison.OrdinalIgnoreCase) &&
+        candidate[key.Length] == '#';
+
+    private static WirelessBatteryPluginSettings CreateSettingsWithoutDevice(
+        WirelessBatteryPluginSettings previous, string deviceKey)
+    {
+        var preferences = previous.DevicePreferences is null
+            ? new Dictionary<string, WirelessDeviceUserPreferences>(StringComparer.OrdinalIgnoreCase)
+            : new Dictionary<string, WirelessDeviceUserPreferences>(previous.DevicePreferences, StringComparer.OrdinalIgnoreCase);
+        foreach (var key in preferences.Keys.Where(key => IsSameDeviceIdentity(key, deviceKey)).ToArray())
+            preferences.Remove(key);
+        var ignored = new Dictionary<string, IgnoredWirelessDevice>(previous.IgnoredDevices!, StringComparer.OrdinalIgnoreCase);
+        ignored.Remove(deviceKey);
+        var cardOrder = previous.CardDeviceOrder!.Where(key => !IsSameDeviceIdentity(key, deviceKey)).ToArray();
+        var unpinned = previous.UnpinnedCardDeviceKeys!.Where(key => !IsSameDeviceIdentity(key, deviceKey)).ToArray();
+        var coolingConfigs = previous.FlydigiCustomCoolingConfigs
+            .Where(pair => !IsSameDeviceIdentity(pair.Key, deviceKey))
+            .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.OrdinalIgnoreCase);
+        return (previous with
+        {
+            DevicePreferences = preferences,
+            IgnoredDevices = ignored,
+            CardDeviceOrder = cardOrder,
+            UnpinnedCardDeviceKeys = unpinned,
+            FlydigiCustomCoolingConfigs = coolingConfigs
+        }).Normalize();
+    }
 
     public Task RestoreDeviceAsync(string deviceKey) => SetIgnoredAsync(deviceKey, ignored: false);
 
@@ -463,6 +576,13 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
                 return;
             }
 
+            if (payload.RequestId is { } requestId && payload.DeviceForget is { } confirmed)
+            {
+                if (_pendingHistoryForgetRequests.TryGetValue(requestId, out var completion))
+                    completion.TrySetResult(confirmed);
+                return;
+            }
+
             if (!string.IsNullOrWhiteSpace(payload.CoolerKey))
             {
                 HandleCoolerMessage(sender, payload);
@@ -748,7 +868,7 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
         }
     }
 
-    private static void SaveSettingsToDiskLocked(string path, WirelessBatteryPluginSettings settings)
+    private static bool SaveSettingsToDiskLocked(string path, WirelessBatteryPluginSettings settings)
     {
         try
         {
@@ -761,10 +881,12 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
             var temp = path + ".tmp";
             File.WriteAllText(temp, JsonSerializer.Serialize(settings, WriteJsonOptions));
             File.Move(temp, path, overwrite: true);
+            return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             DiagnosticsLogService.Write("wireless-battery-settings-save-failed", exception, path);
+            return false;
         }
     }
 
@@ -783,6 +905,7 @@ public sealed partial class WirelessBatteryPluginService : IDisposable
         public WirelessCoolerInfo? Cooler { get; set; }
         public long? RequestId { get; set; }
         public bool Confirmed { get; set; }
+        public bool? DeviceForget { get; set; }
 
         [JsonPropertyName("devices")]
         public List<WirelessDeviceBatteryInfo>? Devices { get; set; }

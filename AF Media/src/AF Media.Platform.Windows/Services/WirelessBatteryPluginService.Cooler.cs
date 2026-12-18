@@ -261,6 +261,12 @@ public sealed partial class WirelessBatteryPluginService
         }
     }
 
+    private void DropCoolerLocked(string key)
+    {
+        DropFanLocked(key);
+        _snapshot = _snapshot.WithCooler(key, null);
+    }
+
     private void PruneCoolersLocked(WirelessDeviceBatteryInfo[] devices)
     {
         foreach (var key in _lastFanReports.Keys.ToArray())

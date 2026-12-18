@@ -323,6 +323,14 @@ public sealed record WirelessBatteryPluginSettings(
 
         var deviceOrder = NormalizeDeviceKeys(CardDeviceOrder);
         var unpinnedKeys = NormalizeDeviceKeys(UnpinnedCardDeviceKeys);
+        var coolingConfigs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (FlydigiCustomCoolingConfigs is not null)
+        {
+            foreach (var (key, value) in FlydigiCustomCoolingConfigs
+                .Where(pair => !string.IsNullOrWhiteSpace(pair.Key) && !string.IsNullOrWhiteSpace(pair.Value))
+                .Take(32))
+                coolingConfigs[key.Trim()] = value;
+        }
 
         return this with
         {
@@ -333,11 +341,7 @@ public sealed record WirelessBatteryPluginSettings(
             DefaultLowThreshold = Math.Clamp(DefaultLowThreshold, 5, 50),
             DevicePreferences = prefs,
             IgnoredDevices = ignored,
-            FlydigiCustomCoolingConfigs = FlydigiCustomCoolingConfigs is null
-                ? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-                : new Dictionary<string, string>(FlydigiCustomCoolingConfigs
-                    .Where(pair => !string.IsNullOrWhiteSpace(pair.Key) && !string.IsNullOrWhiteSpace(pair.Value))
-                    .Take(32), StringComparer.OrdinalIgnoreCase)
+            FlydigiCustomCoolingConfigs = coolingConfigs
         };
     }
 
@@ -373,7 +377,8 @@ public sealed record WirelessBatteryPluginSettings(
     }
 
     public bool IsIgnored(string deviceKey) =>
-        !string.IsNullOrWhiteSpace(deviceKey) && IgnoredDevices?.ContainsKey(deviceKey) == true;
+        !string.IsNullOrWhiteSpace(deviceKey) && IgnoredDevices is not null &&
+        IgnoredDevices.Keys.Any(key => string.Equals(key, deviceKey.Trim(), StringComparison.OrdinalIgnoreCase));
 
     public WirelessDeviceUserPreferences GetDevicePreferences(string deviceKey)
     {
@@ -382,9 +387,10 @@ public sealed record WirelessBatteryPluginSettings(
             return new WirelessDeviceUserPreferences();
         }
 
-        return DevicePreferences.TryGetValue(deviceKey, out var value) && value is not null
+        return DevicePreferences.TryGetValue(deviceKey.Trim(), out var value) && value is not null
             ? value
-            : new WirelessDeviceUserPreferences();
+            : DevicePreferences.FirstOrDefault(pair => string.Equals(pair.Key, deviceKey.Trim(), StringComparison.OrdinalIgnoreCase)).Value
+                ?? new WirelessDeviceUserPreferences();
     }
 
     public IReadOnlyList<WirelessDeviceBatteryInfo> GetCardDevices(

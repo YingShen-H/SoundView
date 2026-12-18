@@ -335,7 +335,9 @@ public sealed class WirelessBatteryPluginTests
         {
             var catalog = new PluginCatalogService(() => root.FullName, () => Path.Combine(root.FullName, "state.json"));
             var path = Path.Combine(root.FullName, "wireless-battery-settings.json");
-            using var service = new WirelessBatteryPluginService(catalog, () => path);
+            var order = new List<string>();
+            using var service = new WirelessBatteryPluginService(catalog, () => path,
+                key => { order.Add("history:" + key); return Task.FromResult(true); });
             var first = new WirelessDeviceBatteryInfo("mouse:a", "Mouse", "USB", "mouse", 12,
                 null, null, false, false, false, true, History12h: [new(100, 40)]);
             var second = first with { Key = "mouse:b" };
@@ -443,6 +445,110 @@ public sealed class WirelessBatteryPluginTests
         {
             root.Delete(recursive: true);
         }
+    }
+
+    [TestMethod]
+    public async Task PermanentRemovalClearsSettingsAfterHistoryAndLayoutCleanupAreConfirmed()
+    {
+        var root = Directory.CreateTempSubdirectory("SoundViewPermanentlyRemoved-");
+        try
+        {
+            var catalog = new PluginCatalogService(() => root.FullName, () => Path.Combine(root.FullName, "state.json"));
+            var path = Path.Combine(root.FullName, "wireless-battery-settings.json");
+            var order = new List<string>();
+            using var service = new WirelessBatteryPluginService(catalog, () => path,
+                key => { order.Add("history:" + key); return Task.FromResult(true); });
+            var first = new WirelessDeviceBatteryInfo("mouse:a", "Mouse A", "USB", "mouse", 41, null, null, false, false, false, true);
+            var second = first with { Key = "mouse:b", Name = "Mouse B" };
+            SetSnapshot(service, first, second);
+            var firstPreferences = new WirelessDeviceUserPreferences("Desk A", 18, HiddenInList: true, IconKind: "keyboard", ShowInPalette: true);
+            var secondPreferences = new WirelessDeviceUserPreferences("Desk B", 22, IconKind: "mouse");
+            service.UpdateDevicePreferences(first.Key, _ => firstPreferences);
+            service.UpdateDevicePreferences(second.Key, _ => secondPreferences);
+            service.UpdateSettings(service.CurrentSettings with
+            {
+                CardDeviceOrder = [first.Key, second.Key, "other:device"],
+                UnpinnedCardDeviceKeys = [first.Key, second.Key],
+                FlydigiCustomCoolingConfigs = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                { [first.Key] = "AQID", [second.Key] = "BAUG" }
+            });
+            await service.ForgetDeviceAsync(first.Key);
+            await service.RemoveDevicePermanentlyAsync("MOUSE:A", () => { order.Add("layouts"); return Task.CompletedTask; });
+
+            CollectionAssert.AreEqual(new[] { "history:mouse:a", "layouts" }, order);
+            Assert.IsFalse(service.CurrentSettings.IsIgnored(first.Key));
+            Assert.AreEqual(new WirelessDeviceUserPreferences(), service.CurrentSettings.GetDevicePreferences(first.Key));
+            Assert.AreEqual(secondPreferences, service.CurrentSettings.GetDevicePreferences(second.Key));
+            CollectionAssert.AreEqual(new[] { second.Key, "other:device" }, service.CurrentSettings.CardDeviceOrder!);
+            CollectionAssert.AreEqual(new[] { second.Key }, service.CurrentSettings.UnpinnedCardDeviceKeys!);
+            Assert.IsFalse(service.CurrentSettings.FlydigiCustomCoolingConfigs.ContainsKey(first.Key));
+            Assert.AreEqual("BAUG", service.CurrentSettings.FlydigiCustomCoolingConfigs[second.Key]);
+            Assert.IsFalse(service.GetKnownDevices().Any(device => device.Key == first.Key));
+            Assert.IsFalse(service.CurrentSnapshot.Devices.Any(device => device.Key == first.Key));
+
+            using var reopened = new WirelessBatteryPluginService(catalog, () => path);
+            Assert.IsFalse(reopened.CurrentSettings.IsIgnored(first.Key));
+            Assert.AreEqual(new WirelessDeviceUserPreferences(), reopened.CurrentSettings.GetDevicePreferences(first.Key));
+            SetSnapshot(reopened, first);
+            Assert.AreEqual(first.Name, reopened.CurrentSettings.ResolveDisplayName(first));
+            Assert.AreEqual(first.Kind, reopened.CurrentSettings.ResolveIconKind(first.Key, first.Kind));
+        }
+        finally { root.Delete(recursive: true); }
+    }
+
+    [TestMethod]
+    public async Task PermanentRemovalLeavesIgnoredDeviceAndSettingsIntactIfHistoryCannotBeDeleted()
+    {
+        var root = Directory.CreateTempSubdirectory("SoundViewPermanentRemovalFailure-");
+        try
+        {
+            var catalog = new PluginCatalogService(() => root.FullName, () => Path.Combine(root.FullName, "state.json"));
+            var path = Path.Combine(root.FullName, "wireless-battery-settings.json");
+            using var service = new WirelessBatteryPluginService(catalog, () => path, _ => Task.FromResult(false));
+            var device = new WirelessDeviceBatteryInfo("mouse:a", "Mouse A", "USB", "mouse", 41, null, null, false, false, false, false);
+            SetSnapshot(service, device);
+            var preferences = new WirelessDeviceUserPreferences("Desk A", 18, IconKind: "keyboard");
+            service.UpdateDevicePreferences(device.Key, _ => preferences);
+            await service.ForgetDeviceAsync(device.Key);
+            var layoutsTouched = false;
+
+            await Assert.ThrowsExactlyAsync<IOException>(async () => await service.RemoveDevicePermanentlyAsync(
+                device.Key, () => { layoutsTouched = true; return Task.CompletedTask; }));
+
+            Assert.IsFalse(layoutsTouched);
+            Assert.IsTrue(service.CurrentSettings.IsIgnored(device.Key));
+            Assert.AreEqual(preferences, service.CurrentSettings.GetDevicePreferences(device.Key));
+            Assert.AreEqual(device.Key, service.GetIgnoredDevices().Single().Key);
+        }
+        finally { root.Delete(recursive: true); }
+    }
+
+
+
+    [TestMethod]
+    public async Task PermanentRemovalKeepsDeviceIgnoredWhenPluginHistoryCleanupFails()
+    {
+        var root = Directory.CreateTempSubdirectory("SoundViewPermanentRemovalFailure-");
+        try
+        {
+            var catalog = new PluginCatalogService(() => root.FullName, () => Path.Combine(root.FullName, "state.json"));
+            var path = Path.Combine(root.FullName, "wireless-battery-settings.json");
+            using var service = new WirelessBatteryPluginService(catalog, () => path,
+                _ => Task.FromResult(false));
+            var device = new WirelessDeviceBatteryInfo("mouse:a", "Mouse A", "USB", "mouse", 41, null, null, false, false, false, false);
+            SetSnapshot(service, device);
+            var pref = new WirelessDeviceUserPreferences("Desk A", 18, IconKind: "keyboard");
+            service.UpdateDevicePreferences(device.Key, _ => pref);
+            await service.ForgetDeviceAsync(device.Key);
+            var touchedLayouts = false;
+            await Assert.ThrowsExactlyAsync<IOException>(async () => await service.RemoveDevicePermanentlyAsync(
+                device.Key, () => { touchedLayouts = true; return Task.CompletedTask; }));
+            Assert.IsFalse(touchedLayouts);
+            Assert.IsTrue(service.CurrentSettings.IsIgnored(device.Key));
+            Assert.AreEqual(pref, service.CurrentSettings.GetDevicePreferences(device.Key));
+            Assert.AreEqual(device.Key, service.GetIgnoredDevices().Single().Key);
+        }
+        finally { root.Delete(recursive: true); }
     }
 
     private static void SetSnapshot(WirelessBatteryPluginService service, params WirelessDeviceBatteryInfo[] devices) =>

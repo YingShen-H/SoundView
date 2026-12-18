@@ -1,5 +1,6 @@
 ﻿using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -12,6 +13,7 @@ using AFMedia.Components.BuiltIn;
 using AFMedia.Components.Plugins;
 using AFMedia.Controls;
 using AFMedia.Layout.Editing;
+using AFMedia.Layout.Defaults;
 using AFMedia.Layout.Models;
 using AFMedia.Layout.Widgets;
 using AFMedia.LayoutEditor.Wpf.ViewModels;
@@ -25,6 +27,96 @@ namespace AFMedia.Core.Tests;
 [DoNotParallelize]
 public sealed class LayoutEditorContentFramesTests
 {
+    [STATestMethod]
+    public async Task CancellingIgnoredDevicePermanentRemovalLeavesAllPersistedDataUntouched()
+    {
+        var originalRoot = ConfigurationDataPathService.RootDirectory;
+        var root = Directory.CreateTempSubdirectory("af-media-ignore-delete-cancel-");
+        var app = Application.Current ?? new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        var language = new ResourceDictionary
+        {
+            Source = new Uri("/AF Media;component/Resources/Languages/zh-CN.xaml", UriKind.Relative)
+        };
+        app.Resources.MergedDictionaries.Add(language);
+        try
+        {
+            ConfigurationDataPathService.Configure(root.FullName);
+            var device = new AFMedia.Models.WirelessDeviceBatteryInfo("mouse:cancel", "Mouse To Keep", "USB", "mouse", 40,
+                null, null, false, false, false, true);
+            var other = device with { Key = "mouse:other", Name = "Other Mouse" };
+            var preferences = new AFMedia.Models.WirelessDeviceUserPreferences("Keep me", 22, IconKind: "keyboard", ShowInPalette: true);
+            var settingsPath = ConfigurationDataPathService.WirelessBatterySettingsFilePath;
+            var pluginRoot = ConfigurationDataPathService.PluginsDirectory;
+            Directory.CreateDirectory(pluginRoot);
+            File.WriteAllText(settingsPath, JsonSerializer.Serialize(new AFMedia.Models.WirelessBatteryPluginSettings(
+                DevicePreferences: new Dictionary<string, AFMedia.Models.WirelessDeviceUserPreferences> { [device.Key] = preferences },
+                IgnoredDevices: new Dictionary<string, AFMedia.Models.IgnoredWirelessDevice>
+                { [device.Key] = new(device.Name, device.Via, device.Kind) })));
+            var bytesBefore = File.ReadAllBytes(settingsPath);
+            var catalog = new PluginCatalogService(() => Path.Combine(root.FullName, "plugins"), () => Path.Combine(root.FullName, "plugins-state.json"));
+            using var service = new WirelessBatteryPluginService(catalog, () => settingsPath, _ => Task.FromResult(true));
+            typeof(WirelessBatteryPluginService).GetField("_snapshot", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!
+                .SetValue(service, new AFMedia.Models.WirelessDeviceBatterySnapshot(1, [device, other], true, true, true));
+            var registry = AFMedia.Components.CompositeComponentRegistry.CreateDefault();
+            var coordinator = new SettingsCoordinator();
+            var activeTarget = new LayoutWidgetElement("active-target", true, LayoutGeometry.Auto, ComponentTypeIds.WirelessBattery,
+                new WirelessBatteryWidgetSettings(WirelessBatteryMatchMode.SpecificDevice, WirelessDeviceCategory.Mouse, device.Key, device.Name));
+            var activeNeighbor = new LayoutWidgetElement("active-neighbor", true, LayoutGeometry.Auto, ComponentTypeIds.WirelessBattery,
+                new WirelessBatteryWidgetSettings(WirelessBatteryMatchMode.SpecificDevice, WirelessDeviceCategory.Mouse, other.Key, other.Name));
+            var activeContainer = LayoutGridConstraintService.CreateContainer(LayoutContainerKind.Static) with
+            { PrimarySlot = new LayoutSlot("active", [activeTarget, activeNeighbor]) };
+            var backupContainer = LayoutGridConstraintService.CreateContainer(LayoutContainerKind.Static) with
+            { PrimarySlot = new LayoutSlot("backup", [activeTarget]) };
+            coordinator.UpdateLayout(LayoutDefaultTemplates.LoadDocument() with
+            { Horizontal = LayoutDefaultTemplates.LoadDocument().Horizontal with { Containers = [activeContainer] } });
+            var layoutPath = ConfigurationDataPathService.LayoutFilePath;
+            var backupPath = layoutPath + ".bak";
+            var previousBackup = "<previous-user-backup>";
+            File.WriteAllText(backupPath, previousBackup);
+            var activeBefore = File.ReadAllBytes(layoutPath);
+            var savedLayouts = new[]
+            {
+                new LayoutPreviewConfiguration("Daily", DateTimeOffset.UnixEpoch,
+                    LayoutDefaultTemplates.LoadDocument() with { Horizontal = LayoutDefaultTemplates.LoadDocument().Horizontal with { Containers = [backupContainer] } }),
+                new LayoutPreviewConfiguration("Other", DateTimeOffset.UnixEpoch, LayoutDefaultTemplates.LoadDocument())
+            };
+            LayoutPreviewConfigurationService.SaveFile(ConfigurationDataPathService.PreviewConfigurationFilePath, savedLayouts, "Daily");
+            var namedPath = ConfigurationDataPathService.PreviewConfigurationFilePath;
+            var namedBefore = File.ReadAllBytes(namedPath);
+            var window = new SettingsWindow(coordinator, new SettingsWindowViewModel(), registry,
+                new Schema5ComponentSettingsMapper(registry), pluginCatalog: catalog, wirelessBatteryPlugin: service);
+            try
+            {
+                window.Width = 900;
+                window.WindowStartupLocation = WindowStartupLocation.Manual;
+                window.Left = -10000;
+                window.Top = -10000;
+                window.ShowInTaskbar = false;
+                window.Show();
+                var deviceItem = service.GetIgnoredDevices().Single();
+                var cancelButton = new System.Windows.Controls.Button();
+                await window.ConfirmPermanentDeviceRemovalAsync(deviceItem, cancelButton,
+                    () => Task.FromResult(false));
+                Assert.IsTrue(cancelButton.IsEnabled, "Cancelling must re-enable the permanent-removal button.");
+                CollectionAssert.AreEqual(bytesBefore, File.ReadAllBytes(settingsPath));
+                CollectionAssert.AreEqual(activeBefore, File.ReadAllBytes(layoutPath));
+                CollectionAssert.AreEqual(namedBefore, File.ReadAllBytes(namedPath));
+                Assert.AreEqual(previousBackup, File.ReadAllText(backupPath));
+                Assert.IsTrue(service.CurrentSettings.IsIgnored(device.Key));
+                Assert.AreEqual(preferences, service.CurrentSettings.GetDevicePreferences(device.Key));
+                Assert.AreEqual("active-target", coordinator.Current.Layout.Horizontal.Containers[0].PrimarySlot.Children[0].InstanceId);
+                Assert.AreEqual("Daily", LayoutPreviewConfigurationService.LoadStateFile(namedPath).ActiveConfigurationName);
+            }
+            finally { window.Close(); }
+        }
+        finally
+        {
+            app.Resources.MergedDictionaries.Remove(language);
+            ConfigurationDataPathService.Configure(originalRoot);
+            root.Delete(recursive: true);
+        }
+    }
+
     [STATestMethod]
     public void SelectingContentEntriesSwitchesTheRealEditorPreviewAndInspector()
     {

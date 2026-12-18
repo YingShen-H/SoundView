@@ -171,6 +171,70 @@ public static class LayoutPreviewConfigurationService
         }
     }
 
+    public static int RemoveDeviceBindings(string deviceKey)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(deviceKey);
+        var path = ConfigurationFilePath;
+        var removed = RemoveDeviceBindingsFromFile(path, deviceKey);
+        var backupPath = Path.Combine(Path.GetDirectoryName(path)!, BackupFileName);
+        return removed + RemoveDeviceBindingsFromFile(backupPath, deviceKey);
+    }
+
+    internal static int RemoveDeviceBindingsFromFile(string path, string deviceKey)
+    {
+        if (!File.Exists(path)) return 0;
+        LayoutPreviewConfigurationState state;
+        try
+        {
+            state = LoadStateFile(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
+        {
+            DiagnosticsLogService.Write("layout-preview-configurations-device-removal-read", exception, path);
+            throw new IOException("Saved layout configurations could not be read; device removal was not applied.", exception);
+        }
+
+        var removed = 0;
+        var exclusions = 0;
+        var cleaned = state.Configurations.Select(configuration =>
+        {
+            var result = WirelessBatteryDeviceLayoutRemoval.Remove(configuration.Layout, deviceKey);
+            removed += result.RemovedWidgetCount;
+            exclusions += result.ClearedCarouselExclusionCount;
+            return result.RemovedWidgetCount == 0 && result.ClearedCarouselExclusionCount == 0
+                ? configuration
+                : configuration with { Layout = result.Document, UpdatedAt = DateTimeOffset.UtcNow };
+        }).ToArray();
+        if (removed == 0 && exclusions == 0) return 0;
+
+        try
+        {
+            ReplaceFileAtomically(path, JsonSerializer.Serialize(new PreviewConfigurationDocument(
+                CurrentSchemaVersion, Normalize(cleaned),
+                NormalizeActiveName(state.ActiveConfigurationName, Normalize(cleaned))), SerializerOptions));
+            return removed;
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLogService.Write("layout-preview-configurations-device-removal-write", exception, path);
+            throw new IOException("Saved layout configurations could not be updated; device removal was not applied.", exception);
+        }
+    }
+
+    private static void ReplaceFileAtomically(string path, string json)
+    {
+        var temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.WriteAllText(temporaryPath, json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            File.Move(temporaryPath, path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+        }
+    }
+
     internal static IReadOnlyList<LayoutPreviewConfiguration> LoadFile(string path) =>
         LoadStateFile(path).Configurations;
 

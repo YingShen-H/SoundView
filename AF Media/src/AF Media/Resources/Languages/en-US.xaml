@@ -674,6 +674,11 @@
   <sys:String x:Key="Settings.Plugins.BatteryRenameHint">Enter a display name (press Enter or leave the field to save)</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryIgnoreDevice">Ignore device</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryRecoverIgnored">Restore</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryDeletePermanently">Delete permanently</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryDeletePermanentlyTitle">Permanently delete ignored device</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryDeletePermanentlyConfirm">Permanently delete “{0}”? This removes its ignored record, alias and icon preferences, card order and pin state, Flydigi custom cooling data, battery history, and its device-specific widgets from the active and saved layouts. Other devices and generic widgets are kept. If it reconnects later, it will be treated as a new device and its old data cannot be restored.</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryDeletePermanentlyDone">Permanently deleted {0}, removed {1} device-specific widgets, and cleared {2} carousel exclusions.</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryDeletePermanentlyFailed">Could not permanently delete {0}. It remains in the ignored list so you can retry after resolving the issue. {1}</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryRecover">Recover ignored devices</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryRecoverIgnoredHelp">For devices ignored by an older version, rescan connected devices. Devices listed here can be restored directly.</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryRescanIgnored">Rescan devices</sys:String>

@@ -119,6 +119,127 @@ public static class LayoutSettingsService
         }
     }
 
+    public static int RemoveDeviceBindingsFromBackup(string deviceKey)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(deviceKey);
+        var directory = Path.GetDirectoryName(LayoutFilePath)
+            ?? throw new InvalidOperationException("Layout directory cannot be resolved.");
+        var backupPath = Path.Combine(directory, BackupFileName);
+        if (!File.Exists(backupPath)) return 0;
+        LayoutDocument backup;
+        try
+        {
+            backup = JsonSerializer.Deserialize<LayoutDocument>(File.ReadAllText(backupPath, Encoding.UTF8), SerializerOptions)
+                ?? throw new InvalidDataException("Layout backup is empty.");
+            backup = LayoutDocumentNormalizer.Normalize(backup);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
+        {
+            DiagnosticsLogService.Write("layout-settings-device-removal-backup-read", exception, backupPath);
+            throw new IOException("The layout backup could not be read; device removal was not applied.", exception);
+        }
+
+        var result = WirelessBatteryDeviceLayoutRemoval.Remove(backup, deviceKey);
+        if (result.RemovedWidgetCount == 0 && result.ClearedCarouselExclusionCount == 0) return 0;
+        try
+        {
+            var json = JsonSerializer.Serialize(result.Document, SerializerOptions);
+            var temporaryPath = $"{backupPath}.{Guid.NewGuid():N}.tmp";
+            try
+            {
+                File.WriteAllText(temporaryPath, json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+                File.Move(temporaryPath, backupPath, overwrite: true);
+            }
+            finally
+            {
+                if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+            }
+            return result.RemovedWidgetCount;
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLogService.Write("layout-settings-device-removal-backup-write", exception, backupPath);
+            throw new IOException("The layout backup could not be updated; device removal was not applied.", exception);
+        }
+    }
+
+    public static (LayoutDocument ActiveLayout, int RemovedWidgetCount, int ClearedCarouselExclusionCount)
+        RemoveDeviceBindingsFromActiveAndBackup(string deviceKey, LayoutDocument activeLayout)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(deviceKey);
+        ArgumentNullException.ThrowIfNull(activeLayout);
+        var path = LayoutFilePath;
+        var directory = Path.GetDirectoryName(path)
+            ?? throw new InvalidOperationException("Layout directory cannot be resolved.");
+        var backupPath = Path.Combine(directory, BackupFileName);
+        var previousActive = File.Exists(path) ? ReadDeviceLayoutFile(path, "active") : null;
+        var backup = File.Exists(backupPath) ? ReadDeviceLayoutFile(backupPath, "backup") : null;
+        var activeResult = WirelessBatteryDeviceLayoutRemoval.Remove(activeLayout, deviceKey);
+        var backupResult = backup is null ? null : WirelessBatteryDeviceLayoutRemoval.Remove(backup, deviceKey);
+        var activeChanged = activeResult.RemovedWidgetCount > 0 || activeResult.ClearedCarouselExclusionCount > 0;
+        var backupChanged = backupResult is { } b && (b.RemovedWidgetCount > 0 || b.ClearedCarouselExclusionCount > 0);
+        if (!activeChanged && !backupChanged) return (activeLayout, 0, 0);
+
+        var changedBackupJson = backupChanged ? JsonSerializer.Serialize(backupResult!.Document, SerializerOptions) : null;
+        try
+        {
+            if (activeChanged)
+                WriteLayoutFileWithoutRotatingBackup(path, JsonSerializer.Serialize(activeResult.Document, SerializerOptions));
+            if (backupChanged)
+                WriteLayoutFileWithoutRotatingBackup(backupPath, changedBackupJson!);
+            return (activeResult.Document,
+                activeResult.RemovedWidgetCount + (backupChanged ? backupResult!.RemovedWidgetCount : 0),
+                activeResult.ClearedCarouselExclusionCount + (backupChanged ? backupResult!.ClearedCarouselExclusionCount : 0));
+        }
+        catch (Exception exception)
+        {
+            try
+            {
+                if (previousActive is not null) WriteLayoutFileWithoutRotatingBackup(path, JsonSerializer.Serialize(previousActive, SerializerOptions));
+                else if (File.Exists(path)) File.Delete(path);
+                if (backup is not null) WriteLayoutFileWithoutRotatingBackup(backupPath, JsonSerializer.Serialize(backup, SerializerOptions));
+                else if (File.Exists(backupPath)) File.Delete(backupPath);
+            }
+            catch (Exception rollbackException)
+            {
+                DiagnosticsLogService.Write("layout-settings-device-removal-rollback", rollbackException, directory);
+            }
+            DiagnosticsLogService.Write("layout-settings-device-removal-write", exception, directory);
+            throw new IOException("Active layout files could not be updated; device removal was not applied.", exception);
+        }
+    }
+
+    private static LayoutDocument ReadDeviceLayoutFile(string path, string kind)
+    {
+        try
+        {
+            var document = JsonSerializer.Deserialize<LayoutDocument>(File.ReadAllText(path, Encoding.UTF8), SerializerOptions)
+                ?? throw new InvalidDataException($"The {kind} layout is empty.");
+            return LayoutDocumentNormalizer.Normalize(document);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or InvalidDataException)
+        {
+            DiagnosticsLogService.Write($"layout-settings-device-removal-{kind}-read", exception, path);
+            throw new IOException($"The {kind} layout could not be read; device removal was not applied.", exception);
+        }
+    }
+
+    private static void WriteLayoutFileWithoutRotatingBackup(string path, string json)
+    {
+        var directory = Path.GetDirectoryName(path)!;
+        Directory.CreateDirectory(directory);
+        var temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.WriteAllText(temporaryPath, json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            File.Move(temporaryPath, path, overwrite: true);
+        }
+        finally
+        {
+            if (File.Exists(temporaryPath)) File.Delete(temporaryPath);
+        }
+    }
+
     internal static void WriteLayoutFile(
         string path,
         string json,

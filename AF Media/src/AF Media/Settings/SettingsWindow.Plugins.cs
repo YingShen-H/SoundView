@@ -446,6 +446,22 @@ public partial class SettingsWindow
             };
             AutomationProperties.SetAutomationId(restore, "BatteryRestore");
             AutomationProperties.SetName(restore, $"{device.Name} · {restore.Content}");
+            var permanentDelete = new Button
+            {
+                Content = Loc.Get("Settings.Plugins.BatteryDeletePermanently"),
+                Margin = new Thickness(6, 0, 0, 0),
+                Padding = new Thickness(9, 4, 9, 4),
+                VerticalAlignment = VerticalAlignment.Center,
+                Style = TryFindResource("SettingsActionButtonStyle") as Style
+            };
+            AutomationProperties.SetAutomationId(permanentDelete, "BatteryDeletePermanently");
+            AutomationProperties.SetName(permanentDelete, $"{device.Name} · {permanentDelete.Content}");
+            permanentDelete.Click += async (_, _) => await ConfirmPermanentDeviceRemovalAsync(device, permanentDelete);
+            var actions = new StackPanel { Orientation = Orientation.Horizontal };
+            actions.Children.Add(restore);
+            actions.Children.Add(permanentDelete);
+            Grid.SetColumn(actions, 1);
+            grid.Children.Add(actions);
             restore.Click += async (_, _) =>
             {
                 restore.IsEnabled = false;
@@ -463,8 +479,6 @@ public partial class SettingsWindow
                     restore.IsEnabled = true;
                 }
             };
-            Grid.SetColumn(restore, 1);
-            grid.Children.Add(restore);
             rows.Children.Add(row);
         }
 
@@ -516,6 +530,63 @@ public partial class SettingsWindow
         expander.Expanded += (_, _) => _ignoredDevicesExpanded = true;
         expander.Collapsed += (_, _) => _ignoredDevicesExpanded = false;
         WirelessBatterySettingsPanel.Children.Add(expander);
+    }
+
+    internal Task ConfirmPermanentDeviceRemovalAsync(KnownWirelessDeviceItem device, Button button) =>
+        ConfirmPermanentDeviceRemovalAsync(device, button, () => ConfirmPermanentDeviceRemovalAsync(device));
+
+    internal async Task ConfirmPermanentDeviceRemovalAsync(
+        KnownWirelessDeviceItem device,
+        Button button,
+        Func<Task<bool>> confirmRemoval)
+    {
+        button.IsEnabled = false;
+        try
+        {
+            var confirm = await confirmRemoval();
+            if (!confirm) return;
+
+            var removedWidgets = 0;
+            var clearedExclusions = 0;
+            await _wirelessBatteryPluginService.RemoveDevicePermanentlyAsync(device.Key, async () => await Dispatcher.InvokeAsync(() =>
+            {
+                var current = _coordinator.Current.Layout;
+                var savedResult = LayoutSettingsService.RemoveDeviceBindingsFromActiveAndBackup(device.Key, current);
+                if (!Equals(current, savedResult.ActiveLayout))
+                    _coordinator.ApplyLayoutWithoutSaving(savedResult.ActiveLayout);
+                removedWidgets = savedResult.RemovedWidgetCount;
+                clearedExclusions = savedResult.ClearedCarouselExclusionCount;
+                removedWidgets += LayoutPreviewConfigurationService.RemoveDeviceBindings(device.Key);
+            }, System.Windows.Threading.DispatcherPriority.Send));
+            ReloadLayoutPreviewConfigurations();
+            _layoutEditorViewModel?.Dispose();
+            _layoutEditorViewModel = null;
+            _layoutEditorSession = null;
+            _layoutEditorSelection = null;
+            SyncLayoutEditor();
+            RefreshWirelessBatterySettingsPanel();
+            SetPluginStatus(Loc.Get("Settings.Plugins.BatteryDeletePermanentlyDone", device.Name,
+                removedWidgets, clearedExclusions));
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLogService.Write("wireless-battery-permanent-removal-failed", exception, device.Key);
+            System.Windows.MessageBox.Show(Loc.Get("Settings.Plugins.BatteryDeletePermanentlyFailed", device.Name, exception.Message),
+                Loc.Get("Settings.Plugins.BatteryDeletePermanentlyTitle"), System.Windows.MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally
+        {
+            button.IsEnabled = true;
+        }
+    }
+
+    internal async Task<bool> ConfirmPermanentDeviceRemovalAsync(KnownWirelessDeviceItem device)
+    {
+        var message = Loc.Get("Settings.Plugins.BatteryDeletePermanentlyConfirm", device.Name);
+        return await Dispatcher.InvokeAsync(() => System.Windows.MessageBox.Show(this, message,
+                Loc.Get("Settings.Plugins.BatteryDeletePermanentlyTitle"), System.Windows.MessageBoxButton.YesNo,
+                MessageBoxImage.Warning, System.Windows.MessageBoxResult.No) == System.Windows.MessageBoxResult.Yes,
+            System.Windows.Threading.DispatcherPriority.Send);
     }
 
     private CardControl BuildComboSettingCard(

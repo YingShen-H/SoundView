@@ -673,6 +673,11 @@
   <sys:String x:Key="Settings.Plugins.BatteryRenameHint">輸入顯示名稱（按 Enter 或離開欄位儲存）</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryIgnoreDevice">忽略裝置</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryRecoverIgnored">恢復</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryDeletePermanently">徹底刪除</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryDeletePermanentlyTitle">徹底刪除已忽略裝置</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryDeletePermanentlyConfirm">確定徹底刪除「{0}」？此操作會刪除該裝置的忽略記錄、別名與圖示偏好、卡片排列與圖釘狀態、飛智自訂散熱配置、電量歷史，以及作用中與已儲存版面中綁定此裝置的專屬元件。其他裝置與通用元件會保留。裝置之後重新連線將視為新裝置處理，無法恢復舊資料。</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryDeletePermanentlyDone">已徹底刪除 {0}，移除 {1} 個裝置專屬元件並清理 {2} 個輪播排除項。</sys:String>
+  <sys:String x:Key="Settings.Plugins.BatteryDeletePermanentlyFailed">無法徹底刪除 {0}。裝置仍保留在已忽略清單中，可排除故障後重試。{1}</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryRecover">找回已忽略裝置</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryRecoverIgnoredHelp">若裝置來自舊版忽略記錄，請重新掃描已連線裝置；清單中的裝置可直接恢復。</sys:String>
   <sys:String x:Key="Settings.Plugins.BatteryRescanIgnored">重新掃描裝置</sys:String>

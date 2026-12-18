@@ -130,6 +130,14 @@ public sealed class SettingsCoordinator
         Publish(SettingsSection.Layout);
     }
 
+    public void ApplyLayoutWithoutSaving(LayoutDocument layout)
+    {
+        var normalized = LayoutDocumentNormalizer.Normalize(layout);
+        if (normalized == Current.Layout) return;
+        Current = Current with { Layout = normalized };
+        Publish(SettingsSection.Layout);
+    }
+
     public void SynchronizeLayout(LayoutDocument layout)
     {
         var normalized = LayoutDocumentNormalizer.Normalize(layout);
