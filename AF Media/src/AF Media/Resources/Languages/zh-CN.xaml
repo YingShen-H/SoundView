@@ -583,6 +583,8 @@
   <sys:String x:Key="Main.Plugin.BatterySleep">休眠</sys:String>
   <sys:String x:Key="Main.Plugin.BatteryWake">等待唤醒</sys:String>
   <sys:String x:Key="Main.Plugin.BatteryNoData">暂无电量数据</sys:String>
+  <sys:String x:Key="Main.Plugin.WirelessBatteryUnreadable">电量不可读</sys:String>
+  <sys:String x:Key="Main.Plugin.WirelessBatteryUnknownShort">未知</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryPopupTitle">无线外设</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatterySelectDevice">请选择设备</sys:String>
   <sys:String x:Key="Main.Plugin.MenuRescan">刷新设备</sys:String>

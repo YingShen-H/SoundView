@@ -584,6 +584,8 @@
   <sys:String x:Key="Main.Plugin.BatterySleep">Asleep</sys:String>
   <sys:String x:Key="Main.Plugin.BatteryWake">Waiting to wake</sys:String>
   <sys:String x:Key="Main.Plugin.BatteryNoData">No battery data</sys:String>
+  <sys:String x:Key="Main.Plugin.WirelessBatteryUnreadable">Battery unavailable</sys:String>
+  <sys:String x:Key="Main.Plugin.WirelessBatteryUnknownShort">Unknown</sys:String>
   <sys:String x:Key="Main.Plugin.WirelessBatteryPopupTitle">Wireless devices</sys:String>
   <sys:String x:Key="Settings.Layout.PropertyBatterySelectDevice">Select a device</sys:String>
   <sys:String x:Key="Main.Plugin.MenuRescan">Rescan devices</sys:String>

@@ -162,6 +162,8 @@ internal sealed partial class ComponentLayoutSurface
         battery.IsAsleep = matched?.Asleep == true;
         battery.BatteryPercent = offline || matched?.IsCooler == true ? null : matched?.Percent;
         battery.IsCharging = !offline && matched is { IsCooler: false, Charging: true };
+        var unreadable = !offline && matched?.Connected == true && WirelessBatteryLevelText.IsUnreadable(matched);
+        battery.BatteryStatusToolTip = unreadable ? Loc.Get("Main.Plugin.WirelessBatteryUnreadable") : null;
         if (offline && (_designMode || IsPreview))
         {
             battery.DisplayText = Loc.Get("Main.Plugin.WirelessBatteryOffline");
@@ -169,7 +171,9 @@ internal sealed partial class ComponentLayoutSurface
             return;
         }
         if (fixedDevice && (_designMode || IsPreview)) _designElements[battery.InstanceId].ToolTip = null;
-        battery.DisplayText = matched?.IsCooler == true ? matched.Cooler?.Rpm.ToString() ?? "—" : matched?.LevelText ?? "--%";
+        battery.DisplayText = matched?.IsCooler == true ? matched.Cooler?.Rpm.ToString() ?? "—"
+            : unreadable ? WirelessBatteryLevelText.Format(matched, compact: true)
+            : matched?.LevelText ?? "--%";
     }
 
     private void RegisterBatteryWidget(WirelessBatteryViewModel battery, FrameworkElement view)

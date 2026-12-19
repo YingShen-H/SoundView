@@ -787,7 +787,7 @@ public partial class SettingsWindow
             { Connected: true } => Loc.Get("Main.Plugin.WirelessBatteryConnected"),
             _ => Loc.Get("Main.Plugin.WirelessBatteryOffline")
         };
-        return string.Join(" · ", new[] { via, live?.LevelText, state }.Where(t => !string.IsNullOrWhiteSpace(t)));
+        return string.Join(" · ", new[] { via, WirelessBatteryLevelText.Format(live), state }.Where(t => !string.IsNullOrWhiteSpace(t)));
     }
 
     private Border BuildWirelessDevicePreferenceCard(

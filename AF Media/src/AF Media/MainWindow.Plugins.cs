@@ -1095,10 +1095,11 @@ public partial class MainWindow
         public bool HasForecast => IsConnected && !IsAsleep && (IsCharging
             ? CurrentPercent < 100 && ChargeRatePerHour is > 0
             : CurrentPercent > 0 && DischargeRatePerHour is > 0);
-        public string OverviewRemaining => TimeRemainingVisibility == Visibility.Visible ? TimeRemainingText :
-            CurrentPercent is null ? Loc.Get("Main.Plugin.BatteryNoData") : string.Empty;
+        public string OverviewRemaining => TimeRemainingVisibility == Visibility.Visible ? TimeRemainingText : string.Empty;
         public Visibility BatteryVisibility => Cooler is null ? Visibility.Visible : Visibility.Collapsed;
         public Visibility CoolerVisibility => Cooler is null ? Visibility.Collapsed : Visibility.Visible;
+        public Visibility BatteryProgressVisibility => CurrentPercent is >= 0 and <= 100 ? Visibility.Visible : Visibility.Collapsed;
+        public double BatteryPercentFontSize => CurrentPercent is >= 0 and <= 100 ? 25 : 16;
 
         internal static WirelessBatteryPopupItem FromDevice(
             WirelessDeviceBatteryInfo device,
@@ -1234,7 +1235,7 @@ public partial class MainWindow
             _ => Loc.Get("Main.Plugin.WirelessBatteryOffline")
         };
 
-        internal static string FormatLevel(WirelessDeviceBatteryInfo device) => device.LevelText;
+        internal static string FormatLevel(WirelessDeviceBatteryInfo device) => WirelessBatteryLevelText.Format(device);
 
         private static string FormatRelativeTime(long? measuredAt, long nowSec)
         {

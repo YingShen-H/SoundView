@@ -794,6 +794,39 @@ public sealed class ComponentLayoutSurfaceTests
     }
 
     [STATestMethod]
+    public void ConnectedDeviceWithoutBatteryReadingShowsUnknownAndReadableTooltip()
+    {
+        _ = Application.Current ?? new Application();
+        Application.Current!.Resources["Main.Plugin.WirelessBatteryUnreadable"] = "电量不可读";
+        Application.Current.Resources["Main.Plugin.WirelessBatteryUnknownShort"] = "未知";
+        var baseline = LayoutDefaultTemplates.LoadDocument().Horizontal;
+        var container = baseline.Containers.First(c => c.ContainerKind == LayoutContainerKind.Static) with
+        {
+            GridBounds = new LayoutGridRect(0, 0, 12, 5),
+            PrimarySlot = new LayoutSlot("content", [BatteryWidget("mg10", new(0, 0, 12, 5))])
+        };
+        using var surface = new ComponentLayoutSurface();
+        surface.Apply(baseline with { Containers = [container], CollapseContainers = [] }, pointerNear: false);
+        surface.SetWirelessBatterySnapshot(WirelessDeviceBatterySnapshot.Empty with
+        {
+            Devices = [new WirelessDeviceBatteryInfo("mg10", "XIBERIA MG-10", "2.4 GHz 接收器",
+                "headset", null, null, null, false, false, false, true)]
+        });
+
+        surface.Measure(new Size(300, 100));
+        surface.Arrange(new Rect(0, 0, 300, 100));
+        surface.UpdateLayout();
+        var button = EnumerateVisualDescendants(surface).OfType<Button>().Single(item => item.Name == "BatteryButton");
+        var viewModel = (WirelessBatteryViewModel)button.DataContext;
+
+        Assert.AreEqual("未知", viewModel.DisplayText);
+        Assert.IsTrue(viewModel.IsConnected);
+        Assert.IsNull(viewModel.BatteryPercent);
+        Assert.AreEqual(AFMedia.Services.Localization.Get("Main.Plugin.WirelessBatteryUnreadable"),
+            viewModel.BatteryStatusToolTip);
+    }
+
+    [STATestMethod]
     public void InputDeviceWidgetClickAndWheelRaiseLayoutEvents()
     {
         _ = Application.Current ?? new Application();

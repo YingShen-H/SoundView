@@ -38,6 +38,7 @@ public partial class WirelessBatteryViewModel : ComponentViewModelBase
     [ObservableProperty] private bool isAsleep;
     [ObservableProperty] private string? deviceKey;
     [ObservableProperty] private string? deviceName;
+    [ObservableProperty] private string? batteryStatusToolTip;
     [ObservableProperty] private int? batteryPercent;
     [ObservableProperty] private int lowBatteryThreshold = 15;
     [ObservableProperty] private bool colorByBatteryLevel = true;

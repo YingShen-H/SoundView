@@ -579,6 +579,26 @@ public sealed class WirelessBatteryPluginTests
     }
 
     [TestMethod]
+    public void UnknownWirelessBatteryIsShownAsUnavailableInsteadOfZeroPercent()
+    {
+        var device = new WirelessDeviceBatteryInfo("xiberia:mg10", "XIBERIA MG-10", "2.4 GHz receiver",
+            "headset", null, null, null, false, false, false, true);
+
+        Assert.IsTrue(AFMedia.Services.WirelessBatteryLevelText.IsUnreadable(device));
+        Assert.AreEqual(AFMedia.Services.Localization.Get("Main.Plugin.WirelessBatteryUnreadable"),
+            AFMedia.Services.WirelessBatteryLevelText.Format(device));
+        Assert.AreEqual(AFMedia.Services.Localization.Get("Main.Plugin.WirelessBatteryUnknownShort"),
+            AFMedia.Services.WirelessBatteryLevelText.Format(device, compact: true));
+        Assert.IsFalse(AFMedia.Services.WirelessBatteryLevelText.IsUnreadable(device with { Percent = 48 }));
+        Assert.AreEqual("48%", AFMedia.Services.WirelessBatteryLevelText.Format(device with { Percent = 48 }));
+        Assert.IsFalse(AFMedia.Services.WirelessBatteryLevelText.IsUnreadable(device with { Percent = 0 }));
+        Assert.AreEqual("0%", AFMedia.Services.WirelessBatteryLevelText.Format(device with { Percent = 0 }));
+        Assert.IsFalse(AFMedia.Services.WirelessBatteryLevelText.IsUnreadable(device with { Connected = false }));
+        Assert.IsFalse(AFMedia.Services.WirelessBatteryLevelText.IsUnreadable(device with { Connected = false, Asleep = true }));
+        Assert.IsFalse(AFMedia.Services.WirelessBatteryLevelText.IsUnreadable(device with { Connected = true, Asleep = true }));
+    }
+
+    [TestMethod]
     public void WirelessDeviceBatteryInfoDeserializesDpiStatsAndHistory12h()
     {
         const string json = """
