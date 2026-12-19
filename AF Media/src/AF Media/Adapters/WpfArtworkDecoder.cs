@@ -45,8 +45,10 @@ internal sealed class WpfArtworkDecoder : IArtworkDecoder
         bitmap.DecodePixelWidth = DecodeWidth;
         bitmap.StreamSource = memoryStream;
         bitmap.EndInit();
-        bitmap.Freeze();
-        return new ArtworkDecodeResult(new WpfArtworkImage(bitmap), fingerprint);
+        // 即使使用 OnLoad，BitmapImage 仍引用原图流。封面缓存只保留解码后的缩略图像素。
+        var thumbnail = new WriteableBitmap(bitmap);
+        thumbnail.Freeze();
+        return new ArtworkDecodeResult(new WpfArtworkImage(thumbnail), fingerprint);
     }
 
     private static async Task<bool> CopyBoundedAsync(

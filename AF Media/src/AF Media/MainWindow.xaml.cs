@@ -61,6 +61,8 @@ public partial class MainWindow : Window
     // The window owns these timers; OnClosed stops them before disposing services.
     private readonly DispatcherTimer _environmentRecoveryTimer;
     private readonly DispatcherTimer _pointerLeaveMonitorTimer;
+    private readonly DispatcherTimer _memoryMaintenanceTimer;
+    private readonly DispatcherTimer _startupTrimTimer;
     private MetricSettings _metricSettings;
     private WindowSettings _windowSettings;
     private PlacementSettings _placementSettings;
@@ -178,7 +180,7 @@ public partial class MainWindow : Window
         // startup allocation peak, then every 5 minutes. Each visible-period GC
         // pauses rendering briefly (~0.1-0.2s) at long intervals, which does not
         // affect playback or editor functionality.
-        var memoryMaintenanceTimer = new DispatcherTimer(
+        _memoryMaintenanceTimer = new DispatcherTimer(
             TimeSpan.FromMinutes(5),
             DispatcherPriority.Background,
             (_, _) =>
@@ -191,8 +193,7 @@ public partial class MainWindow : Window
                 MemoryCaretaker.CollectAndTrim();
             },
             Dispatcher);
-        memoryMaintenanceTimer.Start();
-        var startupTrimTimer = new DispatcherTimer(
+        _startupTrimTimer = new DispatcherTimer(
             TimeSpan.FromSeconds(30),
             DispatcherPriority.Background,
             (sender, _) =>
@@ -206,7 +207,6 @@ public partial class MainWindow : Window
                 MemoryCaretaker.CollectAndTrim();
             },
             Dispatcher);
-        startupTrimTimer.Start();
         _metricsTimer = new DispatcherTimer(
             TimeSpan.FromSeconds(2.5),
             DispatcherPriority.Background,
@@ -400,6 +400,9 @@ public partial class MainWindow : Window
         // 顺序很重要：先停止回调源，再解除宿主/钩子，最后释放 COM 与服务。
         // Order matters: stop callback sources, detach the host/hooks, then dispose services.
         _isClosed = true;
+        // 切换悬浮与任务栏模式会重建窗口，调度器不能继续持有旧窗口。
+        _memoryMaintenanceTimer.Stop();
+        _startupTrimTimer.Stop();
         DisposePlugins();
         DisposeMonitorBinding();
         _positionTimer.Stop();
