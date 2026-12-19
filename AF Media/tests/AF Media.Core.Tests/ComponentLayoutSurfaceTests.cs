@@ -660,7 +660,7 @@ public sealed class ComponentLayoutSurfaceTests
     }
 
     [TestMethod]
-    public void CarouselDeviceListExcludesSleepingDisconnectedAndHiddenDevices()
+    public void CarouselDeviceListExcludesUnavailableAndUnreadableBatteryDevicesButKeepsZeroAndCooler()
     {
         var active = new WirelessDeviceBatteryInfo("active", "Mouse", "USB", "mouse", 37,
             null, null, false, false, false, true);
@@ -669,6 +669,10 @@ public sealed class ComponentLayoutSurfaceTests
             active,
             active with { Key = "sleeping", Asleep = true },
             active with { Key = "disconnected", Connected = false },
+            active with { Key = "unknown", Percent = null, Level = null },
+            active with { Key = "zero", Percent = 0 },
+            active with { Key = "level-only", Percent = null, Level = "48%" },
+            active with { Key = "fan", Kind = "cooler", Percent = null, Level = null },
             active with { Key = "hidden" },
             active with { Key = "next" }
         };
@@ -680,7 +684,7 @@ public sealed class ComponentLayoutSurfaceTests
         var actual = ComponentLayoutSurface.GetAvailableCarouselDevices(settings, devices)
             .Select(device => device.Key).ToArray();
 
-        CollectionAssert.AreEqual(new[] { "active", "next" }, actual);
+        CollectionAssert.AreEqual(new[] { "active", "zero", "level-only", "fan", "next" }, actual);
     }
 
     [STATestMethod]
@@ -708,7 +712,7 @@ public sealed class ComponentLayoutSurfaceTests
             Devices =
             [
                 first,
-                first with { Key = "second", Connected = false, Asleep = true },
+                first with { Key = "unknown", Percent = null, Level = null },
                 first with { Key = "third" }
             ]
         });
@@ -775,7 +779,8 @@ public sealed class ComponentLayoutSurfaceTests
         var keyboard = mouse with { Key = "keyboard", Name = "Keyboard", Kind = "keyboard", Percent = 35 };
         var buds = mouse with { Key = "buds", Name = "Buds", Kind = "earbuds", Percent = 86, Charging = true };
         var hidden = mouse with { Key = "hidden" };
-        var snapshot = WirelessDeviceBatterySnapshot.Empty with { Devices = [hidden, mouse, keyboard, buds] };
+        var unknown = mouse with { Key = "unknown", Name = "Unknown device", Percent = null, Level = null };
+        var snapshot = WirelessDeviceBatterySnapshot.Empty with { Devices = [hidden, mouse, keyboard, unknown, buds] };
         surface.SetWirelessBatterySnapshot(snapshot);
         Dictionary<string, Button> Buttons()
         {
@@ -811,7 +816,10 @@ public sealed class ComponentLayoutSurfaceTests
         Scroll("fixed", -120);
         Assert.AreEqual("hidden", Vm("mouse").DeviceKey);
         Assert.AreEqual("buds", Vm("fixed").DeviceKey);
-        surface.SetWirelessBatterySnapshot(snapshot with { Devices = [buds, keyboard with { Asleep = true, Percent = 34 }, mouse] });
+        surface.SetWirelessBatterySnapshot(snapshot with
+        {
+            Devices = [buds, unknown, keyboard with { Asleep = true, Percent = 34 }, mouse]
+        });
         surface.Apply(profile, pointerNear: false);
         buttons = Buttons();
         Assert.AreEqual("buds", Vm("first").DeviceKey);
@@ -824,12 +832,17 @@ public sealed class ComponentLayoutSurfaceTests
         Assert.AreEqual("buds", Vm("first").DeviceKey, "反向滚动也应跳过休眠键盘。");
         surface.SetWirelessBatterySnapshot(snapshot with
         {
-            Devices = [hidden, mouse with { Connected = false }, keyboard with { Asleep = true }]
+            Devices = [hidden, mouse with { Connected = false }, keyboard with { Asleep = true }, unknown]
         });
-        Assert.IsNull(Vm("first").DeviceKey, "无已连接且未休眠的设备时，不显示休眠或断连设备。");
+        Assert.IsNull(Vm("first").DeviceKey, "无有读数且可用的设备时，不显示休眠、断连或未知电量设备。");
         surface.SetWirelessBatterySnapshot(snapshot with { Devices = [keyboard] });
         Assert.AreEqual("keyboard", Vm("first").DeviceKey, "设备恢复在线且唤醒后重新加入轮播。");
         Assert.IsFalse(Vm("first").IsAsleep);
+        surface.SetWirelessBatterySnapshot(snapshot with { Devices = [unknown] });
+        Assert.IsNull(Vm("first").DeviceKey, "未知电量设备不应单独占据轮播组件。");
+        surface.SetWirelessBatterySnapshot(snapshot with { Devices = [unknown with { Percent = 17 }] });
+        Assert.AreEqual("unknown", Vm("first").DeviceKey, "电量读数恢复后设备应重新加入轮播。");
+        Assert.AreEqual("17%", Vm("first").DisplayText);
         surface.SetWirelessBatterySnapshot(snapshot with { Devices = [hidden, buds] });
         Assert.AreEqual("buds", Vm("first").DeviceKey);
         Scroll("first", 120);
@@ -850,7 +863,8 @@ public sealed class ComponentLayoutSurfaceTests
         var container = baseline.Containers.First(c => c.ContainerKind == LayoutContainerKind.Static) with
         {
             GridBounds = new LayoutGridRect(0, 0, 12, 5),
-            PrimarySlot = new LayoutSlot("content", [BatteryWidget("mg10", new(0, 0, 12, 5))])
+            PrimarySlot = new LayoutSlot("content", [BatteryWidget("mg10", new(0, 0, 12, 5),
+                new(WirelessBatteryMatchMode.SpecificDevice, WirelessDeviceCategory.Headset, "mg10", "XIBERIA MG-10"))])
         };
         using var surface = new ComponentLayoutSurface();
         surface.Apply(baseline with { Containers = [container], CollapseContainers = [] }, pointerNear: false);

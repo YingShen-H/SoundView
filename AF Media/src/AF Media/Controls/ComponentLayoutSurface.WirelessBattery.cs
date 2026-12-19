@@ -32,7 +32,8 @@ internal sealed partial class ComponentLayoutSurface
         GetCarouselDevices(settings, devices).Where(IsCarouselDeviceAvailable).ToArray();
 
     private static bool IsCarouselDeviceAvailable(WirelessDeviceBatteryInfo device) =>
-        device.Connected && !device.Asleep;
+        device.Connected && !device.Asleep &&
+        (device.IsCooler || !WirelessBatteryLevelText.IsUnreadable(device));
 
     private void AutomaticBattery_OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
