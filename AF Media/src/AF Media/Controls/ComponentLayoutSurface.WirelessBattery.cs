@@ -27,6 +27,13 @@ internal sealed partial class ComponentLayoutSurface
             .DistinctBy(device => device.Key, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
+    internal static IReadOnlyList<WirelessDeviceBatteryInfo> GetAvailableCarouselDevices(
+        WirelessBatteryPluginSettings settings, IReadOnlyList<WirelessDeviceBatteryInfo> devices) =>
+        GetCarouselDevices(settings, devices).Where(IsCarouselDeviceAvailable).ToArray();
+
+    private static bool IsCarouselDeviceAvailable(WirelessDeviceBatteryInfo device) =>
+        device.Connected && !device.Asleep;
+
     private void AutomaticBattery_OnPreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
         if (_designMode || _disposed || e.Delta == 0 ||
@@ -70,13 +77,13 @@ internal sealed partial class ComponentLayoutSurface
 
     private static IReadOnlyList<WirelessDeviceBatteryInfo> IncludedDevices(WirelessBatteryViewModel battery,
         IReadOnlyList<WirelessDeviceBatteryInfo> devices) =>
-        battery.Settings.ExcludedDeviceKeys is { Length: > 0 } excluded
-            ? devices.Where(device => !excluded.Contains(device.Key, StringComparer.OrdinalIgnoreCase)).ToArray()
-            : devices;
+        devices.Where(device => IsCarouselDeviceAvailable(device) &&
+            (battery.Settings.ExcludedDeviceKeys is not { Length: > 0 } excluded ||
+             !excluded.Contains(device.Key, StringComparer.OrdinalIgnoreCase))).ToArray();
 
     private IReadOnlyList<WirelessDeviceBatteryInfo> OrderedCarouselDevices()
     {
-        var visible = GetCarouselDevices(_wirelessBatterySettings, _wirelessBatterySnapshot.Devices);
+        var visible = GetAvailableCarouselDevices(_wirelessBatterySettings, _wirelessBatterySnapshot.Devices);
         if (_carouselDevices.Count == 0 || visible.Count < 2) return visible;
 
         // Keep the previous wheel order when the plugin reorders a poll. Newly
