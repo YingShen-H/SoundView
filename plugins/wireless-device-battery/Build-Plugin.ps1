@@ -73,15 +73,32 @@ Replace-SourceText 'src/history.rs' @'
     }
 }
 '@
-# Register the additional keyboard driver in both full and receiver-only scans.
-Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'lofree.rs') -Destination (Join-Path $src 'src/drivers/lofree.rs')
+# 仅在导出的上游副本中接入插件驱动，完整扫描与快速扫描共用识别逻辑。
+foreach ($driver in 'lofree','flydigi_v1','xiberia_actions','receiver_identity') {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot "$driver.rs") -Destination (Join-Path $src "src/drivers/$driver.rs")
+}
 Replace-SourceText 'src/drivers/mod.rs' 'pub mod sonix;' @'
 pub mod sonix;
 pub mod lofree;
+mod flydigi_v1;
+mod xiberia_actions;
+pub mod receiver_identity;
 '@
 Replace-SourceText 'src/device.rs' '    drivers::sonix::poll(&mut ctx);' @'
     drivers::sonix::poll(&mut ctx);
     drivers::lofree::poll(&mut ctx);
+'@
+Replace-SourceText 'src/device.rs' @'
+    drivers::generic::poll(&mut ctx);
+    ctx.out
+'@ @'
+    drivers::generic::poll(&mut ctx);
+    drivers::receiver_identity::poll(&mut ctx);
+    ctx.out
+'@
+Replace-SourceText 'src/device.rs' '    drivers::xinput::poll(&mut ctx);' @'
+    drivers::xinput::poll(&mut ctx);
+    drivers::receiver_identity::poll(&mut ctx);
 '@
 # A sleeping receiver slot reports the paired serial, even when the mouse does not reply.
 # The standalone taskbar app deliberately uses a slot key. Only the plugin uses the unit key here.
@@ -103,8 +120,8 @@ Copy-Item -LiteralPath (Join-Path $root 'src/SoundView/icon.ico') -Destination (
 [IO.File]::WriteAllText((Join-Path $src 'VERSION'), $manifest.version)
 Push-Location -LiteralPath $src
 try {
-    & $cargo test --locked --release --lib drivers::lofree::
-    if ($LASTEXITCODE) { throw 'Lofree receiver tests failed.' }
+    & $cargo test --locked --release --lib -- drivers::lofree:: drivers::flydigi drivers::xiberia drivers::receiver_identity::
+    if ($LASTEXITCODE) { throw '无线接收器驱动测试失败。' }
     & $cargo test --locked --release --bin SoundView
     if ($LASTEXITCODE) { throw 'Battery plugin tests failed.' }
     & $cargo build --locked --release --bin SoundView

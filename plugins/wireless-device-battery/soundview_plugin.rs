@@ -601,6 +601,20 @@ fn sleeping_reading(mut status: DeviceStatus, history: &History, keep_secs: u64,
     })
 }
 
+// 接收器占位只描述当前接口，换回空间站读数后不能再保留一张休眠卡。
+// 反向切换只淘汰该次快照中缺席的飞智来源，不迁移 UID、读数或历史。
+fn replaced_receiver_source(previous: &DeviceStatus, current: &DeviceStatus) -> bool {
+    if previous.kind != DeviceKind::Gamepad || current.kind != DeviceKind::Gamepad
+        || previous.hw != Some((0x045e, 0x028e)) || current.hw != previous.hw
+    {
+        return false;
+    }
+    let native = |s: &DeviceStatus| s.key.starts_with("flydigi:station:") || s.key == "flydigi:028e";
+    let receiver = |s: &DeviceStatus| s.key.starts_with("flydigi:receiver:")
+        && s.receiver.as_ref().is_none_or(|r| r.only_receiver);
+    (receiver(previous) && native(current)) || (native(previous) && receiver(current))
+}
+
 fn update_tracked(
     tracked: &mut BTreeMap<String, TrackedDevice>,
     polled: Vec<DeviceStatus>,
@@ -696,6 +710,14 @@ fn update_tracked(
         .collect();
 
     for key in missing_keys {
+        if let Some(old) = tracked.get(&key)
+            && (key.starts_with("flydigi:receiver:") || key.starts_with("flydigi:station:") || key == "flydigi:028e")
+            && seen_keys.iter().filter_map(|id| tracked.get(id))
+                .any(|new| replaced_receiver_source(&old.status, &new.status))
+        {
+            tracked.remove(&key);
+            continue;
+        }
         let Some(entry) = tracked.get_mut(&key) else {
             continue;
         };
@@ -1364,6 +1386,20 @@ mod tests {
         let current = &devices["logi:unit:one"].status;
         assert_eq!(current.percent, 25);
         assert!(!current.asleep);
+    }
+
+    #[test]
+    fn only_a_flydigi_source_switch_retires_the_old_card() {
+        let pad = DeviceStatus {
+            key: "flydigi:receiver:container:one".into(), kind: DeviceKind::Gamepad,
+            hw: Some((0x045e, 0x028e)), ..Default::default()
+        };
+        let station = DeviceStatus { key: "flydigi:station:pad".into(), percent: 60, ..pad.clone() };
+        assert!(replaced_receiver_source(&pad, &station));
+        assert!(replaced_receiver_source(&station, &pad));
+        assert!(!replaced_receiver_source(&pad, &DeviceStatus { key: "xinput:0:0".into(), ..station.clone() }));
+        assert!(!replaced_receiver_source(&pad, &DeviceStatus { hw: Some((0x37d7, 0x2502)), ..station.clone() }));
+        assert!(!replaced_receiver_source(&pad, &DeviceStatus { key: "flydigi:receiver:container:two".into(), ..pad.clone() }));
     }
 
     #[test]
