@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Threading;
 using AFMedia.Components.BuiltIn.Audio;
 
 namespace AFMedia.Components.Wpf.BuiltIn.Spectrum;
@@ -13,11 +14,24 @@ public partial class SpectrumView : UserControl
 public sealed class SpectrumBars : FrameworkElement
 {
     private readonly float[] _values = new float[SpectrumSettings.MaximumBandCount];
+    private readonly float[] _pendingValues = new float[SpectrumSettings.MaximumBandCount];
+    private readonly DispatcherTimer _pendingRenderTimer;
     private long _lastRenderTick;
+    private bool _hasPendingValues;
+
+    public SpectrumBars()
+    {
+        _pendingRenderTimer = new DispatcherTimer(DispatcherPriority.Render, Dispatcher);
+        _pendingRenderTimer.Tick += OnPendingRenderTimerTick;
+        Unloaded += OnUnloaded;
+    }
 
     public static readonly DependencyProperty ValuesProperty = DependencyProperty.Register(
         nameof(Values), typeof(IReadOnlyList<float>), typeof(SpectrumBars),
         new FrameworkPropertyMetadata(Array.Empty<float>(), OnValuesChanged));
+    public static readonly DependencyProperty ValuesRevisionProperty = DependencyProperty.Register(
+        nameof(ValuesRevision), typeof(int), typeof(SpectrumBars),
+        new FrameworkPropertyMetadata(0, OnValuesRevisionChanged));
     public static readonly DependencyProperty BandCountProperty = DependencyProperty.Register(
         nameof(BandCount), typeof(int), typeof(SpectrumBars), new FrameworkPropertyMetadata(SpectrumSettings.DefaultBandCount, FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty RefreshRateHzProperty = DependencyProperty.Register(
@@ -28,6 +42,7 @@ public sealed class SpectrumBars : FrameworkElement
         nameof(BarBrush), typeof(Brush), typeof(SpectrumBars), new FrameworkPropertyMetadata(Brushes.Transparent, FrameworkPropertyMetadataOptions.AffectsRender));
 
     public IReadOnlyList<float> Values { get => (IReadOnlyList<float>)GetValue(ValuesProperty); set => SetValue(ValuesProperty, value); }
+    public int ValuesRevision { get => (int)GetValue(ValuesRevisionProperty); set => SetValue(ValuesRevisionProperty, value); }
     public int BandCount { get => (int)GetValue(BandCountProperty); set => SetValue(BandCountProperty, value); }
     public int RefreshRateHz { get => (int)GetValue(RefreshRateHzProperty); set => SetValue(RefreshRateHzProperty, value); }
     public int SensitivityPercent { get => (int)GetValue(SensitivityPercentProperty); set => SetValue(SensitivityPercentProperty, value); }
@@ -36,15 +51,86 @@ public sealed class SpectrumBars : FrameworkElement
     private static void OnValuesChanged(DependencyObject target, DependencyPropertyChangedEventArgs args) =>
         ((SpectrumBars)target).UpdateValues(args.NewValue as IReadOnlyList<float> ?? Array.Empty<float>());
 
+    private static void OnValuesRevisionChanged(DependencyObject target, DependencyPropertyChangedEventArgs args) =>
+        ((SpectrumBars)target).UpdateValues(((SpectrumBars)target).Values);
+
     private void UpdateValues(IReadOnlyList<float> values)
     {
         var refreshRate = Math.Clamp(RefreshRateHz, 5, 30);
         var now = Environment.TickCount64;
-        if (now - _lastRenderTick < 1_000 / refreshRate) return;
+        var count = Math.Min(values.Count, _pendingValues.Length);
+        var hasSignal = false;
+        for (var index = 0; index < _pendingValues.Length; index++)
+        {
+            var value = index < count
+                ? Math.Clamp(values[index] * SensitivityPercent / 100f, 0, 1)
+                : 0;
+            _pendingValues[index] = value;
+            hasSignal |= value > 0;
+        }
+
+        // 静音清屏不受节流限制；连续静音则跳过冗余绘制。
+        if (!hasSignal)
+        {
+            _pendingRenderTimer.Stop();
+            _hasPendingValues = false;
+            if (Array.Exists(_values, value => value > 0))
+            {
+                Array.Clear(_values);
+                _lastRenderTick = now;
+                InvalidateVisual();
+            }
+
+            return;
+        }
+
+        _hasPendingValues = true;
+        var interval = 1_000 / refreshRate;
+        var elapsed = now - _lastRenderTick;
+        if (elapsed >= interval)
+        {
+            ApplyPendingValues(now);
+            return;
+        }
+
+        _pendingRenderTimer.Stop();
+        _pendingRenderTimer.Interval = TimeSpan.FromMilliseconds(Math.Max(1, interval - elapsed));
+        _pendingRenderTimer.Start();
+    }
+
+    private void OnPendingRenderTimerTick(object? sender, EventArgs args)
+    {
+        _pendingRenderTimer.Stop();
+        if (!_hasPendingValues)
+        {
+            return;
+        }
+
+        var now = Environment.TickCount64;
+        var interval = 1_000 / Math.Clamp(RefreshRateHz, 5, 30);
+        var elapsed = now - _lastRenderTick;
+        if (elapsed < interval)
+        {
+            _pendingRenderTimer.Interval = TimeSpan.FromMilliseconds(Math.Max(1, interval - elapsed));
+            _pendingRenderTimer.Start();
+            return;
+        }
+
+        ApplyPendingValues(now);
+    }
+
+    private void ApplyPendingValues(long now)
+    {
+        Array.Copy(_pendingValues, _values, _values.Length);
+        _hasPendingValues = false;
         _lastRenderTick = now;
-        for (var index = 0; index < _values.Length; index++)
-            _values[index] = index < values.Count ? Math.Clamp(values[index] * SensitivityPercent / 100f, 0, 1) : 0;
         InvalidateVisual();
+    }
+
+    private void OnUnloaded(object sender, RoutedEventArgs args)
+    {
+        _pendingRenderTimer.Stop();
+        _hasPendingValues = false;
     }
 
     protected override void OnRender(DrawingContext drawingContext)

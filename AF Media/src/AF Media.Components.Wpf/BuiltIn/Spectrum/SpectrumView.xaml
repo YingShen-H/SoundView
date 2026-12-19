@@ -5,6 +5,7 @@
              VerticalContentAlignment="Stretch"
              xmlns:local="clr-namespace:AFMedia.Components.Wpf.BuiltIn.Spectrum">
   <local:SpectrumBars Values="{Binding Values}"
+                      ValuesRevision="{Binding ValuesRevision}"
                       BandCount="{Binding Settings.BandCount}"
                       RefreshRateHz="{Binding Settings.RefreshRateHz}"
                       SensitivityPercent="{Binding Settings.SensitivityPercent}"

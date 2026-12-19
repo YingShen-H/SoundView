@@ -34,8 +34,8 @@ public sealed partial class MainWindow
     private int _lastAppliedBlurRadius = -1;
     private WriteableBitmap? _backdropBitmap;
     private readonly HashSet<string> _pendingSnapshotFiles = [];
-    private static readonly TimeSpan LiveBackdropRefreshInterval = TimeSpan.FromMilliseconds(45);
-    private static readonly TimeSpan HeaderContrastPollInterval = TimeSpan.FromMilliseconds(220);
+    private static readonly TimeSpan LiveBackdropRefreshInterval = TimeSpan.FromMilliseconds(100);
+    private static readonly TimeSpan HeaderContrastPollInterval = TimeSpan.FromMilliseconds(500);
     private readonly SnapshotCaptureSchedule _snapshotCaptureSchedule = new();
     private RectInt32? _snapshotCaptureBounds;
     private DispatcherQueueTimer? _liveBackdropTimer;
@@ -585,48 +585,46 @@ public sealed partial class MainWindow
 
     private void StopLiveBackdropTimer() => _liveBackdropTimer?.Stop();
 
+    private bool CanRefreshLiveBackdrop() =>
+        !_isWindowClosed && !_isHiddenToTray && !_isParkedOffscreen && !_snapshotWindowHidden
+        && !_panelOperationPending && _visibilityMotion == PanelVisibilityMotion.None
+        && _panelAnimator?.IsRunning != true && _snapshotCaptureCancellation is null
+        && _blurUpdateCancellation is null && ShouldUseLiveBackdropRefresh()
+        && _backdropBitmap is not null && ReferenceEquals(DesktopSnapshotImage.Source, _backdropBitmap);
+
     private async Task RefreshLiveBackdropTickAsync()
     {
-        if (_isWindowClosed
-            || _isHiddenToTray
-            || _isParkedOffscreen
-            || _snapshotWindowHidden
-            || _panelOperationPending
-            || _visibilityMotion != PanelVisibilityMotion.None
-            || _panelAnimator?.IsRunning == true
-            || _snapshotCaptureCancellation is not null
-            || _blurUpdateCancellation is not null
-            || !ShouldUseLiveBackdropRefresh()
-            || DesktopSnapshotImage.Source is null)
-        {
-            return;
-        }
-
-        if (Interlocked.CompareExchange(ref _liveBackdropCaptureInProgress, 1, 0) != 0)
+        if (!CanRefreshLiveBackdrop() || _snapshotCaptureBounds is not { } bounds
+            || Interlocked.CompareExchange(ref _liveBackdropCaptureInProgress, 1, 0) != 0)
         {
             return;
         }
 
         try
         {
+            var view = GetCurrentWindowRect();
             var radius = LiveRouteState.PanelBlurRadius;
+            var capture = _snapshotCaptureVersion;
+            var blur = _blurUpdateVersion;
+            var panel = _panelOperationVersion;
             var frame = await DesktopSnapshotService.CaptureLiveFrameAsync(
-                radius,
-                _windowHandle,
-                CancellationToken.None);
-            if (frame is null
-                || _isWindowClosed
-                || _isHiddenToTray
-                || _isParkedOffscreen
-                || _snapshotWindowHidden
-                || _panelOperationPending
-                || !ShouldUseSnapshotBackdrop())
+                bounds, view, radius, _windowHandle, CancellationToken.None, _lastAppliedBlurRadius);
+            // 捕获期间可能已切页、移动、调整强度或收起窗口，旧帧不能覆盖新页面。
+            if (frame is null || !CanRefreshLiveBackdrop() || _backdropBitmap is not { } bitmap
+                || capture != _snapshotCaptureVersion || blur != _blurUpdateVersion || panel != _panelOperationVersion
+                || radius != LiveRouteState.PanelBlurRadius || !_snapshotCaptureBounds.Equals(bounds)
+                || bitmap.PixelWidth != bounds.Width || bitmap.PixelHeight != bounds.Height
+                || !view.Equals(GetCurrentWindowRect()))
             {
                 return;
             }
 
+            using (var stream = bitmap.PixelBuffer.AsStream())
+            {
+                if (!DesktopSnapshotService.TryApplyLiveFrame(frame, stream)) return;
+            }
+            bitmap.Invalidate();
             _lastAppliedBlurRadius = radius;
-            ApplyBackdropFrame(frame);
         }
         catch (OperationCanceledException)
         {

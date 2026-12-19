@@ -23,6 +23,7 @@ using AFMedia.ViewModels;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Threading;
 using ComponentMetricKind = AFMedia.Components.BuiltIn.System.MetricKind;
 
 namespace AFMedia.Core.Tests;
@@ -300,6 +301,121 @@ public sealed class ComponentViewModelTests
         CollectionAssert.AreEqual(source, spectrum.Values.ToArray());
     }
 
+    [TestMethod]
+    public void SpectrumReusesValuesBufferAndSkipsNotificationsForUnchangedBands()
+    {
+        var spectrum = new SpectrumViewModel("spectrum", new SpectrumSettings(BandCount: 9));
+        var source = Enumerable.Range(1, 20).Select(value => value / 20f).ToArray();
+        var notifications = 0;
+        spectrum.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName is nameof(SpectrumViewModel.Values) or nameof(SpectrumViewModel.ValuesRevision))
+            {
+                notifications++;
+            }
+        };
+
+        spectrum.SetValues(source);
+        var values = spectrum.Values;
+        var revision = spectrum.ValuesRevision;
+        spectrum.SetValues(source.ToArray());
+
+        Assert.AreEqual(1, notifications);
+        Assert.AreEqual(revision, spectrum.ValuesRevision);
+        Assert.AreSame(values, spectrum.Values);
+
+        Array.Fill(source, 0.1f, 17, 3);
+        spectrum.SetValues(source);
+
+        Assert.AreEqual(2, notifications);
+        Assert.AreEqual(revision + 1, spectrum.ValuesRevision);
+        Assert.AreSame(values, spectrum.Values);
+        Assert.AreEqual(0.1f, spectrum.Values[spectrum.Values.Count - 1], 0.0001f);
+    }
+
+    [TestMethod]
+    public void SpectrumClearingAndBandCountChangesUpdateTheReusedBuffer()
+    {
+        var spectrum = new SpectrumViewModel("spectrum", new SpectrumSettings(BandCount: 20));
+        spectrum.SetValues(Enumerable.Repeat(0.75f, 20).ToArray());
+        var values = spectrum.Values;
+        var revision = spectrum.ValuesRevision;
+
+        spectrum.SetValues(Array.Empty<float>());
+
+        Assert.AreSame(values, spectrum.Values);
+        Assert.IsEmpty(spectrum.Values);
+        Assert.AreEqual(revision + 1, spectrum.ValuesRevision);
+
+        var reduced = new SpectrumViewModel("reduced", new SpectrumSettings(BandCount: 9));
+        reduced.SetValues(Enumerable.Repeat(0.75f, 20).ToArray());
+        var reducedValues = reduced.Values;
+        reduced.SetValues(Enumerable.Repeat(0.25f, 9).ToArray());
+
+        Assert.AreSame(reducedValues, reduced.Values);
+        Assert.HasCount(9, reduced.Values);
+        Assert.IsTrue(reduced.Values.All(value => Math.Abs(value - 0.25f) < 0.0001f));
+    }
+
+    [STATestMethod]
+    public void SpectrumBarsConsumesLatestThrottledValuesAndClearsSilenceImmediately()
+    {
+        _ = Application.Current ?? new Application();
+        var bars = new SpectrumBars { BandCount = 1, RefreshRateHz = 20, BarBrush = Brushes.Black };
+        bars.Measure(new Size(32, 24));
+        bars.Arrange(new Rect(0, 0, 32, 24));
+
+        bars.Values = new[] { 0.2f };
+        bars.ValuesRevision = 1;
+        bars.Values = new[] { 0.3f };
+        bars.ValuesRevision = 2;
+        bars.Values = new[] { 1f };
+        bars.ValuesRevision = 3;
+        PumpDispatcher(TimeSpan.FromMilliseconds(100));
+
+        var drawing = RenderSpectrum(bars);
+        Assert.IsNotNull(drawing);
+        Assert.AreEqual(1, drawing.Children.Count);
+        var finalHeight = drawing.Children[0].Bounds.Height;
+        Assert.IsGreaterThan(13, finalHeight, $"Expected the latest peak to be drawn, got bar height {finalHeight}.");
+
+        bars.Values = new[] { 0f };
+        bars.ValuesRevision = 4;
+        drawing = RenderSpectrum(bars);
+        Assert.IsNotNull(drawing);
+        Assert.IsLessThan(5, drawing.Children[0].Bounds.Height, "Silence should clear the rendered spectrum immediately.");
+    }
+
+    private static DrawingGroup RenderSpectrum(SpectrumBars bars)
+    {
+        var visual = new DrawingVisual();
+        var onRender = typeof(SpectrumBars).GetMethod(
+            "OnRender",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        Assert.IsNotNull(onRender);
+        using (var drawingContext = visual.RenderOpen())
+        {
+            onRender.Invoke(bars, [drawingContext]);
+        }
+
+        return VisualTreeHelper.GetDrawing(visual)!;
+    }
+    private static void PumpDispatcher(TimeSpan duration)
+    {
+        var frame = new DispatcherFrame();
+        var timeout = new DispatcherTimer(DispatcherPriority.Background)
+        {
+            Interval = duration
+        };
+        timeout.Tick += (_, _) =>
+        {
+            timeout.Stop();
+            frame.Continue = false;
+        };
+        timeout.Start();
+        Dispatcher.PushFrame(frame);
+    }
+
     [STATestMethod]
     [DataRow(88d)]
     [DataRow(48d)]
@@ -320,7 +436,7 @@ public sealed class ComponentViewModelTests
             (int)width, height, 96, 96, PixelFormats.Pbgra32);
         bitmap.Render(bars);
 
-        var drawing = VisualTreeHelper.GetDrawing(bars);
+        var drawing = RenderSpectrum(bars);
         Assert.IsNotNull(drawing);
         Assert.AreEqual(20, drawing.Children.Count);
         foreach (var bar in drawing.Children)

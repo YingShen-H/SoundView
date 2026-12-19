@@ -19,6 +19,7 @@ namespace SoundView.App.ViewModels;
 
 public sealed class RoutePanelViewModel : INotifyPropertyChanged, IDisposable
 {
+    internal const int RouteRefreshMilliseconds = 500;
     private readonly MonitorEnumerator _monitorMapper = new();
     private readonly IAudioRouter _audioRouter;
     private readonly RouteOrchestrator _orchestrator;
@@ -263,7 +264,7 @@ public sealed class RoutePanelViewModel : INotifyPropertyChanged, IDisposable
             {
                 var dispatcherQueue = _dispatcherQueue;
                 _refreshTimer = dispatcherQueue.CreateTimer();
-                _refreshTimer.Interval = TimeSpan.FromMilliseconds(500);
+                _refreshTimer.Interval = TimeSpan.FromMilliseconds(RouteRefreshMilliseconds);
                 _refreshTimer.Tick += (_, _) => BeginBackgroundRefresh(DateTimeOffset.Now);
                 _refreshTimer.Start();
 
@@ -1078,7 +1079,10 @@ public sealed class RoutePanelViewModel : INotifyPropertyChanged, IDisposable
         var deviceMutes = includeUiDetails
             ? CaptureDeviceMutes(devices)
             : EmptyDeviceMutes;
-        var windowStates = _monitorResolver.ResolveWindows(CreateWindowCandidates(configuration), monitors);
+        var candidates = CreateWindowCandidates(configuration, includeUiDetails);
+        var windowStates = candidates.Count == 0
+            ? new Dictionary<string, WindowMonitorResult>(StringComparer.Ordinal)
+            : _monitorResolver.ResolveWindows(candidates, monitors);
         var dominantMonitors = windowStates.ToDictionary(
             item => item.Key,
             item => item.Value.DominantMonitor,
@@ -1461,12 +1465,16 @@ public sealed class RoutePanelViewModel : INotifyPropertyChanged, IDisposable
         return -1;
     }
 
-    private static IReadOnlyList<WindowCandidate> CreateWindowCandidates(RouteConfiguration configuration)
+    internal static IReadOnlyList<WindowCandidate> CreateWindowCandidates(
+        RouteConfiguration configuration, bool includeUiDetails = true)
     {
         var candidates = new List<WindowCandidate>();
 
         foreach (var settings in configuration.Apps)
         {
+            // 隐藏时只有自动跟随需要窗口位置，手动和跟随系统仍由完整配置执行路由。
+            if (!includeUiDetails && settings.Mode != AppRouteMode.Auto) continue;
+
             foreach (var process in FindProcesses(settings.Identity))
             {
                 candidates.Add(new WindowCandidate(settings.Identity, process.Id));

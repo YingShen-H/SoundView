@@ -8,16 +8,19 @@ using Windows.Graphics;
 namespace SoundView.App.Services;
 
 internal sealed record BlurredDesktopFrame(int Width, int Height, byte[] Pixels);
+internal sealed record LiveDesktopFrame(int Version, RectInt32 Strip, RectInt32 View, byte[] Raw, byte[] Pixels);
 
 /// <summary>Captures and blurs compatibility backgrounds without creating XAML objects.</summary>
 internal static class DesktopSnapshotService
 {
     private static readonly object SyncRoot = new();
     private static byte[]? _rawBytes;
+    private static byte[]? _blurScratch;
     private static int _rawWidth;
     private static int _rawHeight;
     private static int _rawStride;
     private static RectInt32 _rawBounds;
+    private static RectInt32? _lastLiveView;
     private static int _imageVersion;
     private static int _captureVersion;
 
@@ -63,6 +66,7 @@ internal static class DesktopSnapshotService
                     _rawHeight = region.Height;
                     _rawStride = stride;
                     _rawBounds = region;
+                    _lastLiveView = null;
                 }
 
                 // Only the raw-frame replacement holds the cache lock. Slow blur/encoding
@@ -107,7 +111,7 @@ internal static class DesktopSnapshotService
             lock (SyncRoot)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                rawBytes = _rawBytes;
+                rawBytes = _rawBytes?.ToArray();
                 width = _rawWidth;
                 height = _rawHeight;
                 stride = _rawStride;
@@ -195,6 +199,7 @@ internal static class DesktopSnapshotService
                     _rawHeight = region.Height;
                     _rawStride = stride;
                     _rawBounds = region;
+                    _lastLiveView = null;
                 }
 
                 var blurredBytes = ApplyBoxBlurBytes(
@@ -218,97 +223,91 @@ internal static class DesktopSnapshotService
         });
     }
 
-    internal static Task<BlurredDesktopFrame?> CaptureLiveFrameAsync(
+    internal static RectInt32 GetLiveStrip(RectInt32 full, RectInt32 view, int radius)
+    {
+        if (!SnapshotViewportGeometry.Contains(full, view)) return full;
+        // 三轮方框模糊各向外读取一个半径，保留边界像素使可见区与整幅计算一致。
+        var padding = radius <= 0 ? 0 : 3 * Math.Max(1, (Math.Min(radius, 60) + 1) / 3);
+        var top = Math.Max(full.Y, view.Y - padding);
+        var bottom = Math.Min(full.Y + full.Height, view.Y + view.Height + padding);
+        return new RectInt32(full.X, top, full.Width, bottom - top);
+    }
+
+    internal static Task<LiveDesktopFrame?> CaptureLiveFrameAsync(
+        RectInt32 bounds,
+        RectInt32 view,
         int blurRadius,
         IntPtr excludeWindowHandle,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        int appliedBlurRadius)
     {
-        if (cancellationToken.IsCancellationRequested)
+        if (excludeWindowHandle == IntPtr.Zero || !SnapshotViewportGeometry.Contains(bounds, view))
         {
-            return Task.FromCanceled<BlurredDesktopFrame?>(cancellationToken);
-        }
-        if (excludeWindowHandle == IntPtr.Zero)
-        {
-            return Task.FromResult<BlurredDesktopFrame?>(null);
+            return Task.FromResult<LiveDesktopFrame?>(null);
         }
 
-        return Task.Run(() =>
+        var strip = GetLiveStrip(bounds, view, blurRadius);
+        var stride = bounds.Width * 4;
+        var offset = (strip.Y - bounds.Y) * stride;
+        int version;
+        ArraySegment<byte> expected = default;
+        lock (SyncRoot)
+        {
+            if (_rawBytes is null || !_rawBounds.Equals(bounds) || stride != _rawStride)
+            {
+                return Task.FromResult<LiveDesktopFrame?>(null);
+            }
+            version = _captureVersion;
+            if (CanCompareLiveFrame(_lastLiveView, view, appliedBlurRadius, blurRadius))
+            {
+                expected = new ArraySegment<byte>(_rawBytes, offset, strip.Height * stride);
+            }
+        }
+
+        return Task.Run<LiveDesktopFrame?>(() =>
         {
             try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (!IsWindowVisible(excludeWindowHandle) || IsOffAllDisplays(excludeWindowHandle))
+                if (!IsWindowVisible(excludeWindowHandle) || IsOffAllDisplays(excludeWindowHandle)) return null;
+                if (!MagnifierCaptureWorker.TryCaptureBytesIfChanged(
+                        strip, excludeWindowHandle, expected, out var raw, out var capturedStride, out var unchanged)
+                    || unchanged || raw is null || capturedStride != stride || raw.Length != stride * strip.Height)
                 {
                     return null;
                 }
 
-                RectInt32 bounds;
-                int width;
-                int height;
-                int stride;
-                var expectedVersion = Volatile.Read(ref _captureVersion);
-                lock (SyncRoot)
-                {
-                    if (_rawBytes is null || _rawWidth <= 0 || _rawHeight <= 0)
-                    {
-                        return null;
-                    }
-
-                    bounds = _rawBounds;
-                    width = _rawWidth;
-                    height = _rawHeight;
-                    stride = _rawStride;
-                }
-
-                if (!MagnifierCaptureWorker.TryCaptureBytes(
-                        bounds,
-                        excludeWindowHandle,
-                        out var capturedBytes,
-                        out var capturedStride)
-                    || capturedBytes is null
-                    || capturedStride != stride
-                    || capturedBytes.Length != stride * height)
-                {
-                    return null;
-                }
-
-                lock (SyncRoot)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (expectedVersion != Volatile.Read(ref _captureVersion)
-                        || _rawBytes is null
-                        || _rawBytes.Length != capturedBytes.Length)
-                    {
-                        return null;
-                    }
-
-                    if (capturedBytes.AsSpan().SequenceEqual(_rawBytes.AsSpan()))
-                    {
-                        return null;
-                    }
-
-                    _rawBytes = capturedBytes;
-                }
-
-                var blurredBytes = ApplyBoxBlurBytes(
-                    capturedBytes,
-                    width,
-                    height,
-                    stride,
-                    Math.Clamp(blurRadius, 0, 60),
-                    cancellationToken);
+                if (version != Volatile.Read(ref _captureVersion)) return null;
+                var pixels = ApplyBoxBlurBytes(raw, strip.Width, strip.Height, stride,
+                    Math.Clamp(blurRadius, 0, 60), cancellationToken);
                 cancellationToken.ThrowIfCancellationRequested();
-                return new BlurredDesktopFrame(width, height, blurredBytes);
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
+                return new LiveDesktopFrame(version, strip, view, raw, pixels);
             }
             catch (Exception exception) when (exception is ExternalException or ArgumentException or IOException)
             {
                 return null;
             }
-        });
+        }, cancellationToken);
+    }
+
+    internal static bool TryApplyLiveFrame(LiveDesktopFrame frame, Stream target)
+    {
+        lock (SyncRoot)
+        {
+            if (frame.Version != _captureVersion || _rawBytes is null
+                || frame.Strip.Width != _rawWidth || !SnapshotViewportGeometry.Contains(_rawBounds, frame.Strip)
+                || !SnapshotViewportGeometry.Contains(frame.Strip, frame.View)) return false;
+
+            // 保护边仅参与滤波；不能把条带边缘的截断结果写到切页动画用的整幅底图里。
+            var offset = (frame.Strip.Y - _rawBounds.Y) * _rawStride;
+            var start = (frame.View.Y - frame.Strip.Y) * _rawStride;
+            _lastLiveView = null;
+            target.Position = offset + start;
+            target.Write(frame.Pixels, start, frame.View.Height * _rawStride);
+            // 实时请求由界面串行派发，仅已成功写入的帧可参与下一次比较和标题取色。
+            Buffer.BlockCopy(frame.Raw, 0, _rawBytes, offset, frame.Raw.Length);
+            _lastLiveView = frame.View;
+            return true;
+        }
     }
 
     internal static Task<BlurredDesktopFrame?> UpdateBlurFrameAsync(
@@ -325,7 +324,8 @@ internal static class DesktopSnapshotService
             lock (SyncRoot)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                rawBytes = _rawBytes;
+                // 强度切换可能与实时刷新交错；整图重算使用独立快照。
+                rawBytes = _rawBytes?.ToArray();
                 width = _rawWidth;
                 height = _rawHeight;
                 stride = _rawStride;
@@ -391,16 +391,27 @@ internal static class DesktopSnapshotService
         {
             Interlocked.Increment(ref _captureVersion);
             _rawBytes = null;
+            _blurScratch = null;
             _rawWidth = 0;
             _rawHeight = 0;
             _rawStride = 0;
             _rawBounds = default;
+            _lastLiveView = null;
         }
 
         MagnifierCaptureWorker.Release();
     }
 
     internal static void DeleteImageFile(string? path) => DeleteFile(path);
+
+    internal static bool CanCompareLiveFrame(
+        RectInt32? previous,
+        RectInt32 view,
+        int appliedBlurRadius,
+        int requestedBlurRadius) =>
+        previous is { } rect && rect.Equals(view)
+        && appliedBlurRadius >= 0
+        && Math.Clamp(appliedBlurRadius, 0, 60) == Math.Clamp(requestedBlurRadius, 0, 60);
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmFlush();
@@ -499,24 +510,40 @@ internal static class DesktopSnapshotService
             return copy;
         }
 
-        var current = sourceBytes;
-        var temp = new byte[sourceBytes.Length];
-        var passRadius = Math.Max(1, (radius + 1) / 3);
-        var parallelOptions = new ParallelOptions { CancellationToken = cancellationToken };
-
-        for (var pass = 0; pass < 3; pass++)
+        // 抓帧会切换线程，整帧数组不能按线程缓存。只保留一个空闲缓冲，并发调用独占各自的数组。
+        byte[]? scratch;
+        int version;
+        lock (SyncRoot)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            BlurHorizontal(current, temp, width, height, stride, passRadius, parallelOptions);
-            var vertical = pass == 0 && ReferenceEquals(current, sourceBytes)
-                ? new byte[sourceBytes.Length]
-                : current;
-            cancellationToken.ThrowIfCancellationRequested();
-            BlurVertical(temp, vertical, width, height, stride, passRadius, parallelOptions);
-            current = vertical;
+            version = _captureVersion;
+            scratch = _blurScratch;
+            _blurScratch = null;
         }
+        var temp = scratch?.Length == sourceBytes.Length ? scratch : new byte[sourceBytes.Length];
+        try
+        {
+            var current = sourceBytes;
+            var output = new byte[sourceBytes.Length];
+            var passRadius = Math.Max(1, (radius + 1) / 3);
+            var parallelOptions = new ParallelOptions { CancellationToken = cancellationToken };
+            for (var pass = 0; pass < 3; pass++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                BlurHorizontal(current, temp, width, height, stride, passRadius, parallelOptions);
+                cancellationToken.ThrowIfCancellationRequested();
+                BlurVertical(temp, output, width, height, stride, passRadius, parallelOptions);
+                current = output;
+            }
 
-        return current;
+            return output;
+        }
+        finally
+        {
+            lock (SyncRoot)
+            {
+                if (version == _captureVersion) _blurScratch ??= temp;
+            }
+        }
     }
 
     private static byte[] ReadPixels(Bitmap bitmap, out int stride)
@@ -549,6 +576,56 @@ internal static class DesktopSnapshotService
             bitmap.UnlockBits(data);
         }
     }
+
+    private static bool BitmapPixelsEqual(Bitmap bitmap, ArraySegment<byte> expected, out int stride)
+    {
+        var data = bitmap.LockBits(new Rectangle(0, 0, bitmap.Width, bitmap.Height),
+            ImageLockMode.ReadOnly, PixelFormat.Format32bppPArgb);
+        try
+        {
+            stride = Math.Abs(data.Stride);
+            var byteCount = stride * bitmap.Height;
+            return PixelBufferEquals(data.Scan0, expected, byteCount);
+        }
+        finally
+        {
+            bitmap.UnlockBits(data);
+        }
+    }
+
+    internal static bool PixelBufferEquals(IntPtr source, ArraySegment<byte> expected, int byteCount)
+    {
+        if (source == IntPtr.Zero || byteCount <= 0 || expected.Count != byteCount) return false;
+
+        var pinned = GCHandle.Alloc(expected.Array, GCHandleType.Pinned);
+        try
+        {
+            return RtlCompareMemory(source, pinned.AddrOfPinnedObject() + expected.Offset, (nuint)byteCount) == (nuint)byteCount;
+        }
+        finally
+        {
+            pinned.Free();
+        }
+    }
+
+    private static bool HasVisibleCenterPixel(Bitmap bitmap)
+    {
+        var data = bitmap.LockBits(new Rectangle(0, 0, bitmap.Width, bitmap.Height),
+            ImageLockMode.ReadOnly, PixelFormat.Format32bppPArgb);
+        try
+        {
+            var stride = Math.Abs(data.Stride);
+            var centerIndex = ((bitmap.Height / 2) * stride) + ((bitmap.Width / 2) * 4) + 3;
+            return Marshal.ReadByte(data.Scan0, centerIndex) != 0;
+        }
+        finally
+        {
+            bitmap.UnlockBits(data);
+        }
+    }
+
+    [DllImport("ntdll.dll")]
+    private static extern nuint RtlCompareMemory(IntPtr source1, IntPtr source2, nuint length);
 
     private static void BlurHorizontal(byte[] source, byte[] destination,
         int width, int height, int stride, int radius, ParallelOptions parallelOptions)
@@ -655,6 +732,8 @@ internal static class DesktopSnapshotService
         private static bool _classRegistered;
         private static IntPtr _hostHwnd;
         private static IntPtr _magHwnd;
+        private static Bitmap? _captureBitmap;
+        private static Graphics? _captureGraphics;
         private static RectInt32 _currentRegion;
         private static bool _warmedUp;
         private static readonly uint CurrentProcessId = (uint)Environment.ProcessId;
@@ -665,8 +744,32 @@ internal static class DesktopSnapshotService
             out byte[]? bytes,
             out int stride)
         {
+            return TryCaptureBytesCore(region, excludeWindowHandle, default, out bytes, out stride, out _);
+        }
+
+        internal static bool TryCaptureBytesIfChanged(
+            RectInt32 region,
+            IntPtr excludeWindowHandle,
+            ArraySegment<byte> expectedBytes,
+            out byte[]? bytes,
+            out int stride,
+            out bool pixelsUnchanged)
+        {
+            return TryCaptureBytesCore(region, excludeWindowHandle, expectedBytes,
+                out bytes, out stride, out pixelsUnchanged);
+        }
+
+        private static bool TryCaptureBytesCore(
+            RectInt32 region,
+            IntPtr excludeWindowHandle,
+            ArraySegment<byte> expectedBytes,
+            out byte[]? bytes,
+            out int stride,
+            out bool pixelsUnchanged)
+        {
             byte[]? capturedBytes = null;
             var capturedStride = 0;
+            var capturedPixelsUnchanged = false;
             var ok = false;
             using var done = new ManualResetEventSlim(false);
 
@@ -674,7 +777,8 @@ internal static class DesktopSnapshotService
             {
                 try
                 {
-                    ok = CaptureCore(region, excludeWindowHandle, out capturedBytes, out capturedStride);
+                    ok = CaptureCore(region, excludeWindowHandle, expectedBytes,
+                        out capturedBytes, out capturedStride, out capturedPixelsUnchanged);
                 }
                 catch
                 {
@@ -689,6 +793,7 @@ internal static class DesktopSnapshotService
             done.Wait();
             bytes = capturedBytes;
             stride = capturedStride;
+            pixelsUnchanged = capturedPixelsUnchanged;
             return ok;
         }
 
@@ -758,11 +863,14 @@ internal static class DesktopSnapshotService
         private static bool CaptureCore(
             RectInt32 region,
             IntPtr excludeWindowHandle,
+            ArraySegment<byte> expectedBytes,
             out byte[]? bytes,
-            out int stride)
+            out int stride,
+            out bool pixelsUnchanged)
         {
             bytes = null;
             stride = 0;
+            pixelsUnchanged = false;
             if (region.Width <= 0 || region.Height <= 0)
             {
                 return false;
@@ -803,15 +911,13 @@ internal static class DesktopSnapshotService
                 PumpMessages();
             }
 
-            using var bitmap = new Bitmap(region.Width, region.Height, PixelFormat.Format32bppPArgb);
+            var bitmap = EnsureCaptureBitmap(region.Width, region.Height);
             if (!TryPrintHostToBitmap(_hostHwnd, bitmap))
             {
                 return false;
             }
 
-            bytes = ReadPixels(bitmap, out stride);
-            var centerIndex = ((region.Height / 2) * stride) + ((region.Width / 2) * 4) + 3;
-            if (centerIndex < bytes.Length && bytes[centerIndex] == 0)
+            if (!HasVisibleCenterPixel(bitmap))
             {
                 _ = DwmFlush();
                 _ = MagSetWindowSource(_magHwnd, srcRect);
@@ -820,16 +926,29 @@ internal static class DesktopSnapshotService
                 {
                     return false;
                 }
-
-                bytes = ReadPixels(bitmap, out stride);
             }
 
-            return centerIndex < bytes.Length && bytes[centerIndex] != 0;
+            if (!HasVisibleCenterPixel(bitmap)) return false;
+
+            if (expectedBytes.Count > 0 && BitmapPixelsEqual(bitmap, expectedBytes, out stride))
+            {
+                pixelsUnchanged = true;
+                return true;
+            }
+
+            bytes = ReadPixels(bitmap, out stride);
+            return bytes.Length > 0;
         }
 
         private static bool TryPrintHostToBitmap(IntPtr hostHwnd, Bitmap bitmap)
         {
-            using var graphics = Graphics.FromImage(bitmap);
+            var graphics = _captureGraphics;
+            if (graphics is null)
+            {
+                return false;
+            }
+
+            graphics.Clear(Color.Transparent);
             var hdc = graphics.GetHdc();
             try
             {
@@ -839,6 +958,20 @@ internal static class DesktopSnapshotService
             {
                 graphics.ReleaseHdc(hdc);
             }
+        }
+
+        private static Bitmap EnsureCaptureBitmap(int width, int height)
+        {
+            if (_captureBitmap is null || _captureBitmap.Width != width || _captureBitmap.Height != height)
+            {
+                _captureGraphics?.Dispose();
+                _captureGraphics = null;
+                _captureBitmap?.Dispose();
+                _captureBitmap = new Bitmap(width, height, PixelFormat.Format32bppPArgb);
+                _captureGraphics = Graphics.FromImage(_captureBitmap);
+            }
+
+            return _captureBitmap;
         }
 
         private static bool EnsureHostAndMagnifier(RectInt32 region)
@@ -980,6 +1113,10 @@ internal static class DesktopSnapshotService
             }
             _currentRegion = default;
             _warmedUp = false;
+            _captureGraphics?.Dispose();
+            _captureGraphics = null;
+            _captureBitmap?.Dispose();
+            _captureBitmap = null;
         }
 
         private static void PumpMessages()
