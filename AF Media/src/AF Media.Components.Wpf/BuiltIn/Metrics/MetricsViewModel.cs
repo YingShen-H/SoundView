@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using System.Windows;
 using AFMedia.Components.BuiltIn.System;
 
 namespace AFMedia.Components.Wpf.BuiltIn.Metrics;
@@ -23,9 +22,6 @@ public partial class MetricsViewModel : ComponentViewModelBase
     [ObservableProperty] private string text = string.Empty;
 
     public double FontSizeDip => MetricDisplaySettings.NormalizeFontSizeDip(Settings.FontSizeDip);
-    public FontWeight TextFontWeight =>
-        FontWeight.FromOpenTypeWeight(MetricDisplaySettings.NormalizeFontWeight(Settings.FontWeight));
-
     [RelayCommand]
     private void OpenTaskManager()
     {

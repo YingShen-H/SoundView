@@ -60,6 +60,10 @@ public sealed class BatteryHistoryChartControl : Control
         typeof(BatteryHistoryChartControl),
         new FrameworkPropertyMetadata(true, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty LabelFontWeightProperty = DependencyProperty.Register(
+        nameof(LabelFontWeight), typeof(FontWeight), typeof(BatteryHistoryChartControl),
+        new FrameworkPropertyMetadata(FontWeights.Normal, FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty DischargeRatePerHourProperty = DependencyProperty.Register(
         nameof(DischargeRatePerHour),
         typeof(double?),
@@ -148,6 +152,12 @@ public sealed class BatteryHistoryChartControl : Control
     {
         get => (bool)GetValue(IsConnectedProperty);
         set => SetValue(IsConnectedProperty, value);
+    }
+
+    public FontWeight LabelFontWeight
+    {
+        get => (FontWeight)GetValue(LabelFontWeightProperty);
+        set => SetValue(LabelFontWeightProperty, value);
     }
 
     public double? DischargeRatePerHour
@@ -427,11 +437,11 @@ public sealed class BatteryHistoryChartControl : Control
             if (text != Readout) SetValue(ReadoutPropertyKey, text);
         }
 
-        var typeface = new Typeface(FontFamily, FontStyle, FontWeight, FontStretch);
+        var typeface = new Typeface(FontFamily, FontStyle, LabelFontWeight, FontStretch);
         if (CompactOverview && livePercent is { } level)
         {
             var reading = new FormattedText($"{level}%", CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-                new Typeface(FontFamily, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal),
+                typeface,
                 11, accent, dpi.PixelsPerDip);
             var at = new Point(nowX - reading.Width / 2, Math.Max(0, LevelToY(level) - reading.Height - 5));
             drawingContext.DrawRoundedRectangle(Background, null, new Rect(at.X - 2, at.Y, reading.Width + 4, reading.Height), 2, 2);

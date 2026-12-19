@@ -56,7 +56,6 @@ public partial class SettingsWindow
     private const string NewContainerDragFormat = LayoutEditorDragFormats.NewContainer;
     private const string ExistingWidgetDragFormat = LayoutEditorDragFormats.ExistingWidget;
     private const string ExistingWidgetGrabOffsetFormat = "AFMedia.Layout.ExistingWidgetGrabOffset";
-    private static readonly int[] FontWeightMeasurementSamples = [300, 400, 500, 600, 700, 800, 900];
     private List<(Border Badge, double RequiredWidth)>? _activeSliderBadgeRows;
     private const string ExistingContainerDragFormat = LayoutEditorDragFormats.ExistingContainer;
     private static readonly float[] DesignPreviewSpectrumValues =
@@ -4675,11 +4674,6 @@ public partial class SettingsWindow
                     MetricDisplaySettings.MinFontSizeDip, MetricDisplaySettings.MaxFontSizeDip,
                     value => UpdateWidget(widget, current => ((MetricsWidgetSettings)current) with { FontSizeDip = value }),
                     FormatDip);
-                AddSliderRow(panel, "Settings.Layout.PropertyFontWeight", metrics.FontWeight,
-                    MetricDisplaySettings.MinFontWeight, MetricDisplaySettings.MaxFontWeight,
-                    value => UpdateWidget(widget, current => ((MetricsWidgetSettings)current) with { FontWeight = value }),
-                    FormatFontWeight,
-                    FontWeightMeasurementSamples);
                 AddSliderRow(panel, "Settings.Layout.PropertyRefresh", metrics.RefreshIntervalMilliseconds, 250, 30_000,
                     value => UpdateWidget(widget, current => ((MetricsWidgetSettings)current) with { RefreshIntervalMilliseconds = value }),
                     value => Loc.Get("Settings.Layout.UnitMilliseconds", value));
@@ -4691,11 +4685,6 @@ public partial class SettingsWindow
                     MetricDisplaySettings.MinFontSizeDip, MetricDisplaySettings.MaxFontSizeDip,
                     value => UpdateWidget(widget, current => ((DedicatedMetricWidgetSettings)current) with { FontSizeDip = value }),
                     FormatDip);
-                AddSliderRow(panel, "Settings.Layout.PropertyFontWeight", metric.FontWeight,
-                    MetricDisplaySettings.MinFontWeight, MetricDisplaySettings.MaxFontWeight,
-                    value => UpdateWidget(widget, current => ((DedicatedMetricWidgetSettings)current) with { FontWeight = value }),
-                    FormatFontWeight,
-                    FontWeightMeasurementSamples);
                 AddSliderRow(panel, "Settings.Layout.PropertyRefresh", metric.RefreshIntervalMilliseconds, 250, 30_000,
                     value => UpdateWidget(widget, current => ((DedicatedMetricWidgetSettings)current) with { RefreshIntervalMilliseconds = value }),
                     value => Loc.Get("Settings.Layout.UnitMilliseconds", value));
@@ -4758,11 +4747,6 @@ public partial class SettingsWindow
                     MetricDisplaySettings.MinFontSizeDip, MetricDisplaySettings.MaxFontSizeDip,
                     value => UpdateWidget(widget, current => ((WirelessBatteryWidgetSettings)current) with { FontSizeDip = value }),
                     FormatDip);
-                AddSliderRow(panel, "Settings.Layout.PropertyFontWeight", battery.FontWeight,
-                    MetricDisplaySettings.MinFontWeight, MetricDisplaySettings.MaxFontWeight,
-                    value => UpdateWidget(widget, current => ((WirelessBatteryWidgetSettings)current) with { FontWeight = value }),
-                    FormatFontWeight,
-                    FontWeightMeasurementSamples);
                 break;
         }
     }

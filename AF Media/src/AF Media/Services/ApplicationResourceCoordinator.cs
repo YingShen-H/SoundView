@@ -34,12 +34,15 @@ internal sealed class ApplicationResourceCoordinator(
     }
 
     private void ApplyFont(FontSettings font)
+        => ApplyFontResources(application, font);
+
+    internal static void ApplyFontResources(Application target, FontSettings font)
     {
         var textFamily = new FontFamily(FontSettings.ResolveText(font.Latin, font.Cjk));
-        application.Resources["AppTextFontFamily"] = textFamily;
-        application.Resources["AppDisplayFontFamily"] = textFamily;
-        application.Resources["PlayerTitleFontWeight"] = WpfFontSettingsAdapter.ResolveTitleWeight(font.Weight);
-        application.Resources["PlayerTextFontWeight"] = WpfFontSettingsAdapter.ResolveBodyWeight(font.Weight);
+        target.Resources["AppTextFontFamily"] = textFamily;
+        target.Resources["AppDisplayFontFamily"] = textFamily;
+        target.Resources["AppDisplayFontWeight"] = WpfFontSettingsAdapter.ResolveTitleWeight(font.Weight);
+        target.Resources["AppTextFontWeight"] = WpfFontSettingsAdapter.ResolveBodyWeight(font.Weight);
     }
 
     private void ApplyLanguage(AppLanguage language)

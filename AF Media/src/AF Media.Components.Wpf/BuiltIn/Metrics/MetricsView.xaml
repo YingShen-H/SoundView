@@ -29,7 +29,7 @@
     <TextBlock Text="{Binding Text}" FontSize="{Binding FontSizeDip}"
                FontFamily="{DynamicResource AppTextFontFamily}"
                Foreground="{DynamicResource TaskbarSecondaryTextBrush}"
-               FontWeight="{Binding TextFontWeight}"
+               FontWeight="{DynamicResource AppTextFontWeight}"
                HorizontalAlignment="Stretch"
                VerticalAlignment="Center"
                TextAlignment="Center"

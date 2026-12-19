@@ -49,8 +49,6 @@ public partial class WirelessBatteryViewModel : ComponentViewModelBase
     public bool ShowIcon => Settings.DisplayMode != WirelessBatteryDisplayMode.PercentOnly;
     public bool ShowText => Settings.DisplayMode != WirelessBatteryDisplayMode.IconOnly;
     public double FontSizeDip => MetricDisplaySettings.NormalizeFontSizeDip(Settings.FontSizeDip);
-    public FontWeight TextFontWeight =>
-        FontWeight.FromOpenTypeWeight(MetricDisplaySettings.NormalizeFontWeight(Settings.FontWeight));
     public bool IsCompact => Settings.DisplayMode != WirelessBatteryDisplayMode.IconAndPercent;
     public double IconBoxSizeDip => WirelessBatteryDefinition.IconSizeDip(Settings.IconStyle, Settings.FontSizeDip);
     public double IconFontSizeDip => Math.Clamp(Math.Round(FontSizeDip * 1.15, 1), 12, 26);
