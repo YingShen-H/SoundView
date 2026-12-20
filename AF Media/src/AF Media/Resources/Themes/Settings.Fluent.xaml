@@ -348,12 +348,14 @@
 
     <Style x:Key="SettingsRowTitleStyle" TargetType="TextBlock">
       <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="{DynamicResource SettingsDisplayFontWeight}" />
       <Setter Property="Foreground" Value="{DynamicResource MenuPrimaryTextBrush}" />
     </Style>
 
     <Style x:Key="SettingsRowDescriptionStyle" TargetType="TextBlock">
       <Setter Property="FontSize" Value="12" />
       <Setter Property="Margin" Value="0,3,0,0" />
+      <Setter Property="FontWeight" Value="{DynamicResource SettingsTextFontWeight}" />
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="Foreground" Value="{DynamicResource MenuSecondaryTextBrush}" />
     </Style>
