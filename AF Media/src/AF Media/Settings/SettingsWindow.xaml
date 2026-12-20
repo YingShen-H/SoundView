@@ -18,7 +18,7 @@
         ExtendsContentIntoTitleBar="True"
         WindowBackdropType="None"
         TextOptions.TextFormattingMode="Ideal"
-        TextOptions.TextRenderingMode="ClearType"
+        TextOptions.TextRenderingMode="Grayscale"
         UseLayoutRounding="True">
   <Window.Resources>
     <ResourceDictionary>

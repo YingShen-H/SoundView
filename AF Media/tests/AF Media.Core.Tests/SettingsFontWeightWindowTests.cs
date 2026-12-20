@@ -60,6 +60,9 @@ public sealed class SettingsFontWeightWindowTests
             window.Show();
             PumpDispatcher(window.Dispatcher);
 
+            Assert.AreEqual(TextFormattingMode.Ideal, TextOptions.GetTextFormattingMode(window));
+            Assert.AreEqual(TextRenderingMode.Grayscale, TextOptions.GetTextRenderingMode(window));
+
             var slider = (Slider)window.FindName("FontWeightSlider");
             var preview = (TextBlock)window.FindName("FontPreviewText");
             var appearancePage = (StackPanel)window.FindName("AppearancePage");

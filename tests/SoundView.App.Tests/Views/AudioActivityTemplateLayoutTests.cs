@@ -7,6 +7,34 @@ namespace SoundView.App.Tests.Views;
 
 public sealed class AudioActivityTemplateLayoutTests
 {
+    [Fact]
+    public void SettingsDescriptionsKeepReadableSizeAndRegularWeight()
+    {
+        var xamlPath = Path.Combine(
+            AppContext.BaseDirectory,
+            "Fixtures",
+            "SettingsView.xaml");
+        var xaml = XDocument.Load(xamlPath);
+        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
+
+        var descriptionStyle = xaml
+            .Descendants()
+            .Single(element => (string?)element.Attribute(x + "Key") == "DescriptionStyle");
+        var fontSize = descriptionStyle
+            .Elements()
+            .Single(element => element.Name.LocalName == "Setter" &&
+                (string?)element.Attribute("Property") == "FontSize")
+            .Attribute("Value")?.Value;
+        var fontWeight = descriptionStyle
+            .Elements()
+            .Single(element => element.Name.LocalName == "Setter" &&
+                (string?)element.Attribute("Property") == "FontWeight")
+            .Attribute("Value")?.Value;
+
+        Assert.Equal("11", fontSize);
+        Assert.Equal("Normal", fontWeight);
+    }
+
     [Theory]
     [InlineData("AudioActivityHalo")]
     [InlineData("AudioActivityTrack")]
