@@ -17,6 +17,11 @@ internal sealed class ApplicationResourceCoordinator(
     internal void Initialize()
     {
         ApplyLanguage(settings.Current.Language);
+        InitializeFontResources();
+    }
+
+    internal void InitializeFontResources()
+    {
         ApplyFont(settings.Current.Font);
         ApplySettingsFont(settings.Current.Font);
         settings.Changed += Settings_OnChanged;
