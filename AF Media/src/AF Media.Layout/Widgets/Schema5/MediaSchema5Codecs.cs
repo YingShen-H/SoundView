@@ -1,5 +1,6 @@
 using AFMedia.Components.Abstractions;
 using AFMedia.Components.BuiltIn.Media;
+using AFMedia.Components.BuiltIn.System;
 using AFMedia.Layout.Models;
 
 namespace AFMedia.Layout.Widgets.Schema5;
@@ -17,9 +18,10 @@ internal sealed class MediaTextSchema5Codec : Schema5ComponentCodec<MediaTextSet
 {
     public override string TypeId => ComponentTypeIds.MediaText;
     protected override MediaTextWidgetSettings ToSchema5(MediaTextSettings settings) =>
-        new(ToLayout(settings.TextKind), settings.EnableMarquee, settings.FontSizeDip, settings.MaxLines);
+        new(ToLayout(settings.TextKind), settings.EnableMarquee, settings.FontSizeDip, settings.MaxLines, settings.FontWeight);
     protected override MediaTextSettings FromSchema5(MediaTextWidgetSettings settings) =>
-        new(ToComponent(settings.TextKind), settings.EnableMarquee, settings.FontSizeDip, settings.MaxLines);
+        new(ToComponent(settings.TextKind), settings.EnableMarquee, settings.FontSizeDip, settings.MaxLines,
+            Math.Clamp(settings.FontWeight, 300, 900));
 
     private static MediaTextKind ToLayout(MediaTextContentKind kind) => kind switch
     {
@@ -40,9 +42,9 @@ internal sealed class MediaSourceSchema5Codec : Schema5ComponentCodec<MediaSourc
 {
     public override string TypeId => ComponentTypeIds.MediaSource;
     protected override MediaTextWidgetSettings ToSchema5(MediaSourceSettings settings) =>
-        new(MediaTextKind.Source, false, settings.FontSizeDip, settings.MaxLines);
+        new(MediaTextKind.Source, false, settings.FontSizeDip, settings.MaxLines, settings.FontWeight);
     protected override MediaSourceSettings FromSchema5(MediaTextWidgetSettings settings) =>
-        new(settings.FontSizeDip, settings.MaxLines);
+        new(settings.FontSizeDip, settings.MaxLines, Math.Clamp(settings.FontWeight, 300, 900));
 }
 
 internal sealed class LyricsSchema5Codec : Schema5ComponentCodec<LyricsSettings, LyricsWidgetSettings>
@@ -54,12 +56,14 @@ internal sealed class LyricsSchema5Codec : Schema5ComponentCodec<LyricsSettings,
         (AFMedia.Layout.Models.LyricsTransitionKind)settings.Transition,
         settings.FontSizeDip,
         settings.OffsetMilliseconds,
-        settings.EnableArcScroll);
+        settings.EnableArcScroll,
+        settings.FontWeight);
 
     protected override LyricsSettings FromSchema5(LyricsWidgetSettings settings) => new(
         (AFMedia.Components.BuiltIn.Media.LyricsDisplayMode)settings.DisplayMode,
         (AFMedia.Components.BuiltIn.Media.LyricsTransitionKind)settings.Transition,
         settings.FontSizeDip,
         settings.OffsetMilliseconds,
-        settings.EnableArcScroll);
+        settings.EnableArcScroll,
+        Math.Clamp(settings.FontWeight, 300, 900));
 }

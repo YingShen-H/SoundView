@@ -118,6 +118,18 @@ public static class LayoutDocumentNormalizer
             FontSizeDip = MetricDisplaySettings.NormalizeFontSizeDip(metric.FontSizeDip),
             FontWeight = MetricDisplaySettings.NormalizeFontWeight(metric.FontWeight)
         },
+        MediaTextWidgetSettings text => text with
+        {
+            FontWeight = MetricDisplaySettings.NormalizeFontWeight(text.FontWeight)
+        },
+        LyricsWidgetSettings lyrics => lyrics with
+        {
+            FontWeight = MetricDisplaySettings.NormalizeFontWeight(lyrics.FontWeight)
+        },
+        WirelessBatteryWidgetSettings battery => battery with
+        {
+            FontWeight = MetricDisplaySettings.NormalizeFontWeight(battery.FontWeight)
+        },
         _ => settings
     };
 

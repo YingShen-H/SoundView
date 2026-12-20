@@ -33,7 +33,8 @@ public sealed record MediaTextWidgetSettings(
     MediaTextKind TextKind,
     bool EnableMarquee,
     int FontSizeDip,
-    int MaxLines) : WidgetSettings;
+    int MaxLines,
+    int FontWeight = 600) : WidgetSettings;
 
 public enum LyricsDisplayMode
 {
@@ -53,7 +54,8 @@ public sealed record LyricsWidgetSettings(
     LyricsTransitionKind Transition,
     int FontSizeDip,
     int OffsetMilliseconds,
-    bool EnableArcScroll = false) : WidgetSettings;
+    bool EnableArcScroll = false,
+    int FontWeight = 600) : WidgetSettings;
 
 public sealed record CommandWidgetSettings(
     MediaCommandKind Command,
@@ -95,7 +97,7 @@ public sealed record WirelessBatteryWidgetSettings(
     string? TargetDeviceName = null,
     WirelessBatteryDisplayMode DisplayMode = WirelessBatteryDisplayMode.IconAndPercent,
     int FontSizeDip = MetricDisplaySettings.DefaultFontSizeDip,
-    int FontWeight = MetricDisplaySettings.DefaultFontWeight,
+    int FontWeight = 600,
     WirelessBatteryIconStyle IconStyle = WirelessBatteryIconStyle.Plain,
     bool AutoRotate = false,
     int RotationSeconds = WirelessBatterySettings.DefaultRotationSeconds,

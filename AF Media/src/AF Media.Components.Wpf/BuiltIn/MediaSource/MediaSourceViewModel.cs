@@ -1,6 +1,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AFMedia.Components.BuiltIn.Media;
+using AFMedia.Components.BuiltIn.System;
+using System.Windows;
 
 namespace AFMedia.Components.Wpf.BuiltIn.MediaSource;
 
@@ -20,6 +22,8 @@ public partial class MediaSourceViewModel : ComponentViewModelBase
     [ObservableProperty] private bool isVertical;
     public double WidthDip => IsVertical ? 68 : 210;
     public double FontSizeDip => Math.Clamp(Settings.FontSizeDip, 6, 72);
+    public System.Windows.FontWeight FontWeight => System.Windows.FontWeight.FromOpenTypeWeight(
+        MetricDisplaySettings.NormalizeFontWeight(Settings.FontWeight));
 
     partial void OnIsVerticalChanged(bool value) => OnPropertyChanged(nameof(WidthDip));
 

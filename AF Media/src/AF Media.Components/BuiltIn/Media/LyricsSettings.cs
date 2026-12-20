@@ -1,4 +1,5 @@
 using AFMedia.Components.Abstractions;
+using AFMedia.Components.BuiltIn.System;
 
 namespace AFMedia.Components.BuiltIn.Media;
 
@@ -20,7 +21,8 @@ public sealed record LyricsSettings(
     LyricsTransitionKind Transition = LyricsTransitionKind.Fade,
     int FontSizeDip = 14,
     int OffsetMilliseconds = 0,
-    bool EnableArcScroll = false) : IComponentSettings
+    bool EnableArcScroll = false,
+    int FontWeight = 600) : IComponentSettings
 {
     public string TypeId => ComponentTypeIds.Lyrics;
 }

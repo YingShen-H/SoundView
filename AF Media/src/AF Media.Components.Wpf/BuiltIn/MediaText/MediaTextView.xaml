@@ -6,7 +6,7 @@
   <Grid HorizontalAlignment="Stretch" ClipToBounds="True">
     <TextBlock Text="{Binding DisplayText}" FontSize="{Binding FontSizeDip}"
                FontFamily="{DynamicResource AppDisplayFontFamily}"
-               FontWeight="{DynamicResource AppDisplayFontWeight}"
+               FontWeight="{Binding DisplayFontWeight}"
                Foreground="{DynamicResource TaskbarPrimaryTextBrush}"
                TextAlignment="Center" TextTrimming="CharacterEllipsis">
       <TextBlock.Style>
@@ -25,12 +25,12 @@
       </StackPanel.Style>
       <TextBlock Text="{Binding Title}" FontSize="{Binding FontSizeDip}"
                  FontFamily="{DynamicResource AppDisplayFontFamily}"
-                 FontWeight="{DynamicResource AppDisplayFontWeight}"
+                 FontWeight="{Binding DisplayFontWeight}"
                  Foreground="{DynamicResource TaskbarPrimaryTextBrush}"
                  TextAlignment="Center" TextTrimming="CharacterEllipsis" />
       <TextBlock Text="{Binding Artist}" FontSize="{Binding ArtistFontSizeDip}"
                  FontFamily="{DynamicResource AppTextFontFamily}"
-                 FontWeight="{DynamicResource AppTextFontWeight}"
+                 FontWeight="{Binding TextFontWeight}"
                  Foreground="{DynamicResource TaskbarSecondaryTextBrush}"
                  TextAlignment="Center" TextTrimming="CharacterEllipsis" />
     </StackPanel>

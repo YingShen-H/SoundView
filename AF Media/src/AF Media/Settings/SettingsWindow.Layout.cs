@@ -574,7 +574,6 @@ public partial class SettingsWindow
     {
         Text = text,
         FontSize = 10,
-        FontWeight = FontWeights.SemiBold,
         TextAlignment = TextAlignment.Center,
         TextWrapping = TextWrapping.Wrap,
         HorizontalAlignment = HorizontalAlignment.Center,
@@ -1073,9 +1072,9 @@ public partial class SettingsWindow
         var title = new MenuItem
         {
             Header = label,
-            IsEnabled = false,
-            FontWeight = FontWeights.SemiBold
+            IsEnabled = false
         };
+        title.SetResourceReference(MenuItem.FontWeightProperty, "SettingsDisplayFontWeight");
         menu.Items.Add(title);
         var delete = new MenuItem
         {
@@ -1134,10 +1133,10 @@ public partial class SettingsWindow
         {
             Text = label,
             FontSize = isSlot ? 11 : 12,
-            FontWeight = isSlot ? FontWeights.Normal : FontWeights.SemiBold,
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center
         };
+        SetDynamicResource(labelText, TextBlock.FontWeightProperty, isSlot ? "SettingsTextFontWeight" : "SettingsDisplayFontWeight");
         SetDynamicResource(
             labelText,
             TextBlock.ForegroundProperty,
@@ -1391,10 +1390,10 @@ public partial class SettingsWindow
         var dropOverlayText = new TextBlock
         {
             Text = Loc.Get("Settings.Layout.EditorDropHere"),
-            FontWeight = FontWeights.SemiBold,
             HorizontalAlignment = HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Center
         };
+        SetDynamicResource(dropOverlayText, TextBlock.FontWeightProperty, "SettingsTextFontWeight");
         SetDynamicResource(dropOverlayText, TextBlock.ForegroundProperty, "MenuPrimaryTextBrush");
         var dropOverlay = new Border
         {
@@ -1646,7 +1645,6 @@ public partial class SettingsWindow
             Padding = new Thickness(14, 3, 14, 3),
             Margin = new Thickness(3, 0, 3, 0),
             FontSize = 11.5,
-            FontWeight = FontWeights.SemiBold,
             BorderThickness = new Thickness(1),
             Style = TryFindResource("LayoutEditorPreviewSegmentButtonStyle") as Style,
             Background = TryFindResource("MenuHoverBrush") as System.Windows.Media.Brush,
@@ -2389,9 +2387,9 @@ public partial class SettingsWindow
         var title = new TextBlock
         {
             Text = Loc.Get("Settings.Layout.EditorConfigurationName"),
-            FontWeight = FontWeights.SemiBold,
             VerticalAlignment = VerticalAlignment.Center
         };
+        SetDynamicResource(title, TextBlock.FontWeightProperty, "SettingsDisplayFontWeight");
         SetDynamicResource(title, TextBlock.ForegroundProperty, "MenuPrimaryTextBrush");
         var close = new Button
         {
@@ -2419,9 +2417,9 @@ public partial class SettingsWindow
         var label = new TextBlock
         {
             Text = Loc.Get("Settings.Layout.EditorConfigurationNamePrompt"),
-            Margin = new Thickness(0, 0, 0, 8),
-            FontWeight = FontWeights.SemiBold
+            Margin = new Thickness(0, 0, 0, 8)
         };
+        SetDynamicResource(label, TextBlock.FontWeightProperty, "SettingsTextFontWeight");
         SetDynamicResource(label, TextBlock.ForegroundProperty, "MenuPrimaryTextBrush");
 
         var input = new TextBox
@@ -3330,12 +3328,12 @@ public partial class SettingsWindow
         {
             Text = title,
             FontSize = 10.5,
-            FontWeight = FontWeights.SemiBold,
             TextAlignment = TextAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
             Cursor = Cursors.SizeAll,
             Tag = selection
         };
+        SetDynamicResource(header, TextBlock.FontWeightProperty, "SettingsTextFontWeight");
         header.PreviewMouseLeftButtonDown += LayoutDragSource_OnPreviewMouseLeftButtonDown;
         panel.Children.Add(header);
         panel.Children.Add(content);
@@ -4583,6 +4581,8 @@ public partial class SettingsWindow
                 AddSliderRow(panel, "Settings.Layout.PropertyFontSize", text.FontSizeDip, 6, 72,
                     value => UpdateWidget(widget, current => ((MediaTextWidgetSettings)current) with { FontSizeDip = value }),
                     FormatDip);
+                AddFontWeightRow(panel, text.FontWeight,
+                    value => UpdateWidget(widget, current => ((MediaTextWidgetSettings)current) with { FontWeight = value }));
                 var advancedText = new StackPanel();
                 if (text.TextKind != MediaTextKind.TitleAndArtist)
                 {
@@ -4644,6 +4644,8 @@ public partial class SettingsWindow
                     value => UpdateWidget(widget, current =>
                         ((LyricsWidgetSettings)current) with { FontSizeDip = value }),
                     FormatDip);
+                AddFontWeightRow(panel, lyrics.FontWeight,
+                    value => UpdateWidget(widget, current => ((LyricsWidgetSettings)current) with { FontWeight = value }));
                 AddSliderRow(
                     panel,
                     "Settings.Layout.PropertyLyricsOffset",
@@ -4674,6 +4676,8 @@ public partial class SettingsWindow
                     MetricDisplaySettings.MinFontSizeDip, MetricDisplaySettings.MaxFontSizeDip,
                     value => UpdateWidget(widget, current => ((MetricsWidgetSettings)current) with { FontSizeDip = value }),
                     FormatDip);
+                AddFontWeightRow(panel, metrics.FontWeight,
+                    value => UpdateWidget(widget, current => ((MetricsWidgetSettings)current) with { FontWeight = value }));
                 AddSliderRow(panel, "Settings.Layout.PropertyRefresh", metrics.RefreshIntervalMilliseconds, 250, 30_000,
                     value => UpdateWidget(widget, current => ((MetricsWidgetSettings)current) with { RefreshIntervalMilliseconds = value }),
                     value => Loc.Get("Settings.Layout.UnitMilliseconds", value));
@@ -4685,6 +4689,8 @@ public partial class SettingsWindow
                     MetricDisplaySettings.MinFontSizeDip, MetricDisplaySettings.MaxFontSizeDip,
                     value => UpdateWidget(widget, current => ((DedicatedMetricWidgetSettings)current) with { FontSizeDip = value }),
                     FormatDip);
+                AddFontWeightRow(panel, metric.FontWeight,
+                    value => UpdateWidget(widget, current => ((DedicatedMetricWidgetSettings)current) with { FontWeight = value }));
                 AddSliderRow(panel, "Settings.Layout.PropertyRefresh", metric.RefreshIntervalMilliseconds, 250, 30_000,
                     value => UpdateWidget(widget, current => ((DedicatedMetricWidgetSettings)current) with { RefreshIntervalMilliseconds = value }),
                     value => Loc.Get("Settings.Layout.UnitMilliseconds", value));
@@ -4747,6 +4753,8 @@ public partial class SettingsWindow
                     MetricDisplaySettings.MinFontSizeDip, MetricDisplaySettings.MaxFontSizeDip,
                     value => UpdateWidget(widget, current => ((WirelessBatteryWidgetSettings)current) with { FontSizeDip = value }),
                     FormatDip);
+                AddFontWeightRow(panel, battery.FontWeight,
+                    value => UpdateWidget(widget, current => ((WirelessBatteryWidgetSettings)current) with { FontWeight = value }));
                 break;
         }
     }
@@ -4994,8 +5002,9 @@ public partial class SettingsWindow
         {
             Text = Loc.Get("Settings.Layout.PropertyApplicationTriggers"),
             Margin = new Thickness(0, 10, 0, 2),
-            FontWeight = FontWeights.SemiBold
         });
+        if (panel.Children[^1] is TextBlock title)
+            title.SetResourceReference(TextBlock.FontWeightProperty, "SettingsDisplayFontWeight");
         panel.Children.Add(CreateEmptyHint("Settings.Layout.PropertyApplicationTriggersHint"));
 
         var triggers = container.ApplicationTriggers.ToArray();
@@ -5754,6 +5763,13 @@ public partial class SettingsWindow
         Grid.SetColumn(controlGroup, 1);
         panel.Children.Add(row);
     }
+
+    private void AddFontWeightRow(Panel panel, int value, Action<int> update) =>
+        AddSliderRow(panel, "Settings.Layout.PropertyFontWeight", value,
+            MetricDisplaySettings.MinFontWeight,
+            MetricDisplaySettings.MaxFontWeight,
+            update,
+            current => Loc.Get("Settings.Layout.UnitFontWeight", current));
 
     private void AddCheckRow(
         Panel panel,

@@ -59,6 +59,7 @@ internal sealed class ApplicationPickerWindow : Window
         SetResourceReference(BackgroundProperty, "MenuBackgroundBrush");
         Foreground = owner.Foreground;
         FontFamily = owner.FontFamily;
+        SetResourceReference(FontWeightProperty, "SettingsTextFontWeight");
 
         var root = new Grid { Margin = new Thickness(18) };
         root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });      // header
@@ -71,9 +72,9 @@ internal sealed class ApplicationPickerWindow : Window
         var header = new TextBlock
         {
             Text = Loc.Get("Settings.AppPicker.Title"),
-            FontWeight = FontWeights.SemiBold,
             Margin = new Thickness(0, 0, 0, 8)
         };
+        header.SetResourceReference(TextBlock.FontWeightProperty, "SettingsDisplayFontWeight");
         root.Children.Add(header);
 
         _search = new TextBox

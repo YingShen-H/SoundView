@@ -5,7 +5,7 @@
     <BooleanToVisibilityConverter x:Key="SectionVisibility" />
     <Style x:Key="BatterySectionTitle" TargetType="TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource MenuSecondaryTextBrush}" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontWeight" Value="{DynamicResource SettingsDisplayFontWeight}" />
       <Setter Property="FontSize" Value="11.5" />
       <Setter Property="Margin" Value="4,8,4,4" />
       <Setter Property="TextWrapping" Value="Wrap" />
@@ -119,7 +119,7 @@
                         BorderThickness="1">
                   <TextBlock Text="{DynamicResource Settings.Layout.EditorArmedBadge}"
                              FontSize="9.5"
-                             FontWeight="SemiBold"
+                             FontWeight="{DynamicResource SettingsTextFontWeight}"
                              Foreground="{DynamicResource LayoutEditorAccentBrush}" />
                 </Border>
               </Grid>

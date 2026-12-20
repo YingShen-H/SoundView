@@ -106,7 +106,7 @@
                      Foreground="{DynamicResource MenuSecondaryTextBrush}" />
           <TextBlock Grid.Column="1"
                      Text="{Binding DisplayName}"
-                     FontWeight="SemiBold"
+                     FontWeight="{DynamicResource SettingsTextFontWeight}"
                      VerticalAlignment="Center"
                      TextTrimming="CharacterEllipsis" />
         </Grid>

@@ -100,7 +100,7 @@
                    Margin="{Binding TextMargin}"
                    FontSize="{Binding FontSizeDip}"
                    FontFamily="{DynamicResource AppTextFontFamily}"
-                   FontWeight="{DynamicResource AppTextFontWeight}"
+                   FontWeight="{Binding FontWeight}"
                    VerticalAlignment="Center"
                    TextWrapping="NoWrap">
           <TextBlock.Style>

@@ -1,5 +1,7 @@
 using AFMedia.Components.BuiltIn.Media;
+using AFMedia.Components.BuiltIn.System;
 using CommunityToolkit.Mvvm.ComponentModel;
+using System.Windows;
 
 namespace AFMedia.Components.Wpf.BuiltIn.Lyrics;
 
@@ -24,6 +26,10 @@ public partial class LyricsViewModel : ComponentViewModelBase
 
     public double FontSizeDip => Math.Clamp(Settings.FontSizeDip, 6, 72);
     public double SecondaryFontSizeDip => Math.Max(6, FontSizeDip - 2);
+    public FontWeight DisplayFontWeight => FontWeight.FromOpenTypeWeight(
+        MetricDisplaySettings.NormalizeFontWeight(Settings.FontWeight));
+    public FontWeight TextFontWeight => FontWeight.FromOpenTypeWeight(
+        MetricDisplaySettings.NormalizeFontWeight(Settings.FontWeight - 200));
     public bool IsFloatingThreeLine => Settings.DisplayMode == LyricsDisplayMode.FloatingThreeLine;
     public bool ShowSecondary => !HasLyrics ||
         Settings.DisplayMode == LyricsDisplayMode.CurrentAndNext;

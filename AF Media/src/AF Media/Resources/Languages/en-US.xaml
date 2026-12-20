@@ -457,6 +457,7 @@
   <sys:String x:Key="Settings.Layout.UnitMilliseconds">{0} ms</sys:String>
   <sys:String x:Key="Settings.Layout.UnitHertz">{0} Hz</sys:String>
   <sys:String x:Key="Settings.Layout.UnitPercent">{0}%</sys:String>
+  <sys:String x:Key="Settings.Layout.UnitFontWeight">{0} weight</sys:String>
   <sys:String x:Key="Settings.Layout.UnitDip">{0} DIP</sys:String>
   <sys:String x:Key="Settings.Layout.UnitLine">{0} line</sys:String>
   <sys:String x:Key="Settings.Layout.UnitLines">{0} lines</sys:String>

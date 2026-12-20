@@ -24,7 +24,7 @@
     </Button.Template>
     <TextBlock Text="{Binding SourceName}" FontSize="{Binding FontSizeDip}"
                FontFamily="{DynamicResource AppTextFontFamily}"
-               FontWeight="{DynamicResource AppTextFontWeight}"
+               FontWeight="{Binding FontWeight}"
                Foreground="{DynamicResource TaskbarSecondaryTextBrush}"
                TextAlignment="Center" TextTrimming="CharacterEllipsis" />
   </Button>

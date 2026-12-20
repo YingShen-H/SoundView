@@ -1,4 +1,5 @@
 using AFMedia.Components.Abstractions;
+using AFMedia.Components.BuiltIn.System;
 
 namespace AFMedia.Components.BuiltIn.Media;
 
@@ -58,6 +59,10 @@ public sealed class LyricsDefinition : ComponentDefinitionBase<LyricsSettings>
         if (settings.FontSizeDip is < 6 or > 72)
         {
             issues.Add(new("Lyrics.InvalidFontSize", "Component.Validation.LyricsFontSize"));
+        }
+        if (settings.FontWeight is < MetricDisplaySettings.MinFontWeight or > MetricDisplaySettings.MaxFontWeight)
+        {
+            issues.Add(new("Lyrics.InvalidFontWeight", "Component.Validation.MetricsFontWeight"));
         }
         if (settings.OffsetMilliseconds is < -60_000 or > 60_000)
         {

@@ -179,14 +179,18 @@ public sealed class ComponentArchitectureBaselineTests
         var settings = new IComponentSettings[]
         {
             new ArtworkSettings(8, true, false),
-            new MediaTextSettings(MediaTextContentKind.TitleAndArtist, true, 16, 2),
+            new MediaTextSettings(MediaTextContentKind.TitleAndArtist, true, 16, 2, 700),
+            new MediaTextSettings(MediaTextContentKind.Artist, false, 14, 1),
             new AFMedia.Components.BuiltIn.Media.LyricsSettings(
                 AFMedia.Components.BuiltIn.Media.LyricsDisplayMode.CurrentLine,
                 AFMedia.Components.BuiltIn.Media.LyricsTransitionKind.SlideUp,
                 18,
                 -250,
-                true),
-            new MediaSourceSettings(12, 1),
+                true,
+                650),
+            new AFMedia.Components.BuiltIn.Media.LyricsSettings(),
+            new MediaSourceSettings(12, 1, 550),
+            new MediaSourceSettings(11, 1),
             new PlaybackCommandSettings(PlaybackCommandKind.Next, 28),
             new OutputDeviceSettings(30),
             new InputDeviceSettings(28),
@@ -226,11 +230,51 @@ public sealed class ComponentArchitectureBaselineTests
                 Assert.AreEqual(expectedMetrics.FontSizeDip, actualMetrics.FontSizeDip, original.TypeId);
                 Assert.AreEqual(expectedMetrics.FontWeight, actualMetrics.FontWeight, original.TypeId);
             }
+            else if (original is MediaTextSettings expectedText && restored is MediaTextSettings actualText)
+            {
+                Assert.AreEqual(expectedText.TextKind, actualText.TextKind, original.TypeId);
+                Assert.AreEqual(expectedText.EnableMarquee, actualText.EnableMarquee, original.TypeId);
+                Assert.AreEqual(expectedText.FontSizeDip, actualText.FontSizeDip, original.TypeId);
+                Assert.AreEqual(expectedText.MaxLines, actualText.MaxLines, original.TypeId);
+                Assert.AreEqual(expectedText.FontWeight, actualText.FontWeight, original.TypeId);
+            }
+            else if (original is LyricsSettings expectedLyrics && restored is LyricsSettings actualLyrics)
+            {
+                Assert.AreEqual(expectedLyrics.DisplayMode, actualLyrics.DisplayMode, original.TypeId);
+                Assert.AreEqual(expectedLyrics.Transition, actualLyrics.Transition, original.TypeId);
+                Assert.AreEqual(expectedLyrics.FontSizeDip, actualLyrics.FontSizeDip, original.TypeId);
+                Assert.AreEqual(expectedLyrics.OffsetMilliseconds, actualLyrics.OffsetMilliseconds, original.TypeId);
+                Assert.AreEqual(expectedLyrics.EnableArcScroll, actualLyrics.EnableArcScroll, original.TypeId);
+                Assert.AreEqual(expectedLyrics.FontWeight, actualLyrics.FontWeight, original.TypeId);
+            }
+            else if (original is MediaSourceSettings expectedSource && restored is MediaSourceSettings actualSource)
+            {
+                Assert.AreEqual(expectedSource.FontSizeDip, actualSource.FontSizeDip, original.TypeId);
+                Assert.AreEqual(expectedSource.MaxLines, actualSource.MaxLines, original.TypeId);
+                Assert.AreEqual(expectedSource.FontWeight, actualSource.FontWeight, original.TypeId);
+            }
             else
             {
                 Assert.AreEqual(original, restored, original.TypeId);
             }
         }
+    }
+
+    [TestMethod]
+    public void OlderSchemaFiveTextSettingsUseStableComponentFontWeightDefaults()
+    {
+        var options = CreateSchemaOptions();
+        var mediaText = JsonSerializer.Deserialize<MediaTextWidgetSettings>(
+            """{"textKind":"title","enableMarquee":true,"fontSizeDip":14,"maxLines":1}""",
+            options);
+        var lyrics = JsonSerializer.Deserialize<LyricsWidgetSettings>(
+            """{"displayMode":"currentAndNext","transition":"fade","fontSizeDip":14,"offsetMilliseconds":0,"enableArcScroll":false}""",
+            options);
+
+        Assert.IsNotNull(mediaText);
+        Assert.IsNotNull(lyrics);
+        Assert.AreEqual(600, mediaText.FontWeight);
+        Assert.AreEqual(600, lyrics.FontWeight);
     }
 
     [TestMethod]

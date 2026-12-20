@@ -1,5 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using AFMedia.Components.BuiltIn.Media;
+using AFMedia.Components.BuiltIn.System;
+using System.Windows;
 
 namespace AFMedia.Components.Wpf.BuiltIn.MediaText;
 
@@ -20,6 +22,10 @@ public partial class MediaTextViewModel : ComponentViewModelBase
     public double FontSizeDip => Math.Clamp(Settings.FontSizeDip, 6, 72);
 
     public double ArtistFontSizeDip => Math.Max(6, FontSizeDip - 3);
+    public FontWeight DisplayFontWeight => FontWeight.FromOpenTypeWeight(
+        MetricDisplaySettings.NormalizeFontWeight(Settings.FontWeight));
+    public FontWeight TextFontWeight => FontWeight.FromOpenTypeWeight(
+        MetricDisplaySettings.NormalizeFontWeight(Settings.FontWeight - 200));
 
     partial void OnTitleChanged(string value)
     {

@@ -65,6 +65,8 @@
     <FontFamily x:Key="AppDisplayFontFamily">Segoe UI Variable Display, Segoe UI</FontFamily>
     <FontWeight x:Key="AppDisplayFontWeight">SemiBold</FontWeight>
     <FontWeight x:Key="AppTextFontWeight">Normal</FontWeight>
+    <FontWeight x:Key="SettingsDisplayFontWeight">SemiBold</FontWeight>
+    <FontWeight x:Key="SettingsTextFontWeight">Normal</FontWeight>
     <FontFamily x:Key="AppIconFontFamily">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
     <Style TargetType="ContextMenu">

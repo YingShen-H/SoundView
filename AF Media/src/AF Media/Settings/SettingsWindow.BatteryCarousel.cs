@@ -34,9 +34,10 @@ public partial class SettingsWindow
         {
             Text = Loc.Get("Settings.Layout.PropertyBatteryCarouselDevices"),
             Margin = new Thickness(0, 8, 0, 2),
-            FontWeight = FontWeights.SemiBold,
             TextWrapping = TextWrapping.Wrap
         });
+        if (panel.Children[^1] is TextBlock title)
+            title.SetResourceReference(TextBlock.FontWeightProperty, "SettingsDisplayFontWeight");
 
         var list = new CarouselDeviceList();
         PopulateBatteryCarouselDevices(list, widget, battery);

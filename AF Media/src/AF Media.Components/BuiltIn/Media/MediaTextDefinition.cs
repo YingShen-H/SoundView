@@ -1,4 +1,5 @@
 using AFMedia.Components.Abstractions;
+using AFMedia.Components.BuiltIn.System;
 
 namespace AFMedia.Components.BuiltIn.Media;
 
@@ -25,6 +26,8 @@ public sealed class MediaTextDefinition : ComponentDefinitionBase<MediaTextSetti
     {
         var issues = new List<ComponentValidationIssue>();
         if (settings.FontSizeDip is < 6 or > 72) issues.Add(new("MediaText.InvalidFontSize", "Component.Validation.MediaTextFontSize"));
+        if (settings.FontWeight is < MetricDisplaySettings.MinFontWeight or > MetricDisplaySettings.MaxFontWeight)
+            issues.Add(new("MediaText.InvalidFontWeight", "Component.Validation.MetricsFontWeight"));
         if (settings.MaxLines is < 1 or > 2) issues.Add(new("MediaText.InvalidMaxLines", "Component.Validation.MediaTextMaxLines"));
         if (settings.EnableMarquee && settings.MaxLines > 1) issues.Add(new("MediaText.MarqueeIgnored", "Component.Validation.MediaTextMarqueeIgnored", true));
         return issues;

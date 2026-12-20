@@ -342,7 +342,7 @@
     <Style x:Key="SettingsPageTitleStyle" TargetType="TextBlock">
       <Setter Property="FontFamily" Value="{DynamicResource AppDisplayFontFamily}" />
       <Setter Property="FontSize" Value="26" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontWeight" Value="{DynamicResource SettingsDisplayFontWeight}" />
       <Setter Property="Foreground" Value="{DynamicResource MenuPrimaryTextBrush}" />
     </Style>
 
@@ -361,7 +361,7 @@
     <Style x:Key="SettingsSectionTitleStyle" TargetType="TextBlock">
       <Setter Property="Margin" Value="0,18,0,7" />
       <Setter Property="FontSize" Value="14" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontWeight" Value="{DynamicResource SettingsDisplayFontWeight}" />
       <Setter Property="Foreground" Value="{DynamicResource MenuPrimaryTextBrush}" />
     </Style>
 
@@ -599,7 +599,7 @@
       <Setter Property="MinWidth" Value="96" />
       <Setter Property="MinHeight" Value="26" />
       <Setter Property="FontSize" Value="11.5" />
-      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontWeight" Value="{DynamicResource SettingsDisplayFontWeight}" />
       <Setter Property="Cursor" Value="Hand" />
       <Setter Property="FocusVisualStyle" Value="{x:Null}" />
       <Setter Property="Template">
@@ -773,7 +773,7 @@
                           </Grid.ColumnDefinitions>
                           <ContentPresenter Grid.Column="0"
                                             VerticalAlignment="Center"
-                                            TextElement.FontWeight="SemiBold"
+                                            TextElement.FontWeight="{DynamicResource SettingsDisplayFontWeight}"
                                             TextElement.Foreground="{DynamicResource MenuPrimaryTextBrush}" />
                           <TextBlock x:Name="ArrowGlyph"
                                      Grid.Column="1"

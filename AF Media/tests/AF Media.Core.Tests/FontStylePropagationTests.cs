@@ -21,38 +21,31 @@ namespace AFMedia.Core.Tests;
 public sealed class FontStylePropagationTests
 {
     [STATestMethod]
-    public void AppearanceFontWeightUpdatesComponentTextWithoutChangingComponentFontSizes()
+    public void AppearanceFontWeightAffectsSettingsOnlyAndComponentWeightsRemainLocal()
     {
-        var application = Application.Current ?? new Application
-        {
-            ShutdownMode = ShutdownMode.OnExplicitShutdown
-        };
-        var resourceKeys = new[]
-        {
-            "AppTextFontFamily", "AppDisplayFontFamily",
-            "AppTextFontWeight", "AppDisplayFontWeight"
-        };
-        var previousResources = resourceKeys.ToDictionary(
-            key => key,
-            key => application.Resources.Contains(key) ? application.Resources[key] : null);
-        var previousMainWindow = application.MainWindow;
+        var resources = new ResourceDictionary();
         Window? hostWindow = null;
 
         try
         {
+            resources["AppTextFontWeight"] = FontWeights.Normal;
+            resources["AppDisplayFontWeight"] = FontWeights.SemiBold;
             ApplicationResourceCoordinator.ApplyFontResources(
-                application,
+                resources,
+                new FontSettings(LatinFontPreset.Verdana, CjkFontPreset.SimSun, 800));
+            ApplicationResourceCoordinator.ApplySettingsFontResources(
+                resources,
                 new FontSettings(LatinFontPreset.Verdana, CjkFontPreset.SimSun, 800));
 
             var mediaText = CreateView(
                 new AFMedia.Components.Wpf.BuiltIn.MediaText.MediaTextView(),
-                new MediaTextViewModel("media-text", new MediaTextSettings(FontSizeDip: 18)));
+                new MediaTextViewModel("media-text", new MediaTextSettings(FontSizeDip: 18, FontWeight: 700)));
             var mediaSource = CreateView(
                 new MediaSourceView(),
-                new MediaSourceViewModel("media-source", new MediaSourceSettings(FontSizeDip: 12)));
+                new MediaSourceViewModel("media-source", new MediaSourceSettings(FontSizeDip: 12, FontWeight: 500)));
             var lyrics = CreateView(
                 new LyricsView(),
-                new LyricsViewModel("lyrics", new LyricsSettings(FontSizeDip: 15)));
+                new LyricsViewModel("lyrics", new LyricsSettings(FontSizeDip: 15, FontWeight: 650)));
             var metrics = CreateView(
                 new MetricsView(),
                 new MetricsViewModel("metrics", new MetricsSettings(
@@ -61,18 +54,16 @@ public sealed class FontStylePropagationTests
                 new WirelessBatteryView(),
                 new WirelessBatteryViewModel("battery", new WirelessBatterySettings(
                     FontSizeDip: 16, FontWeight: 300)));
-            var chart = new BatteryHistoryChartControl();
-            chart.SetResourceReference(BatteryHistoryChartControl.LabelFontWeightProperty, "AppTextFontWeight");
             var host = new StackPanel();
             host.Children.Add(mediaText);
             host.Children.Add(mediaSource);
             host.Children.Add(lyrics);
             host.Children.Add(metrics);
             host.Children.Add(battery);
-            host.Children.Add(chart);
             hostWindow = new Window
             {
                 Content = host,
+                Resources = resources,
                 Width = 260,
                 Height = 260,
                 Left = -10000,
@@ -82,52 +73,55 @@ public sealed class FontStylePropagationTests
                 ShowActivated = false,
                 WindowStyle = WindowStyle.None
             };
-            application.MainWindow = hostWindow;
+            ApplicationResourceCoordinator.ApplyFontResources(
+                resources,
+                new FontSettings(LatinFontPreset.Verdana, CjkFontPreset.SimSun, 800));
             hostWindow.Show();
-            PumpDispatcher(application.Dispatcher);
+            PumpDispatcher(hostWindow.Dispatcher);
 
             var mediaTextBlocks = Descendants<TextBlock>(mediaText).ToArray();
             Assert.IsTrue(mediaTextBlocks.Where(text => text.FontSize == 18).Any());
-            Assert.IsTrue(mediaTextBlocks.All(text => Equals(text.FontFamily, application.Resources["AppDisplayFontFamily"]) ||
-                Equals(text.FontFamily, application.Resources["AppTextFontFamily"])));
-            Assert.IsTrue(mediaTextBlocks.Where(text => text.FontSize == 18).All(text =>
-                text.FontWeight == FontWeights.ExtraBold));
+            Assert.IsTrue(mediaTextBlocks.All(text => Equals(text.FontFamily, resources["AppDisplayFontFamily"]) ||
+                Equals(text.FontFamily, resources["AppTextFontFamily"])));
+            var initialMediaTextWeights = mediaTextBlocks.Select(text => text.FontWeight).ToArray();
+            Assert.IsTrue(initialMediaTextWeights.Contains(FontWeights.Bold));
+            Assert.IsTrue(initialMediaTextWeights.Contains(FontWeights.Medium));
             Assert.IsTrue(mediaTextBlocks.Where(text => text.FontSize == 15).Any());
-            Assert.IsTrue(mediaTextBlocks.Where(text => text.FontSize == 15).All(text =>
-                text.FontWeight == FontWeights.DemiBold));
 
             var sourceText = Descendants<TextBlock>(mediaSource).Single();
             Assert.AreEqual(12d, sourceText.FontSize);
-            Assert.AreEqual(FontWeights.DemiBold, sourceText.FontWeight);
+            var initialSourceWeight = sourceText.FontWeight;
+            Assert.AreEqual(FontWeights.Medium, initialSourceWeight);
 
-            var lyricText = Descendants<TextBlock>(lyrics).ToArray();
-            Assert.IsTrue(lyricText.Where(text => text.FontSize == 15).All(text =>
-                text.FontWeight == FontWeights.ExtraBold));
-            Assert.IsTrue(lyricText.Where(text => text.FontSize == 13).All(text =>
-                text.FontWeight == FontWeights.DemiBold));
+            var initialLyricsWeights = Descendants<TextBlock>(lyrics).Select(text => text.FontWeight).ToArray();
+            Assert.IsTrue(initialLyricsWeights.All(weight => weight.ToOpenTypeWeight() == 650 || weight.ToOpenTypeWeight() == 450));
 
             var metricsText = Descendants<TextBlock>(metrics).Single();
             Assert.AreEqual(13d, metricsText.FontSize);
-            Assert.AreEqual(FontWeights.DemiBold, metricsText.FontWeight);
+            var initialMetricsWeight = metricsText.FontWeight;
+            Assert.AreEqual(FontWeights.Light, initialMetricsWeight);
 
             var batteryText = Descendants<TextBlock>(battery).Single(text => text.Text == "--%");
             Assert.AreEqual(16d, batteryText.FontSize);
-            Assert.AreEqual(FontWeights.DemiBold, batteryText.FontWeight);
-            Assert.AreEqual(600, chart.LabelFontWeight.ToOpenTypeWeight());
+            var initialBatteryWeight = batteryText.FontWeight;
+            Assert.AreEqual(FontWeights.Light, initialBatteryWeight);
 
-            application.Dispatcher.Invoke(() => ApplicationResourceCoordinator.ApplyFontResources(
-                application,
-                new FontSettings(LatinFontPreset.Verdana, CjkFontPreset.SimSun, 400)));
-            PumpDispatcher(application.Dispatcher);
-            Assert.AreEqual(300, ((FontWeight)application.Resources["AppTextFontWeight"]).ToOpenTypeWeight());
-            Assert.AreEqual(400, ((FontWeight)application.Resources["AppDisplayFontWeight"]).ToOpenTypeWeight());
-            Assert.AreEqual(300, chart.LabelFontWeight.ToOpenTypeWeight());
-            Assert.AreEqual(FontWeights.Light, sourceText.FontWeight);
-            Assert.AreEqual(FontWeights.Light, metricsText.FontWeight);
-            Assert.AreEqual(FontWeights.Light, batteryText.FontWeight);
-            Assert.AreEqual(FontWeights.Light, sourceText.FontWeight);
-            Assert.AreEqual(FontWeights.Light, metricsText.FontWeight);
-            Assert.AreEqual(FontWeights.Light, batteryText.FontWeight);
+            ApplicationResourceCoordinator.ApplyFontResources(
+                resources,
+                new FontSettings(LatinFontPreset.Verdana, CjkFontPreset.SimSun, 400));
+            ApplicationResourceCoordinator.ApplySettingsFontResources(
+                resources,
+                new FontSettings(LatinFontPreset.Verdana, CjkFontPreset.SimSun, 400));
+            PumpDispatcher(hostWindow.Dispatcher);
+            Assert.AreEqual(300, ((FontWeight)resources["SettingsTextFontWeight"]).ToOpenTypeWeight());
+            Assert.AreEqual(400, ((FontWeight)resources["SettingsDisplayFontWeight"]).ToOpenTypeWeight());
+            Assert.AreEqual(300, ((FontWeight)resources["AppTextFontWeight"]).ToOpenTypeWeight());
+            Assert.AreEqual(400, ((FontWeight)resources["AppDisplayFontWeight"]).ToOpenTypeWeight());
+            CollectionAssert.AreEqual(initialMediaTextWeights, mediaTextBlocks.Select(text => text.FontWeight).ToArray());
+            CollectionAssert.AreEqual(initialLyricsWeights, Descendants<TextBlock>(lyrics).Select(text => text.FontWeight).ToArray());
+            Assert.AreEqual(initialSourceWeight, sourceText.FontWeight);
+            Assert.AreEqual(initialMetricsWeight, metricsText.FontWeight);
+            Assert.AreEqual(initialBatteryWeight, batteryText.FontWeight);
             Assert.AreEqual(12d, sourceText.FontSize);
             Assert.AreEqual(13d, metricsText.FontSize);
             Assert.AreEqual(16d, batteryText.FontSize);
@@ -135,12 +129,6 @@ public sealed class FontStylePropagationTests
         finally
         {
             hostWindow?.Close();
-            application.MainWindow = previousMainWindow;
-            foreach (var (key, value) in previousResources)
-            {
-                if (value is null) application.Resources.Remove(key);
-                else application.Resources[key] = value;
-            }
         }
     }
 
