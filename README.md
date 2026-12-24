@@ -25,7 +25,7 @@ dotnet build 'src/SoundView/SoundView.csproj' -p:Platform=x64
 dotnet build 'AF Media/AF Media.slnx'
 ```
 
-生成包含主程序与 AF Media 的自包含发布目录：
+生成包含主程序、AF Media 和 BatteryHub Taskbar 电量插件的自包含发布目录。发布需要 Git、Rust MSVC（1.99 或更新）、Visual Studio C++ 构建工具和 Windows SDK。首次发布会自动获取[插件上游源码](https://github.com/ferloom/Wireless-Device-Battery-Monitor)，也可为下方任一脚本传入 `-BatteryHubRepository` 指定已有 Git 仓库：
 
 ```powershell
 pwsh -NoProfile -File scripts/Build-Release.ps1 -OutputDirectory artifacts/publish

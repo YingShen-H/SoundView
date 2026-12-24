@@ -7,6 +7,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot 'Installer-Payload.ps1')
 function Require([bool]$Value, [string]$Message) { if (-not $Value) { throw $Message } }
 $installer = (Resolve-Path -LiteralPath $InstallerPath).Path
 $manifest = Get-Content -LiteralPath ([IO.Path]::ChangeExtension($installer,'.manifest.json')) -Raw | ConvertFrom-Json
@@ -99,11 +100,19 @@ function Check-Uninstalled($Instance,[string]$Name) {
 try {
     $a=Install (Join-Path $fixture '安装 A 中文') 'install-a' $true
     $b=Install (Join-Path $fixture '安装 B 中文') 'install-b' $false
+    Assert-InstalledPluginFiles $a.Directory $manifest.Payload -Fresh
+    Assert-InstalledPluginFiles $b.Directory $manifest.Payload -Fresh
     Check-LocalShortcut $a 'A desktop enabled'
     Check-LocalShortcut $b 'B desktop disabled'
     Check (-not(Test-Path -LiteralPath (Shortcut-Path $b $true))) 'Desktop remains optional independently of local shortcut'
     $files=@(($a.MainDataName+'/settings.json'),($a.MediaDataName+'/settings.json'),($a.MediaDataName+'/layouts/日常.json'),'backups/config.bak',('logs/'+$a.MainLogName),'logs/af-media.log',('logs/exports/'+$a.ExportLogName),'exported-logs/latest.zip')
+    $files += @('AF Media/plugins/wireless-battery-settings.json', 'AF Media/plugins/wireless-battery-data/history.bin')
     foreach($relative in $files){Write-FixtureFile (Join-Path $a.Data $relative) ('A:'+ $relative)}
+    $pluginState = Join-Path $a.Data 'AF Media/plugins/plugins-state.json'
+    $disabled = '{"plugins":{"wireless-device-battery":{"enabled":false}}}'
+    Write-FixtureFile $pluginState $disabled
+    # 模拟旧版曾手动安装的插件，确认同目录升级确实更新程序文件。
+    Write-FixtureFile (Join-Path $a.Data 'AF Media/plugins/wireless-device-battery/plugin.json') '{"version":"0.0.1"}'
     $readOnly=Join-Path $a.Data 'backups/config.bak'
     [IO.File]::SetAttributes($readOnly,([IO.FileAttributes]::Hidden -bor [IO.FileAttributes]::ReadOnly))
     $userFile=Join-Path $a.Directory '用户自己的说明.txt'
@@ -117,6 +126,8 @@ try {
     $aUpgrade=Install $a.Directory 'upgrade-a' $true
     Check ($aUpgrade.Id -eq $a.Id -and @($files | Where-Object{[IO.File]::ReadAllText((Join-Path $a.Data $_)) -ne ('A:'+$_)}).Count -eq 0) 'Same-directory upgrade preserves identity and all local personal data'
     Check-LocalShortcut $aUpgrade 'A upgrade'
+    Assert-InstalledPluginFiles $aUpgrade.Directory $manifest.Payload
+    Check ([IO.File]::ReadAllText($pluginState) -ceq $disabled) '同目录升级保留用户禁用插件的选择'
     $ownRun='SoundView '+$a.Id
     $customRun='Cleanup fixture custom '+[guid]::NewGuid().ToString('N')
     $bRun='SoundView '+$b.Id
@@ -135,12 +146,16 @@ try {
     Check ([IO.File]::ReadAllText($userFile) -eq 'unrelated user file' -and [IO.File]::ReadAllText($sourceFile) -eq 'external configuration source') 'Preserves unrelated installation files and external configuration source'
     Check ([IO.File]::ReadAllText($bFile) -eq 'independent B data' -and (Test-Path -LiteralPath (Join-Path $b.Directory 'SoundView.exe')) -and (Has-Key ('Software\SoundView\Instances\'+$b.Id)) -and (Test-Path -LiteralPath (Shortcut-Path $b $false))) 'Uninstall A preserves B files, configuration, registration and shortcut'
     $aNew=Install $a.Directory 'reinstall-a' $false
-    Check (@(Get-ChildItem -LiteralPath $aNew.Data -Force).Count -eq 0) 'Reinstall after uninstall starts with completely fresh configuration'
+    Assert-InstalledPluginFiles $aNew.Directory $manifest.Payload -Fresh
     Check-LocalShortcut $aNew 'A reinstall without desktop'
     if($Scenario -eq 'All'){
-        # Directory.Delete without recursion removes only this empty local directory.
-        # Link targets and sentinels are outside the installation but inside the fixture.
-        Require (@(Get-ChildItem -LiteralPath $aNew.Data -Force).Count -eq 0) 'Root-link fixture requires an empty local data directory.'
+        # 只移除已核验的四个测试文件及空目录，为目录联接测试留出位置。
+        foreach ($relative in (Get-BundledPluginFiles)) {
+            Remove-Item -LiteralPath (Join-Path $aNew.Directory $relative) -Force
+        }
+        foreach ($folder in 'AF Media/plugins/wireless-device-battery', 'AF Media/plugins', 'AF Media') {
+            [IO.Directory]::Delete((Join-Path $aNew.Data $folder))
+        }
         [IO.Directory]::Delete($aNew.Data)
         $rootExternal=Join-Path $fixture '外部 root junction target'
         $rootSentinel=Join-Path $rootExternal 'root-sentinel.txt'

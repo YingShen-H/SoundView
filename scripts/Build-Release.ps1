@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)]
-    [string]$OutputDirectory
+    [string]$OutputDirectory,
+    [string]$BatteryHubRepository
 )
 
 $ErrorActionPreference = "Stop"
@@ -9,6 +10,26 @@ $repositoryRoot = Split-Path -Parent $PSScriptRoot
 . (Join-Path $PSScriptRoot 'Installer-Payload.ps1')
 . (Join-Path $PSScriptRoot 'Publish-Layout.ps1')
 $outputPath = Get-InstallerArtifactPath -RepositoryRoot $repositoryRoot -Path $OutputDirectory
+
+# 已有上游仓库可离线复用。没有时只下载 Git 对象，插件脚本始终从固定提交导出源码。
+if ([string]::IsNullOrWhiteSpace($BatteryHubRepository)) {
+    $BatteryHubRepository = Join-Path (Split-Path -Parent $repositoryRoot) 'BatteryHub'
+    if (-not (Test-Path -LiteralPath (Join-Path $BatteryHubRepository '.git'))) {
+        $BatteryHubRepository = Get-InstallerArtifactPath -RepositoryRoot $repositoryRoot -Path 'artifacts/upstream/BatteryHub'
+        if (-not (Test-Path -LiteralPath $BatteryHubRepository)) {
+            & git clone --no-checkout --quiet 'https://github.com/ferloom/Wireless-Device-Battery-Monitor.git' $BatteryHubRepository
+            if ($LASTEXITCODE) { throw '获取 BatteryHub 源码失败，可通过 -BatteryHubRepository 指定本地 Git 仓库。' }
+        }
+    }
+}
+$BatteryHubRepository = (Resolve-Path -LiteralPath $BatteryHubRepository).Path
+if ($BatteryHubRepository -eq $outputPath -or $BatteryHubRepository.StartsWith($outputPath + '\', [StringComparison]::OrdinalIgnoreCase)) {
+    throw '发布目录不能包含 BatteryHub 源码仓库。'
+}
+if (-not (Test-Path -LiteralPath (Join-Path $BatteryHubRepository '.git')) -and
+    -not (Test-Path -LiteralPath (Join-Path $BatteryHubRepository 'HEAD') -PathType Leaf)) {
+    throw 'BatteryHubRepository 应指向完整的上游 Git 仓库，不能使用源码 ZIP 的解压目录。'
+}
 
 $mediaOutputPath = Get-InstallerArtifactPath -RepositoryRoot $repositoryRoot -Path (Join-Path $outputPath "AF Media")
 $permissionHelperOutputPath = Get-InstallerArtifactPath -RepositoryRoot $repositoryRoot -Path (Join-Path $outputPath ".permission-helper")
@@ -203,6 +224,16 @@ Copy-Item -LiteralPath (Join-Path $repositoryRoot 'AF Media/src/AF Media/ThirdPa
 Get-ChildItem -LiteralPath $outputPath -Recurse -File -Filter '*.pdb' |
     Remove-Item -Force
 ConvertTo-ConsolidatedPublish -PublishDirectory $outputPath
+
+# 合并主程序目录后再放置插件，避免被一起移入 app/。只复制清单中的运行文件。
+$pluginScript = Join-Path $repositoryRoot 'plugins/wireless-device-battery/Build-Plugin.ps1'
+$pluginPackage = & $pluginScript -BatteryHubRepository $BatteryHubRepository -PackageOnly
+foreach ($relativePath in (Get-BundledPluginFiles)) {
+    $target = Join-Path $outputPath $relativePath
+    [IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($target)) | Out-Null
+    Copy-Item -LiteralPath (Join-Path $pluginPackage ([IO.Path]::GetFileName($target))) -Destination $target
+}
+
 & $appManifestTool -nologo "-inputresource:$(Join-Path $outputPath 'SoundView.exe');#1" "-out:$publishedPeManifest"
 if ($LASTEXITCODE -ne 0) { throw 'Cannot extract the consolidated root executable manifest.' }
 Assert-WindowsAppSdkManifestRedirect -ManifestPath $publishedPeManifest

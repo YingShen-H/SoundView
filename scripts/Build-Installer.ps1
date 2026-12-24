@@ -8,6 +8,7 @@ param(
     [string]$OutputBaseName,
     [string]$PublishDirectory,
     [string]$CompilerPath,
+    [string]$BatteryHubRepository,
     [switch]$SkipPublish,
     [switch]$ValidateOnly
 )
@@ -38,7 +39,7 @@ if ($workPath.StartsWith($publishPath + '\', [StringComparison]::OrdinalIgnoreCa
     throw 'PublishDirectory cannot contain the installer staging destination.'
 }
 if (-not $SkipPublish) {
-    & (Join-Path $PSScriptRoot 'Build-Release.ps1') -OutputDirectory $publishPath
+    & (Join-Path $PSScriptRoot 'Build-Release.ps1') -OutputDirectory $publishPath -BatteryHubRepository $BatteryHubRepository
 }
 $payloadManifest = Assert-ReleasePayload -PayloadDirectory $publishPath -RepositoryRoot $repositoryRoot
 if ($ValidateOnly) {

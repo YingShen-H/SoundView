@@ -1,6 +1,9 @@
 # Builds the external plugin from a pinned BatteryHub checkout. Does not install it.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$BatteryHubRepository)
+param(
+    [Parameter(Mandatory)][string]$BatteryHubRepository,
+    [switch]$PackageOnly
+)
 $ErrorActionPreference = 'Stop'
 $revision = '2137a340ff11eed3028332d1a55cd2fdfa0ade3e'
 $root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../..')).Path
@@ -120,17 +123,19 @@ Copy-Item -LiteralPath (Join-Path $root 'src/SoundView/icon.ico') -Destination (
 [IO.File]::WriteAllText((Join-Path $src 'VERSION'), $manifest.version)
 Push-Location -LiteralPath $src
 try {
-    & $cargo test --locked --release --lib -- drivers::lofree:: drivers::flydigi drivers::xiberia drivers::receiver_identity::
+    & $cargo test --locked --release --lib -- drivers::lofree:: drivers::flydigi drivers::xiberia drivers::receiver_identity:: | Out-Host
     if ($LASTEXITCODE) { throw '无线接收器驱动测试失败。' }
-    & $cargo test --locked --release --bin SoundView
+    & $cargo test --locked --release --bin SoundView | Out-Host
     if ($LASTEXITCODE) { throw 'Battery plugin tests failed.' }
-    & $cargo build --locked --release --bin SoundView
+    & $cargo build --locked --release --bin SoundView | Out-Host
     if ($LASTEXITCODE) { throw 'Battery plugin build failed.' }
     Copy-Item -LiteralPath 'target/release/SoundView.exe' -Destination $package
 } finally { Pop-Location }
 foreach ($name in 'plugin.json','LICENSE-GPL-3.0.txt','README.md') {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $package
 }
+# 安装包直接取本次构建的文件夹；独立导入仍使用原来的 ZIP。
+if ($PackageOnly) { return $package }
 $zip = Join-Path $build 'wireless-device-battery-plugin.zip'
 Compress-Archive -LiteralPath (Get-ChildItem -LiteralPath $package -File).FullName -DestinationPath $zip
 Write-Output $zip

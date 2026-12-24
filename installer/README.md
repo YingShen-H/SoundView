@@ -1,10 +1,10 @@
 # SoundView 安装包
 
-目标为 Windows 11 build 22000+ x64，按当前用户安装。单个安装 EXE 内嵌主程序、AF Media 和运行依赖，目标电脑无需下载 .NET/WinAppSDK。
+目标为 Windows 11 build 22000+ x64，按当前用户安装。单个安装 EXE 内嵌主程序、AF Media、BatteryHub Taskbar 电量插件和运行依赖。目标电脑无需安装开发工具或另行导入插件。
 
 ## 构建
 
-在仓库根目录用 PowerShell 7，安装 .NET 8 和 .NET 10 SDK：
+在仓库根目录用 PowerShell 7，安装 .NET 8 和 .NET 10 SDK、Git、Rust MSVC（1.99 或更新）、Visual Studio C++ 构建工具与 Windows SDK：
 
 ```powershell
 pwsh -NoProfile -File scripts/Build-Installer.ps1 -Version 1.0.2
@@ -12,12 +12,15 @@ pwsh -NoProfile -File scripts/Build-Installer.ps1 -Version 1.0.2
 
 脚本调用 `Build-Release.ps1` 从源码构建。用 `-CompilerPath` 可指定具有官方有效签名的 Inno Setup 编译器（最低 6.4.1），默认获取固定版本 7.1.1。构建工具和产物位于 `artifacts/`，不依赖开发者原有测试目录。
 
+两个发布脚本均可用 `-BatteryHubRepository` 指定本地上游 Git 仓库。未指定时先找同级 `../BatteryHub`，否则自动将[上游仓库](https://github.com/ferloom/Wireless-Device-Battery-Monitor)缓存到 `artifacts/upstream/BatteryHub`。[插件构建脚本](../plugins/wireless-device-battery/Build-Plugin.ps1)从固定提交导出源码，合入项目适配并运行测试。依赖缺失或插件校验失败会中止打包。插件按 GPL-3.0-or-later 分发，见[许可证](../plugins/wireless-device-battery/LICENSE-GPL-3.0.txt)。
+
 交付文件为 `artifacts/installer/SoundView-1.0.2-win-x64-setup.exe`。SHA256、manifest、源码差异和构建日志用于校验，应单独留存，不是安装依赖。安装后的 `app/` 是必需运行文件，不能删除。
 
 ## 安装与配置
 
 - 默认目录 `%LOCALAPPDATA%\Programs\SoundView`，向导允许选择其他位置。
 - 数据在 `<安装目录>/data/`，新位置使用全新配置，同目录升级保留该套身份和数据。
+- 内置插件位于 `data/AF Media/plugins/wireless-device-battery/`。首次安装默认启用，可在 AF Media 的「插件」页关闭；升级只更新插件程序、清单、说明和许可证，保留启用状态、外设设置及电量历史。
 - 不同位置独立安装和卸载，不会覆盖或删除旧位置；一次只运行一套。
 - 每套有独立卸载项、开始菜单及可选桌面快捷方式。安装根目录始终留有 `SoundView.lnk`，可复制到桌面。
 - 卸载删除该套配置、日志与登记，不删除其他独立安装或外部迁移源。需要数据时请先备份。

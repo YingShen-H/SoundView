@@ -39,14 +39,62 @@ try {
         'app/AF Media/LICENSE-Lyricify-Lyrics-Helper.txt', 'app/AF Media/NOTICE-Lyricify-Lyrics-Helper.txt',
         'app/zh-CN/Microsoft.ui.xaml.dll.mui', 'app/Views/MainWindow.xbf'
     )
-    foreach ($relativePath in $runtimeFiles) {
+    $pluginRoot = 'data/AF Media/plugins/wireless-device-battery'
+    $pluginFiles = @('SoundView.exe', 'plugin.json', 'LICENSE-GPL-3.0.txt', 'README.md')
+    foreach ($relativePath in $runtimeFiles + @($pluginFiles | ForEach-Object { "$pluginRoot/$_" })) {
         $filePath = Join-Path $payloadRoot $relativePath
         New-Item -ItemType Directory -Path (Split-Path -Parent $filePath) -Force | Out-Null
         [IO.File]::WriteAllText($filePath, 'fixture-content', [Text.UTF8Encoding]::new($false))
     }
+    $pluginManifest = Join-Path $payloadRoot "$pluginRoot/plugin.json"
+    $originalJson = [IO.File]::ReadAllText((Join-Path $repositoryRoot 'plugins/wireless-device-battery/plugin.json'))
+    [IO.File]::WriteAllText($pluginManifest, $originalJson)
     New-ReleasePayloadManifest -PayloadDirectory $payloadRoot -RepositoryRoot $repositoryRoot | Out-Null
     $manifest = Assert-ReleasePayload -PayloadDirectory $payloadRoot -RepositoryRoot $repositoryRoot
-    if ($manifest.Files.Count -lt 10) { throw 'Validated payload lost its file inventory.' }
+    $dataEntries = @($manifest.Files | Where-Object Path -like 'data/*')
+    if ($manifest.Files.Count -ne ($runtimeFiles.Count + $pluginFiles.Count) -or $dataEntries.Count -ne $pluginFiles.Count) {
+        throw '载荷文件清单不完整。'
+    }
+    $passed++
+
+    foreach ($name in $pluginFiles) {
+        $file = Join-Path $payloadRoot "$pluginRoot/$name"
+        if ($dataEntries.Path -cnotcontains "$pluginRoot/$name") { throw "缺少插件安装项：$name" }
+        $bytes = [IO.File]::ReadAllBytes($file)
+        Remove-Item -LiteralPath $file
+        Assert-Rejected { New-ReleasePayloadManifest -PayloadDirectory $payloadRoot -RepositoryRoot $repositoryRoot } 'Required runtime file'
+        Assert-Rejected { Assert-ReleasePayload -PayloadDirectory $payloadRoot -RepositoryRoot $repositoryRoot } 'Required runtime file'
+        [IO.File]::WriteAllText($file, '')
+        Assert-Rejected { Assert-ReleasePayload -PayloadDirectory $payloadRoot -RepositoryRoot $repositoryRoot } '内置插件文件为空'
+        [IO.File]::WriteAllBytes($file, $bytes)
+    }
+    $passed++
+
+    $invalidValues = @{
+        schemaVersion = '1'; id = 'other'; entryExecutable = 'AF Media.exe'; protocol = 'unknown'
+        licenseFile = 'missing.txt'; license = ''; version = ''; capabilities = @('unrelated')
+    }
+    foreach ($field in $invalidValues.Keys) {
+        $invalid = $originalJson | ConvertFrom-Json
+        $invalid.$field = $invalidValues[$field]
+        [IO.File]::WriteAllText($pluginManifest, ($invalid | ConvertTo-Json))
+        Assert-Rejected { New-ReleasePayloadManifest -PayloadDirectory $payloadRoot -RepositoryRoot $repositoryRoot } '内置插件清单无效'
+    }
+    [IO.File]::WriteAllText($pluginManifest, '{')
+    Assert-Rejected { Assert-ReleasePayload -PayloadDirectory $payloadRoot -RepositoryRoot $repositoryRoot } '内置插件清单无效'
+    [IO.File]::WriteAllText($pluginManifest, $originalJson)
+    $passed++
+
+    foreach ($privatePath in @('data/AF Media/plugins/plugins-state.json', 'data/AF Media/plugins/wireless-battery-settings.json',
+        'data/AF Media/plugins/wireless-battery-data/history.bin', 'data/AF Media/plugins/other/SoundView.exe',
+        "$pluginRoot/extra.exe", "$pluginRoot/log.txt", "$pluginRoot/backup.zip", 'app/data/AF Media/plugins/plugins-state.json',
+        'app/AF Media/plugins/wireless-device-battery/SoundView.exe', 'data/AF Media/profiles/layout.json')) {
+        $file = Join-Path $payloadRoot $privatePath
+        New-Item -ItemType Directory -Path (Split-Path -Parent $file) -Force | Out-Null
+        [IO.File]::WriteAllText($file, 'private')
+        Assert-Rejected { New-ReleasePayloadManifest -PayloadDirectory $payloadRoot -RepositoryRoot $repositoryRoot } 'Forbidden payload'
+        Remove-Item -LiteralPath $file
+    }
     $passed++
 
     $privateFile = Join-Path $payloadRoot 'app/AudioRoute/settings.json'
@@ -96,7 +144,7 @@ try {
     }
     $passed++
 
-    Write-Host "Installer payload checks passed: $passed/9"
+    Write-Host "Installer payload checks passed: $passed/12"
 } finally {
     $checkedFixtureRoot = Get-InstallerArtifactPath -RepositoryRoot $repositoryRoot -Path $fixtureRoot
     if (Test-Path -LiteralPath $checkedFixtureRoot) {

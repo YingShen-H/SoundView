@@ -8,6 +8,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
+. (Join-Path $PSScriptRoot 'Installer-Payload.ps1')
 function Assert-Condition([bool]$Condition, [string]$Message) { if (-not $Condition) { throw $Message } }
 $source = [IO.File]::ReadAllText((Join-Path $repo 'installer/SoundView.iss'))
 if ($DefinitionOnly) {
@@ -192,6 +193,7 @@ function Verify-InstalledRuntime($Instance, [string]$Name) {
 try {
     Install $directories[0] 'install-a'
     $a = Read-Instance $directories[0]; $instances[$a.Id]=$a
+    Assert-InstalledPluginFiles $a.Directory $manifest.Payload -Fresh
     Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $a.Data ($a.MainDataName + '/settings.json')))) 'New installation inherited main configuration.'
     Assert-Shortcut $a $true; Assert-Shortcut $a $false
     Assert-LocalShortcut $a
@@ -201,6 +203,7 @@ try {
     [IO.File]::WriteAllText($sentinel, 'A independent settings')
     Install $directories[1] 'install-b' 'None'
     $b = Read-Instance $directories[1]; $instances[$b.Id]=$b
+    Assert-InstalledPluginFiles $b.Directory $manifest.Payload -Fresh
     Assert-Condition ($a.Id -ne $b.Id -and $a.Shortcut -ne $b.Shortcut) 'A/B share an installation identity.'
     Assert-Condition (-not (Test-Path -LiteralPath (Join-Path $b.Data ($b.MainDataName + '/fixture.txt')))) 'B imported A configuration.'
     Assert-Condition (-not (Test-Path -LiteralPath (ShortcutPath $b $true))) 'B ignored desktop cancellation.'
@@ -224,6 +227,7 @@ try {
     Assert-Condition ($a2.Id -eq $a.Id -and [IO.File]::ReadAllText($sentinel) -eq 'A independent settings') 'Same-directory upgrade lost identity/data.'
     Assert-Shortcut $a $true
     Assert-LocalShortcut $a
+    Assert-InstalledPluginFiles $a2.Directory $manifest.Payload
     Passed 'A: same-directory upgrade retains identity, data and desktop choice'
     Install $directories[1] 'upgrade-b'
     Assert-Condition (-not (Test-Path -LiteralPath (ShortcutPath $b $true))) 'Upgrade forgot desktop opt-out.'
@@ -244,7 +248,8 @@ try {
     Passed 'Uninstall B: removes own data, startup and Start shortcut'
     Install $directories[0] 'reinstall-a' 'None'
     $a3 = Read-Instance $directories[0]
-    Assert-Condition ($a3.Id -eq $a.Id -and @(Get-ChildItem -LiteralPath $a3.Data -Force).Count -eq 0) 'Reinstall must use fresh configuration at the same path.'
+    Assert-InstalledPluginFiles $a3.Directory $manifest.Payload -Fresh
+    Assert-Condition ($a3.Id -eq $a.Id) '同目录重装必须保留目录身份。'
     Assert-LocalShortcut $a3
     Uninstall $a3 'uninstall-reinstalled-a'
     Passed 'Reinstall same directory starts with fresh configuration and its own local shortcut'

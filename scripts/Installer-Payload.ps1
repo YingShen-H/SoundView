@@ -22,6 +22,30 @@ function Get-InstallerArtifactPath {
     return $fullPath
 }
 
+function Get-BundledPluginFiles {
+    $directory = 'data/AF Media/plugins/wireless-device-battery'
+    foreach ($name in 'SoundView.exe', 'plugin.json', 'LICENSE-GPL-3.0.txt', 'README.md') {
+        "$directory/$name"
+    }
+}
+
+function Assert-InstalledPluginFiles {
+    param([string]$InstallDirectory, $Payload, [switch]$Fresh)
+    $files = @(Get-BundledPluginFiles)
+    foreach ($relative in $files) {
+        $entry = @($Payload.Files | Where-Object Path -eq $relative)
+        $path = Join-Path $InstallDirectory $relative
+        if ($entry.Count -ne 1 -or -not (Test-Path -LiteralPath $path -PathType Leaf) -or
+            (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $entry[0].Sha256) {
+            throw "安装目录中的插件文件与安装清单不符：$path"
+        }
+    }
+    if ($Fresh) {
+        $dataFiles = @(Get-ChildItem -LiteralPath (Join-Path $InstallDirectory 'data') -File -Recurse -Force)
+        if ($dataFiles.Count -ne $files.Count) { throw '新装数据目录只能包含内置插件文件。' }
+    }
+}
+
 function Get-InstallerRequiredFiles {
     @(
         'SoundView.exe', 'app/SoundView.dll', 'app/SoundView.pri',
@@ -37,12 +61,16 @@ function Get-InstallerRequiredFiles {
         'app/AF Media/LICENSE-PresentMon.txt', 'app/AF Media/NOTICE-LibreHardwareMonitorLib.txt',
         'app/AF Media/LICENSE-Lyricify-Lyrics-Helper.txt', 'app/AF Media/NOTICE-Lyricify-Lyrics-Helper.txt'
     )
+    Get-BundledPluginFiles
 }
 
 function Assert-InstallerPayloadRelativePath {
     param([Parameter(Mandatory)][string]$RelativePath)
     $normalized = $RelativePath.Replace('\', '/')
+    # 只允许安装器写入指定的插件程序及随附文件，禁止携带启停状态、配置和设备历史。
+    if ($normalized -like 'data/*' -and $normalized -in (Get-BundledPluginFiles)) { return }
     if (($normalized -ne 'SoundView.exe' -and $normalized -notlike 'app/*') -or
+        $normalized -match '^app/(?:AF Media/)?(?:data|plugins)/' -or
         $normalized -eq 'app/SoundView.exe' -or
         $normalized -match '(^|/)AUTO FOLLOW(?:[./]|$)' -or
         $normalized -match '(^|/)(AudioRoute\.[^/]+|AFMedia[^/]*|MediaBar)(/|$)' -or
@@ -77,9 +105,36 @@ function Get-InstallerPayloadFiles {
 function Assert-InstallerRuntimeFiles {
     param([Parameter(Mandatory)][string]$PayloadDirectory)
     foreach ($relativePath in (Get-InstallerRequiredFiles)) {
-        if (-not (Test-Path -LiteralPath (Join-Path $PayloadDirectory $relativePath) -PathType Leaf)) {
+        $path = Join-Path $PayloadDirectory $relativePath
+        if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
             throw "Required runtime file is missing: $relativePath"
         }
+        if ($relativePath -like 'data/*' -and (Get-Item -LiteralPath $path).Length -eq 0) {
+            throw "内置插件文件为空：$relativePath"
+        }
+    }
+
+    # 路径及文件哈希都正确，也不代表 AF Media 能发现插件并注册组件。
+    $manifestPath = Join-Path $PayloadDirectory 'data/AF Media/plugins/wireless-device-battery/plugin.json'
+    $document = $null
+    try {
+        $document = [Text.Json.JsonDocument]::Parse([IO.File]::ReadAllText($manifestPath))
+        $plugin = $document.RootElement
+        $capabilities = @($plugin.GetProperty('capabilities').EnumerateArray() | ForEach-Object { $_.GetString() })
+        if ($plugin.GetProperty('schemaVersion').GetInt32() -ne 1 -or
+            $plugin.GetProperty('id').GetString() -cne 'wireless-device-battery' -or
+            $plugin.GetProperty('entryExecutable').GetString() -cne 'SoundView.exe' -or
+            $plugin.GetProperty('version').GetString() -notmatch '^\d+\.\d+\.\d+$' -or
+            $plugin.GetProperty('protocol').GetString() -cne 'jsonl-stdio-v1' -or
+            $plugin.GetProperty('license').GetString() -cne 'GPL-3.0-or-later' -or
+            $plugin.GetProperty('licenseFile').GetString() -cne 'LICENSE-GPL-3.0.txt' -or
+            $capabilities -cnotcontains 'widget:plugin.wireless-battery') {
+            throw '请检查插件标识、版本、入口、协议、许可和组件能力。'
+        }
+    } catch {
+        throw "内置插件清单无效：$($_.Exception.Message)"
+    } finally {
+        if ($document) { $document.Dispose() }
     }
 }
 
