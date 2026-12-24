@@ -1,6 +1,10 @@
-# 无线外设电量 · AF Media 独立插件
+# BatteryHub Taskbar 魔改 · AF Media 独立插件
 
-本插件使用 [BatteryHub](https://github.com/ferloom/Wireless-Device-Battery-Monitor/tree/2137a340ff11eed3028332d1a55cd2fdfa0ade3e) 的设备驱动、历史、预测和手柄提醒。外部进程与 AF Media 通过标准输入输出交换 JSON 行，按 GPL-3.0-or-later 提供。上游及本目录的插件适配使用 [GPL 第 3 版](LICENSE-GPL-3.0.txt)。
+本插件监测蓝牙与无线 HID 外设的电量、充电状态、DPI 和历史记录，并提供飞智 BS2 Pro 散热器信息与官方模式切换。启用后，在“设置 → 无线外设电量 → 已识别外设管理”勾选“加入组件库”，再到“布局编辑器 → 插件”拖入设备或设备轮播组件；轮播支持滚轮切换，悬停查看当前设备，单击查看全部设备。
+
+原版项目：[BatteryHub Taskbar（Wireless-Device-Battery-Monitor）](https://github.com/ferloom/Wireless-Device-Battery-Monitor)
+
+本插件使用上游 BatteryHub 的设备驱动、历史、预测和手柄提醒。外部进程与 AF Media 通过标准输入输出交换 JSON 行，按 GPL-3.0-or-later 提供。上游及本目录的插件适配使用 [GPL 第 3 版](LICENSE-GPL-3.0.txt)。
 
 在 AF Media 的“插件”页导入 ZIP 或解压后的文件夹并启用，在布局编辑器的插件库中添加组件。悬停预览当前设备，单击固定全部可见设备，右键调整显示和单设备选项。轮询、休眠、低电提醒、历史与设备管理位于 AF Media → 无线外设电量。
 

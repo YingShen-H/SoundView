@@ -1,6 +1,6 @@
 # SoundView 安装包
 
-目标为 Windows 11 build 22000+ x64，按当前用户安装。单个安装 EXE 内嵌主程序、AF Media、BatteryHub Taskbar 电量插件和运行依赖。目标电脑无需安装开发工具或另行导入插件。
+目标为 Windows 11 build 22000+ x64，按当前用户安装。单个安装 EXE 内嵌主程序、AF Media、BatteryHub Taskbar 魔改无线外设电量监测插件和运行依赖。目标电脑无需安装开发工具或另行导入插件。
 
 ## 构建
 

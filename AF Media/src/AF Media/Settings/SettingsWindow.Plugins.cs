@@ -2,8 +2,10 @@ using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Navigation;
 using AFMedia.Components.BuiltIn.System;
 using System.Windows.Automation;
 using AFMedia.Controls;
@@ -1053,6 +1055,27 @@ public partial class SettingsWindow
             });
         }
 
+        if (Uri.TryCreate(plugin.Manifest.SourceUrl, UriKind.Absolute, out var sourceUri) &&
+            string.Equals(sourceUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            var sourceText = new TextBlock
+            {
+                Margin = new Thickness(0, 4, 0, 0),
+                MaxWidth = 460,
+                TextWrapping = TextWrapping.Wrap,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Style = TryFindResource("SettingsRowDescriptionStyle") as Style
+            };
+            var sourceLink = new Hyperlink
+            {
+                NavigateUri = sourceUri
+            };
+            sourceLink.Inlines.Add(new Run($"{Loc.Get("Settings.Plugins.SourceRepository")} {sourceUri.AbsoluteUri}"));
+            sourceLink.RequestNavigate += PluginSourceLink_OnRequestNavigate;
+            sourceText.Inlines.Add(sourceLink);
+            header.Children.Add(sourceText);
+        }
+
         var metaParts = new List<string> { $"ID: {plugin.Manifest.Id}" };
         if (!string.IsNullOrWhiteSpace(plugin.Manifest.License))
         {
@@ -1138,6 +1161,29 @@ public partial class SettingsWindow
         actions.Children.Add(uninstallButton);
         card.Content = actions;
         return card;
+    }
+
+    private void PluginSourceLink_OnRequestNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        e.Handled = true;
+        if (e.Uri is null ||
+            !string.Equals(e.Uri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri)
+            {
+                UseShellExecute = true
+            });
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLogService.Write("plugin-source-open", exception, e.Uri.AbsoluteUri);
+            SetPluginStatus(exception.Message);
+        }
     }
 
     private async void ImportPluginZip_OnClick(object sender, RoutedEventArgs e)

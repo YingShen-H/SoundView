@@ -1,6 +1,6 @@
 # 声映（SoundView）
 
-声映（SoundView）是面向 Windows 11 的桌面音频管理工具，可根据应用所在的显示器自动切换音频输出，并提供独立音量、显示器亮度和 AF Media 媒体小组件。
+声映（SoundView）是面向 Windows 11 的桌面音频管理工具，可根据应用所在的显示器自动切换音频输出，并提供独立音量、显示器亮度、AF Media 媒体小组件和 BatteryHub Taskbar 魔改无线外设电量监测。
 
 ## 功能
 
@@ -9,10 +9,11 @@
 - 总亮度与单屏亮度调节，支持 WMI 和 DDC/CI；不支持硬件调节的屏幕会说明原因，不使用软件调暗。
 - 托盘入口、无边框面板、玻璃与亚克力效果，以及音量条音频活动显示。
 - AF Media 提供播放控制、来源切换、封面、歌词、频谱、监控与可编辑布局。
+- 内置无线外设电量监测，支持蓝牙与 2.4G 无线 HID 外设的电量、充电状态、DPI 和历史记录；支持多设备卡片、设备轮播，以及飞智 BS2 Pro 散热器信息、官方挡位和智能模式切换。
 
 ## 下载与安装
 
-从 [最新版本](https://github.com/chtxz2002/SoundView/releases/latest) 下载 **Windows x64** 安装包。当前版本为 **1.0.2**，文件为 `SoundView-1.0.2-win-x64-setup.exe`，单个 EXE 即可安装，无需另行下载 .NET 运行时。源码与安装包分别在仓库和 Releases 提供。
+从 [最新版本](https://github.com/YingShen-H/SoundView/releases/latest) 下载 **Windows x64** 安装包。当前版本为 **1.0.2**，文件为 `SoundView-1.0.2-win-x64-setup.exe`，单个 EXE 即可安装，无需另行下载 .NET 运行时。源码与安装包分别在仓库和 Releases 提供。
 
 需要 Windows 11 build 22000 或更新版本。每个安装位置拥有独立配置和卸载入口，同目录升级保留配置，新目录安装使用全新配置；全局一次运行一套。卸载会删除该套安装的配置和日志，请先保留需要的数据。
 
