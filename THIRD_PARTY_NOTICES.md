@@ -9,6 +9,7 @@
 | Intel PresentMon 2.5.1 | FPS 采集工具，原版权与 MIT 许可保留 | [许可](AF%20Media/src/AF%20Media/ThirdParty/PresentMon/LICENSE-PresentMon.txt)、[上游](https://github.com/GameTechDev/PresentMon/tree/v2.5.1) |
 | LibreHardwareMonitorLib 0.9.6 | 温度采集辅助程序使用未修改的库，MPL-2.0 | [原声明](AF%20Media/src/AF%20Media/ThirdParty/NOTICE-LibreHardwareMonitorLib.txt)、[完整许可](licenses/MPL-2.0.txt)、[对应源码](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/3d331e3370efb858411f19511373eff65a218701) |
 | Lyricify Lyrics Helper v0.2.0 | 本地维护的源码副本，Apache-2.0，保留 XY Wang/WXRIW 署名；仅将 CHTCHSConv 转换调用替换为 Windows NLS | [修改说明](third_party/Lyricify.Lyrics.Helper/SOUNDVIEW-NOTICE.md)、[原许可](third_party/Lyricify.Lyrics.Helper/LICENSE) |
+| BatteryHub Taskbar（Wireless-Device-Battery-Monitor） | 无线外设电量监测插件上游，GPL-3.0-or-later；SoundView 通过插件适配并打包，不将其代码重新声明为 MIT | [上游](https://github.com/ferloom/Wireless-Device-Battery-Monitor)、[插件适配](plugins/wireless-device-battery/)、[GPL 文本](plugins/wireless-device-battery/LICENSE-GPL-3.0.txt) |
 | NuGet 运行/测试依赖 | 各自许可，包含 MIT、Apache-2.0、MPL-2.0 及 Microsoft 条款 | [版本与许可清单](DEPENDENCIES.md)、`licenses/nuget/` |
 | Inno Setup 简体中文语言文件 | 安装器翻译资源，保留 Kira 等原译者署名 | `installer/Languages/ChineseSimplified.isl` |
 

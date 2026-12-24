@@ -102,5 +102,6 @@ SoundView 新增代码及新增图标采用 **[MIT 许可证](LICENSE)**，版�
 | **[Lyricify Lyrics Helper](https://github.com/WXRIW/Lyricify-Lyrics-Helper)** | 歌词处理支持 |
 | **[PresentMon](https://github.com/GameTechDev/PresentMon)** | FPS 数据采集 |
 | **[LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor)** | 硬件温度数据采集 |
+| **[BatteryHub Taskbar（Wireless-Device-Battery-Monitor）](https://github.com/ferloom/Wireless-Device-Battery-Monitor)** | 蓝牙与 2.4G 无线 HID 外设的电量、充电状态、历史与设备状态监测；BatteryHub Taskbar 魔改插件的上游项目 |
 
 完整信息请参阅 **[项目许可证](LICENSE) · [第三方声明](THIRD_PARTY_NOTICES.md) · [依赖清单](DEPENDENCIES.md)**。
