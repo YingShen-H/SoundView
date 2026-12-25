@@ -78,10 +78,8 @@ public sealed class MediaSessionService : IDisposable
     // 单调版本号阻止较慢的旧异步读取覆盖较新的媒体来源。
     // A monotonic version prevents stale async reads from overwriting a newer source.
     private int _refreshVersion;
-    private int _memoryPlayerVersion;
     private CancellationTokenSource? _memoryPlayerCancellation;
     private IMusicPlayer? _memoryPlayer;
-    private PlayerInfo? _memoryPlayerInfo;
     private bool _disposed;
 
     public MediaSessionService(
@@ -625,8 +623,7 @@ public sealed class MediaSessionService : IDisposable
                 mediaProperties,
                 title,
                 artist);
-            var timeline = TryGetTimeline(session, IsPlaying(session));
-            var durationSeconds = timeline.DurationSeconds;
+            var durationSeconds = TryGetTimeline(session, isPlaying: false).DurationSeconds;
             var lyricsIdentity = BuildLyricsIdentity(
                 entry,
                 title,
@@ -728,8 +725,7 @@ public sealed class MediaSessionService : IDisposable
                 title,
                 artist,
                 artwork,
-                lyrics,
-                timeline.PositionSeconds));
+                lyrics));
             transientArtwork = null;
             if (needsArtworkSettlement && !string.Equals(
                     _pendingArtworkIdentity,
@@ -778,13 +774,13 @@ public sealed class MediaSessionService : IDisposable
         string title,
         string artist,
         IArtworkImage? artwork,
-        LyricsResult? lyrics = null,
-        double? positionSeconds = null)
+        LyricsResult? lyrics = null)
     {
         var playbackInfo = session.GetPlaybackInfo();
         var controls = playbackInfo.Controls;
         var isPlaying = playbackInfo.PlaybackStatus ==
             GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+        var timeline = TryGetTimeline(session, isPlaying);
         return new MediaSnapshot(
                 true,
                 isPlaying,
@@ -797,7 +793,10 @@ public sealed class MediaSessionService : IDisposable
                 entry.DisplayName,
                 artwork,
                 lyrics,
-                positionSeconds ?? TryGetTimeline(session, isPlaying).PositionSeconds);
+                timeline.PositionSeconds)
+        {
+            HasTimelinePosition = timeline.HasPosition
+        };
     }
 
     private void ScheduleSettledArtworkRefresh(
@@ -1048,22 +1047,40 @@ public sealed class MediaSessionService : IDisposable
             return;
         }
 
-        Publish(_sessionSnapshot with
-        {
-            Lyrics = lyrics,
-            Position = TryGetTimeline(session, _sessionSnapshot.IsPlaying).PositionSeconds
-        });
+        RefreshTimelinePosition(session, lyrics);
     }
 
-    private void RefreshTimelinePosition(GlobalSystemMediaTransportControlsSession session)
+    private void RefreshTimelinePosition(GlobalSystemMediaTransportControlsSession session, LyricsResult? lyrics = null)
     {
-        if (!_sessionSnapshot.IsConnected)
+        var current = _sessionSnapshot;
+        if (!current.IsConnected)
         {
             return;
         }
 
-        var position = TryGetTimeline(session, _sessionSnapshot.IsPlaying).PositionSeconds;
-        Publish(_sessionSnapshot with { Position = position });
+        var timeline = TryGetTimeline(session, current.IsPlaying);
+        lock (_publishGate)
+        {
+            if (!ReferenceEquals(session, _session))
+            {
+                return;
+            }
+
+            // 读取时间轴期间可能收到暂停，只补回歌词，不重放过期的播放进度。
+            if (ReferenceEquals(current, _sessionSnapshot))
+            {
+                Publish(current with
+                {
+                    Position = timeline.PositionSeconds,
+                    HasTimelinePosition = timeline.HasPosition,
+                    Lyrics = lyrics ?? current.Lyrics
+                });
+            }
+            else if (lyrics is not null && current.Title == _sessionSnapshot.Title && current.Artist == _sessionSnapshot.Artist)
+            {
+                Publish(_sessionSnapshot with { Lyrics = lyrics });
+            }
+        }
     }
 
     private static TimelineSnapshot TryGetTimeline(
@@ -1079,7 +1096,9 @@ public sealed class MediaSessionService : IDisposable
             {
                 duration = Math.Max(0, timeline.EndTime.TotalSeconds);
             }
-            if (isPlaying)
+            // 未上报的 WinRT 时间戳是 1601 年，不能用它推算播放进度。
+            var hasTimestamp = timeline.LastUpdatedTime > DateTimeOffset.UnixEpoch;
+            if (isPlaying && hasTimestamp)
             {
                 position += Math.Max(0, (DateTimeOffset.UtcNow - timeline.LastUpdatedTime).TotalSeconds);
             }
@@ -1087,7 +1106,7 @@ public sealed class MediaSessionService : IDisposable
             {
                 position = Math.Clamp(position, 0, duration);
             }
-            return new TimelineSnapshot(position, duration);
+            return new TimelineSnapshot(position, duration, hasTimestamp || position > 0);
         }
         catch
         {
@@ -1109,6 +1128,7 @@ public sealed class MediaSessionService : IDisposable
             var controls = playbackInfo.Controls;
             var isPlaying = playbackInfo.PlaybackStatus ==
                 GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+            var timeline = TryGetTimeline(session, isPlaying);
             Publish(_sessionSnapshot with
             {
                 IsPlaying = isPlaying,
@@ -1117,7 +1137,8 @@ public sealed class MediaSessionService : IDisposable
                     controls.IsPauseEnabled,
                 CanSkipPrevious = controls.IsPreviousEnabled,
                 CanSkipNext = controls.IsNextEnabled,
-                Position = TryGetTimeline(session, isPlaying).PositionSeconds
+                Position = timeline.PositionSeconds,
+                HasTimelinePosition = timeline.HasPosition
             });
         }
         catch
@@ -1162,14 +1183,9 @@ public sealed class MediaSessionService : IDisposable
             return;
         }
 
-        var snapshot = _sessionSnapshot;
-        lock (_memoryPlayerGate)
-        {
-            if (_memorySnapshot is { } memory && CanUseMemorySnapshot(memory.IsPlaying))
-            {
-                snapshot = memory;
-            }
-        }
+        var snapshot = _memorySnapshot is { } memory && CanUseMemorySnapshot(memory.IsPlaying)
+            ? ResolveMemoryPlayback(memory)
+            : _sessionSnapshot;
 
         if (Equals(_lastSnapshot, snapshot))
         {
@@ -1178,6 +1194,31 @@ public sealed class MediaSessionService : IDisposable
 
         _lastSnapshot = snapshot;
         SnapshotChanged?.Invoke(this, snapshot);
+    }
+
+    private MediaSnapshot ResolveMemoryPlayback(MediaSnapshot memory)
+    {
+        var session = _sessionSnapshot;
+        if (!session.IsConnected || session.IsPlaying || !IsMemoryPlayerSession(session))
+        {
+            return memory;
+        }
+
+        // 同源的系统暂停优先于迟到的播放样本，保留网易云提供的封面和歌词。
+        if (session.HasTimelinePosition)
+        {
+            return memory with { IsPlaying = false, Position = session.Position };
+        }
+
+        // 网易云可能只向系统提供播放状态。此时接受播放器暂停时的定位，
+        // 仍标记为播放的后续样本不能继续换句，也不能沿用上一首歌的位置。
+        if (!memory.IsPlaying)
+        {
+            return memory;
+        }
+        var frozen = !_lastSnapshot.IsPlaying && _lastSnapshot.SourceId == memory.SourceId &&
+            _lastSnapshot.Title == memory.Title && _lastSnapshot.Artist == memory.Artist;
+        return memory with { IsPlaying = false, Position = frozen ? _lastSnapshot.Position : memory.Position };
     }
 
     private static bool IsPlaying(GlobalSystemMediaTransportControlsSession session)
@@ -1290,7 +1331,8 @@ public sealed class MediaSessionService : IDisposable
 
     private readonly record struct TimelineSnapshot(
         double PositionSeconds,
-        double DurationSeconds);
+        double DurationSeconds,
+        bool HasPosition);
 
     private void StartMemoryPlayerPoll()
     {
@@ -1381,8 +1423,6 @@ public sealed class MediaSessionService : IDisposable
         lock (_memoryPlayerGate)
         {
             _memoryPlayer = null;
-            _memoryPlayerInfo = null;
-            _memoryPlayerVersion++;
         }
     }
 
@@ -1418,23 +1458,9 @@ public sealed class MediaSessionService : IDisposable
         LyricsResult? lyrics = null;
         bool shouldDownloadArtwork;
         bool shouldLoadLyrics;
-        int version;
 
         lock (_memoryPlayerGate)
         {
-            version = _memoryPlayerInfo is { } currentPlayerInfo &&
-                string.Equals(
-                    currentPlayerInfo.Identity,
-                    playerInfo.Identity,
-                    StringComparison.Ordinal) &&
-                string.Equals(
-                    currentPlayerInfo.Cover,
-                    playerInfo.Cover,
-                    StringComparison.Ordinal)
-                    ? _memoryPlayerVersion
-                    : ++_memoryPlayerVersion;
-            _memoryPlayerInfo = playerInfo;
-
             var coverUrl = playerInfo.Cover;
             if (_memoryArtworkCache.TryGetValue(coverUrl, out var artwork))
             {
@@ -1452,6 +1478,8 @@ public sealed class MediaSessionService : IDisposable
                 _pendingLyricsIdentities.Add(playerInfo.Identity);
         }
 
+        // 封面和歌词异步完成后只更新缓存，由下一次轮询携带最新播放状态统一发布。
+        // 避免请求发起时的旧进度和播放标记在暂停、拖动或换歌后重新生效。
         PublishMemorySnapshot(CreateMemorySnapshot(
             playerInfo,
             cachedArtwork?.Artwork) with
@@ -1461,7 +1489,7 @@ public sealed class MediaSessionService : IDisposable
 
         if (shouldDownloadArtwork)
         {
-            _ = LoadMemoryArtworkAsync(playerInfo.Cover, version, cancellationToken);
+            _ = LoadMemoryArtworkAsync(playerInfo.Cover, cancellationToken);
         }
 
         if (shouldLoadLyrics)
@@ -1472,7 +1500,6 @@ public sealed class MediaSessionService : IDisposable
 
     private async Task LoadMemoryArtworkAsync(
         string coverUrl,
-        int version,
         CancellationToken cancellationToken)
     {
         try
@@ -1487,32 +1514,6 @@ public sealed class MediaSessionService : IDisposable
                 uri,
                 cancellationToken);
             RememberMemoryArtwork(coverUrl, artwork.Artwork);
-            if (artwork.Artwork is null)
-            {
-                return;
-            }
-
-            PlayerInfo? currentPlayerInfo;
-            LyricsResult? lyrics;
-            lock (_memoryPlayerGate)
-            {
-                currentPlayerInfo = _memoryPlayerInfo;
-                if (version != _memoryPlayerVersion ||
-                    currentPlayerInfo is not { } info ||
-                    !string.Equals(info.Cover, coverUrl, StringComparison.Ordinal))
-                {
-                    return;
-                }
-
-                lyrics = _lyricsCache.TryGetValue(info.Identity, out var cached) ? cached : null;
-            }
-
-            PublishMemorySnapshot(CreateMemorySnapshot(
-                currentPlayerInfo.Value,
-                artwork.Artwork) with
-            {
-                Lyrics = lyrics
-            });
         }
         catch (OperationCanceledException)
         {
@@ -1579,23 +1580,11 @@ public sealed class MediaSessionService : IDisposable
             lyrics = null;
         }
 
-        MediaSnapshot? updated;
         lock (_memoryPlayerGate)
         {
             _pendingLyricsIdentities.Remove(identity);
             RememberLyrics(identity, lyrics);
-
-            if (_memoryPlayerInfo is not { } info ||
-                !string.Equals(info.Identity, identity, StringComparison.Ordinal) ||
-                _memorySnapshot is null)
-            {
-                return;
-            }
-
-            updated = _memorySnapshot with { Lyrics = lyrics };
         }
-
-        PublishMemorySnapshot(updated);
     }
 
     private MediaSnapshot CreateMemorySnapshot(
@@ -1605,12 +1594,7 @@ public sealed class MediaSessionService : IDisposable
         var sourceName = MediaSourceNameFormatter.GetDisplayName(
             MemoryPlayerSourceId,
             _localizer.Get("Main.Media.UnknownSource"));
-        var controlsAvailable = _sessionSnapshot.IsConnected &&
-            (MemoryPlayerControlsMatch(_sessionSnapshot.SourceId) ||
-                string.Equals(
-                    _sessionSnapshot.SourceName,
-                    sourceName,
-                    StringComparison.OrdinalIgnoreCase));
+        var controlsAvailable = _sessionSnapshot.IsConnected && IsMemoryPlayerSession(_sessionSnapshot);
 
         return new MediaSnapshot(
             true,
@@ -1629,6 +1613,10 @@ public sealed class MediaSessionService : IDisposable
             playerInfo.Schedule);
     }
 
+    private bool IsMemoryPlayerSession(MediaSnapshot session) =>
+        MemoryPlayerControlsMatch(session.SourceId) ||
+        string.Equals(session.SourceName, GetDisplayName(MemoryPlayerSourceId), StringComparison.OrdinalIgnoreCase);
+
     private static bool MemoryPlayerControlsMatch(string sourceId) =>
         sourceId.Contains("cloudmusic", StringComparison.OrdinalIgnoreCase) ||
         sourceId.Contains("netease", StringComparison.OrdinalIgnoreCase);
@@ -1638,19 +1626,9 @@ public sealed class MediaSessionService : IDisposable
 
     private void PublishMemorySnapshot(MediaSnapshot? snapshot)
     {
-        lock (_memoryPlayerGate)
-        {
-            if (snapshot is null)
-            {
-                _memoryPlayerInfo = null;
-                _memoryPlayerVersion++;
-            }
-
-            _memorySnapshot = snapshot;
-        }
-
         lock (_publishGate)
         {
+            _memorySnapshot = snapshot;
             PublishCurrentSnapshot();
         }
     }

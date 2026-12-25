@@ -132,7 +132,8 @@ public sealed class NetEase : IMusicPlayer
             Cover = _cachedCover,
             Duration = GetSongDuration(),
             Schedule = GetSchedule(),
-            Pause = status == PlayStatus.Paused,
+            // 客户端停止时也会保留曲目，并返回非 Paused 的状态；仅明确播放时推进歌词。
+            Pause = status != PlayStatus.Playing,
 
             // lock
             Url = $"https://music.163.com/#/song?id={identity}",
