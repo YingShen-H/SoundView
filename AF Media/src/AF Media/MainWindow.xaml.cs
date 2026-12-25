@@ -101,8 +101,10 @@ public partial class MainWindow : Window
         IComponentSettingsMapper? componentSettingsMapper = null,
         IComponentViewFactory? componentViewFactory = null,
         PluginCatalogService? pluginCatalogService = null,
-        WirelessBatteryPluginService? wirelessBatteryPluginService = null)
+        WirelessBatteryPluginService? wirelessBatteryPluginService = null,
+        MonitorCatalogService? monitorCatalog = null)
     {
+        _monitorCatalog = monitorCatalog ?? MonitorCatalogService.Shared;
         _componentSettingsMapper = componentSettingsMapper ?? ComponentDefinitionAdapter.Default;
         _componentViewFactory = componentViewFactory ?? new DefaultComponentViewFactory();
         _pluginCatalogService = pluginCatalogService ?? PluginCatalogService.Shared;
@@ -1270,6 +1272,8 @@ public partial class MainWindow : Window
             if (!_monitorCatalog.IsReady)
             {
                 _ = _monitorCatalog.RefreshAsync();
+                RetryEnvironmentRecovery();
+                return;
             }
 
             if (CanPositionOnTarget && _windowSettings.HostMode == WindowHostMode.Taskbar)
@@ -1295,7 +1299,7 @@ public partial class MainWindow : Window
             }
 
             DiagnosticsLogService.Write(
-                "environment-recovery-completed",
+                CanPositionOnTarget ? "environment-recovery-completed" : "environment-waiting-for-monitor",
                 details: $"Reason={_environmentRecoveryReason};Attempts={_environmentRecoveryAttempts}");
             _viewModel.ApplyRecovery(null);
         }
@@ -1688,8 +1692,7 @@ public partial class MainWindow : Window
         }
         else if (message == NativeMethods.WmDeviceChange)
         {
-            InvalidateMonitorTopology();
-            ScheduleEnvironmentRecovery("device-changed");
+            // 外设通知可能比屏幕查询更频繁，不能据此清空目标屏幕或暂停媒体条。
             _ = _wirelessBatteryPluginService.RequestRefreshAsync(rescan: true);
         }
 

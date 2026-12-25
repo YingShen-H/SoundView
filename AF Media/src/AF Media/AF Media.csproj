@@ -37,6 +37,7 @@
 
   <ItemGroup>
     <Compile Include="..\..\..\src\Shared\BackdropPolicyMonitor.cs" Link="Shared\BackdropPolicyMonitor.cs" />
+    <Compile Include="..\..\..\src\Shared\MonitorInterfaceWatcher.cs" Link="Shared\MonitorInterfaceWatcher.cs" />
     <Resource Include="icon.ico" />
     <Content Include="ThirdParty\PresentMon\PresentMon.exe"
              TargetPath="PresentMon.exe"

@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using SoundView.App.Services;
 using SoundView.Platform.Windows;
+using SoundView.Shared;
 using Microsoft.UI.Dispatching;
 using Microsoft.Win32;
 using Windows.Graphics;
@@ -15,7 +16,6 @@ internal sealed class TrayIconService : IDisposable
     private const int WmClose = 0x0010;
     private const int WmCommand = 0x0111;
     private const int WmDisplayChange = 0x007E;
-    private const int WmDeviceChange = 0x0219;
     private const int WmSettingChange = 0x001A;
     private const int WmThemeChanged = 0x031A;
     private const int WmDpiChanged = 0x02E0;
@@ -42,6 +42,7 @@ internal sealed class TrayIconService : IDisposable
     private readonly DispatcherQueue _dispatcherQueue;
     private readonly IntPtr _windowHandle;
     private readonly WndProc _windowProcedure;
+    private readonly MonitorInterfaceWatcher _monitorWatcher;
     private readonly uint _iconId = (uint)Environment.ProcessId;
     private IntPtr _previousWindowProcedure;
     private IntPtr _iconHandle;
@@ -78,6 +79,8 @@ internal sealed class TrayIconService : IDisposable
             {
                 throw new Win32Exception(Marshal.GetLastWin32Error(), "Unable to create the tray icon.");
             }
+            _monitorWatcher = new MonitorInterfaceWatcher(
+                MonitorEnumerator.InvalidateHardwareIdentityCache, DiagnosticsLogService.Write);
         }
         catch
         {
@@ -181,6 +184,7 @@ internal sealed class TrayIconService : IDisposable
         }
 
         _disposed = true;
+        _monitorWatcher.Dispose();
         var data = CreateIconData(_iconHandle);
         NativeMethods.Shell_NotifyIcon(NimDelete, ref data);
         RestoreWindowProcedure();
@@ -194,10 +198,8 @@ internal sealed class TrayIconService : IDisposable
         {
             _dispatcherQueue.TryEnqueue(RefreshTrayArtwork);
         }
-        if (message is WmDisplayChange or WmDeviceChange)
+        if (message == WmDisplayChange)
         {
-            // A replacement of the same model on the same port can reuse its path.
-            // Invalidate cached EDID before the next routing snapshot is captured.
             MonitorEnumerator.InvalidateHardwareIdentityCache();
         }
 

@@ -2,6 +2,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="SoundView.App.Tests" />
     <Compile Include="..\Shared\BackdropPolicyMonitor.cs" Link="Services\BackdropPolicyMonitor.cs" />
+    <Compile Include="..\Shared\MonitorInterfaceWatcher.cs" Link="Services\MonitorInterfaceWatcher.cs" />
   </ItemGroup>
   <PropertyGroup>
     <AssemblyName>SoundView</AssemblyName>

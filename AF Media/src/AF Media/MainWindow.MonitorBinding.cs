@@ -5,6 +5,7 @@ using AFMedia.Interop;
 using AFMedia.Models;
 using AFMedia.Services;
 using SoundView.Core.Models;
+using SoundView.Shared;
 using Microsoft.Win32;
 
 namespace AFMedia;
@@ -13,7 +14,8 @@ public partial class MainWindow
 {
     private const int SwHide = 0;
 
-    private readonly MonitorCatalogService _monitorCatalog = MonitorCatalogService.Shared;
+    private readonly MonitorCatalogService _monitorCatalog;
+    private MonitorInterfaceWatcher? _monitorWatcher;
     private MonitorInfo? _targetMonitor;
     private string? _monitorPlacementKey;
     private long _targetMonitorGeneration = -1;
@@ -25,6 +27,7 @@ public partial class MainWindow
     private void InitializeMonitorBinding()
     {
         _monitorCatalog.Changed += MonitorCatalog_OnChanged;
+        _monitorWatcher = new MonitorInterfaceWatcher(QueueMonitorRefresh, DiagnosticsLogService.Write);
         // The media HWND can become an Explorer child. Keep listening for display
         // broadcasts through the independent SystemEvents window in either host mode.
         SystemEvents.DisplaySettingsChanged += SystemEvents_OnDisplaySettingsChanged;
@@ -34,11 +37,14 @@ public partial class MainWindow
 
     private void DisposeMonitorBinding()
     {
+        _monitorWatcher?.Dispose();
         SystemEvents.DisplaySettingsChanged -= SystemEvents_OnDisplaySettingsChanged;
         _monitorCatalog.Changed -= MonitorCatalog_OnChanged;
     }
 
-    private void SystemEvents_OnDisplaySettingsChanged(object? sender, EventArgs e)
+    private void SystemEvents_OnDisplaySettingsChanged(object? sender, EventArgs e) => QueueMonitorRefresh();
+
+    private void QueueMonitorRefresh()
     {
         Dispatcher.BeginInvoke(DispatcherPriority.Send, InvalidateMonitorTopology);
     }
