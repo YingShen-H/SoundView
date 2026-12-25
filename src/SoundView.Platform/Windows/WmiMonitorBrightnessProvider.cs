@@ -6,13 +6,47 @@ internal sealed record WmiBrightnessReading(string InstanceName, byte CurrentBri
 
 internal sealed class WmiMonitorBrightnessProvider
 {
-    public IReadOnlyDictionary<string, WmiBrightnessReading> ReadCurrentBrightness()
+    private static readonly TimeSpan QueryTimeout = TimeSpan.FromMilliseconds(600);
+    private readonly object _readLock = new();
+    private readonly Func<Task<IReadOnlyDictionary<string, WmiBrightnessReading>>> _read;
+    private Task<IReadOnlyDictionary<string, WmiBrightnessReading>>? _pendingRead;
+
+    public WmiMonitorBrightnessProvider() : this(() => Task.Run(ReadCore)) { }
+
+    internal WmiMonitorBrightnessProvider(Func<Task<IReadOnlyDictionary<string, WmiBrightnessReading>>> read) => _read = read;
+
+    public async Task<IReadOnlyDictionary<string, WmiBrightnessReading>> ReadCurrentBrightnessAsync(CancellationToken cancellationToken)
+    {
+        Task<IReadOnlyDictionary<string, WmiBrightnessReading>> read;
+        lock (_readLock)
+        {
+            if (_pendingRead is null || _pendingRead.IsCompleted)
+            {
+                _ = _pendingRead?.Exception;
+                _pendingRead = _read();
+            }
+
+            read = _pendingRead;
+        }
+
+        try
+        {
+            return await read.WaitAsync(QueryTimeout, cancellationToken).ConfigureAwait(false);
+        }
+        catch (TimeoutException exception)
+        {
+            throw new TimeoutException("系统亮度查询超时", exception);
+        }
+    }
+
+    private static IReadOnlyDictionary<string, WmiBrightnessReading> ReadCore()
     {
         var readings = new Dictionary<string, WmiBrightnessReading>(StringComparer.Ordinal);
         var scope = CreateWmiScope();
         using var searcher = new ManagementObjectSearcher(
             scope,
-            new ObjectQuery("SELECT InstanceName, CurrentBrightness FROM WmiMonitorBrightness"));
+            new ObjectQuery("SELECT InstanceName, CurrentBrightness FROM WmiMonitorBrightness"),
+            new System.Management.EnumerationOptions { Timeout = QueryTimeout, ReturnImmediately = true });
         using var results = searcher.Get();
 
         foreach (ManagementObject monitor in results)
@@ -41,7 +75,8 @@ internal sealed class WmiMonitorBrightnessProvider
         string monitorId,
         double percent,
         out string? returnDescription,
-        out bool targetFound)
+        out bool targetFound,
+        CancellationToken cancellationToken = default)
     {
         returnDescription = null;
         targetFound = false;
@@ -49,7 +84,8 @@ internal sealed class WmiMonitorBrightnessProvider
         var scope = CreateWmiScope();
         using var searcher = new ManagementObjectSearcher(
             scope,
-            new ObjectQuery("SELECT InstanceName FROM WmiMonitorBrightnessMethods"));
+            new ObjectQuery("SELECT InstanceName FROM WmiMonitorBrightnessMethods"),
+            new System.Management.EnumerationOptions { Timeout = QueryTimeout, ReturnImmediately = true });
         using var results = searcher.Get();
 
         foreach (ManagementObject monitor in results)
@@ -66,11 +102,13 @@ internal sealed class WmiMonitorBrightnessProvider
                 }
 
                 targetFound = true;
+                cancellationToken.ThrowIfCancellationRequested();
                 var brightness = (byte)Math.Round(Math.Clamp(percent, 0, 100), MidpointRounding.AwayFromZero);
                 using var input = monitor.GetMethodParameters("WmiSetBrightness");
                 input["Timeout"] = 0u;
                 input["Brightness"] = brightness;
-                using var output = monitor.InvokeMethod("WmiSetBrightness", input, null);
+                cancellationToken.ThrowIfCancellationRequested();
+                using var output = monitor.InvokeMethod("WmiSetBrightness", input, new InvokeMethodOptions { Timeout = QueryTimeout });
                 var returnValue = output?["ReturnValue"];
                 returnDescription = DescribeSetBrightnessResult(returnValue);
                 return IsSetBrightnessSuccessful(returnValue);
@@ -104,7 +142,7 @@ internal sealed class WmiMonitorBrightnessProvider
 
     private static ManagementScope CreateWmiScope()
     {
-        var scope = new ManagementScope(@"\\.\root\WMI");
+        var scope = new ManagementScope(@"\\.\root\WMI", new ConnectionOptions { Timeout = QueryTimeout });
         scope.Connect();
         return scope;
     }

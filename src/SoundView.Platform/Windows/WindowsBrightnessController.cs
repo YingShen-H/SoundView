@@ -1,4 +1,4 @@
-using System.Management;
+using System.Collections.Concurrent;
 using System.Globalization;
 using SoundView.Contracts;
 using SoundView.Core.Models;
@@ -11,6 +11,7 @@ public sealed class WindowsBrightnessController : IBrightnessController
     private readonly WmiMonitorBrightnessProvider _wmiProvider;
     private readonly DdcCiMonitorBrightnessProvider _ddcProvider;
     private readonly MonitorOperationGate _writeGate = new();
+    private readonly ConcurrentDictionary<string, bool> _wmiTargets = new(StringComparer.Ordinal);
     private readonly Action<string, string?>? _diagnostics;
     private readonly object _readDiagnosticsLock = new();
     private readonly Dictionary<string, string> _lastReadDiagnostics = new(StringComparer.Ordinal);
@@ -39,7 +40,7 @@ public sealed class WindowsBrightnessController : IBrightnessController
     }
 
     public Task<IReadOnlyList<MonitorBrightnessState>> GetStatesAsync(CancellationToken cancellationToken) =>
-        Task.Run<IReadOnlyList<MonitorBrightnessState>>(() => ReadStates(cancellationToken), cancellationToken);
+        Task.Run(() => ReadStatesAsync(cancellationToken), cancellationToken);
 
     public Task SetBrightnessAsync(string monitorId, double percent, CancellationToken cancellationToken) =>
         _writeGate.RunAsync(
@@ -48,13 +49,26 @@ public sealed class WindowsBrightnessController : IBrightnessController
                 () => SetBrightness(monitorId, percent, cancellationToken),
                 cancellationToken));
 
-    private IReadOnlyList<MonitorBrightnessState> ReadStates(CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<MonitorBrightnessState>> ReadStatesAsync(CancellationToken cancellationToken)
     {
+        var targets = _monitorEnumerator.GetPhysicalDisplayTargets();
+        var embedded = new Dictionary<string, byte>(StringComparer.Ordinal);
+        foreach (var target in targets)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (EmbeddedPanelBrightness.TryRead(target, out var value))
+            {
+                embedded[target.Id] = value;
+            }
+        }
+
         IReadOnlyDictionary<string, WmiBrightnessReading> wmiReadings;
         string? wmiReadError = null;
         try
         {
-            wmiReadings = _wmiProvider.ReadCurrentBrightness();
+            wmiReadings = embedded.Count > 0 && targets.All(target => !target.IsInternal || embedded.ContainsKey(target.Id))
+                ? new Dictionary<string, WmiBrightnessReading>(StringComparer.Ordinal)
+                : await _wmiProvider.ReadCurrentBrightnessAsync(cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -64,13 +78,23 @@ public sealed class WindowsBrightnessController : IBrightnessController
         }
 
         var states = new List<MonitorBrightnessState>();
-        var targets = _monitorEnumerator.GetPhysicalDisplayTargets();
         foreach (var target in targets)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (embedded.TryGetValue(target.Id, out var value))
+            {
+                states.Add(new MonitorBrightnessState(target.Id, "内置屏幕", value, true, true, null));
+                LogReadState(target, "WMI direct", value, null);
+                continue;
+            }
 
             var identity = MonitorDeviceIdentity.NormalizeDeviceInstancePath(target.WmiInstancePath);
             var hasWmiReading = wmiReadings.TryGetValue(identity, out var wmiReading);
+            if (wmiReadError is null)
+            {
+                _wmiTargets[target.Id] = hasWmiReading;
+            }
+
             var isInternal = target.IsInternal || hasWmiReading;
             if (isInternal && hasWmiReading && wmiReading is not null)
             {
@@ -189,8 +213,15 @@ public sealed class WindowsBrightnessController : IBrightnessController
             target,
             "brightness-write-requested",
             $"RequestedPercent={FormatPercent(percent)};IsInternal={target.IsInternal};MonitorHandle=0x{target.MonitorHandle.ToInt64():X}");
-        var isInternal = target.IsInternal || HasWmiBrightness(target);
-        if (isInternal && TrySetWmi(target, percent))
+        var isInternal = target.IsInternal || _wmiTargets.GetValueOrDefault(target.Id);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (target.IsInternal && EmbeddedPanelBrightness.TrySet(target, percent, cancellationToken))
+        {
+            LogTarget(target, "brightness-write-completed", $"Protocol=WMI direct;RequestedPercent={FormatPercent(percent)};Outcome=success");
+            return;
+        }
+
+        if (isInternal && TrySetWmi(target, percent, cancellationToken))
         {
             LogTarget(target, "brightness-write-completed", $"Protocol=WMI;RequestedPercent={FormatPercent(percent)};Outcome=success");
             return;
@@ -223,7 +254,8 @@ public sealed class WindowsBrightnessController : IBrightnessController
             return;
         }
 
-        if (!isInternal && TrySetWmi(target, percent))
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!isInternal && TrySetWmi(target, percent, cancellationToken))
         {
             LogTarget(target, "brightness-write-completed", $"Protocol=WMI fallback;RequestedPercent={FormatPercent(percent)};Outcome=success");
             return;
@@ -236,7 +268,7 @@ public sealed class WindowsBrightnessController : IBrightnessController
         throw new InvalidOperationException("显示器不支持硬件亮度控制，或写入亮度失败。");
     }
 
-    private bool TrySetWmi(PhysicalDisplayTarget target, double percent)
+    private bool TrySetWmi(PhysicalDisplayTarget target, double percent, CancellationToken cancellationToken)
     {
         try
         {
@@ -244,7 +276,8 @@ public sealed class WindowsBrightnessController : IBrightnessController
                 target.WmiInstancePath,
                 percent,
                 out var returnDescription,
-                out var targetFound);
+                out var targetFound,
+                cancellationToken);
             LogTarget(
                 target,
                 "brightness-protocol-write",
@@ -257,23 +290,6 @@ public sealed class WindowsBrightnessController : IBrightnessController
                 target,
                 "brightness-wmi-write-error",
                 $"RequestedPercent={FormatPercent(percent)};ExceptionType={exception.GetType().FullName};HResult=0x{exception.HResult:X8};Message={exception.Message}");
-            return false;
-        }
-    }
-
-    private bool HasWmiBrightness(PhysicalDisplayTarget target)
-    {
-        try
-        {
-            var identity = MonitorDeviceIdentity.NormalizeDeviceInstancePath(target.WmiInstancePath);
-            return _wmiProvider.ReadCurrentBrightness().ContainsKey(identity);
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            LogTarget(
-                target,
-                "brightness-wmi-capability-error",
-                $"ExceptionType={exception.GetType().FullName};HResult=0x{exception.HResult:X8};Message={exception.Message}");
             return false;
         }
     }
@@ -301,6 +317,14 @@ public sealed class WindowsBrightnessController : IBrightnessController
     private void ClearMissingReadDiagnostics(IReadOnlyList<PhysicalDisplayTarget> targets)
     {
         var visibleIds = targets.Select(target => target.Id).ToHashSet(StringComparer.Ordinal);
+        foreach (var monitorId in _wmiTargets.Keys)
+        {
+            if (!visibleIds.Contains(monitorId))
+            {
+                _wmiTargets.TryRemove(monitorId, out _);
+            }
+        }
+
         lock (_readDiagnosticsLock)
         {
             foreach (var monitorId in _lastReadDiagnostics.Keys.Where(id => !visibleIds.Contains(id)).ToArray())

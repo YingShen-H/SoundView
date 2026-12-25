@@ -96,7 +96,10 @@ internal static class DisplayConfigMonitorMap
                         targetName.MonitorFriendlyDeviceName,
                         path.TargetInfo.OutputTechnology,
                         isPhysical,
-                        path.TargetInfo.OutputTechnology == NativeMethods.DisplayConfigOutputTechnologyInternal));
+                        path.TargetInfo.OutputTechnology is NativeMethods.DisplayConfigOutputTechnologyInternal
+                            or NativeMethods.DisplayConfigOutputTechnologyLvds
+                            or NativeMethods.DisplayConfigOutputTechnologyDisplayPortEmbedded
+                            or NativeMethods.DisplayConfigOutputTechnologyUdiEmbedded));
                 }
 
                 return targets;

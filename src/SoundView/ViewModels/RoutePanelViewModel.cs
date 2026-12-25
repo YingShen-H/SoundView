@@ -609,7 +609,7 @@ public sealed class RoutePanelViewModel : INotifyPropertyChanged, IDisposable
             Exception? failure = null;
             try
             {
-                await SetBrightnessWithRetryAsync(monitorId, target).ConfigureAwait(false);
+                await SetBrightnessWithRetryAsync(monitorId, target, version).ConfigureAwait(false);
             }
             catch (Exception exception)
             {
@@ -636,11 +636,6 @@ public sealed class RoutePanelViewModel : INotifyPropertyChanged, IDisposable
                 }
             }
 
-            if (failure is null)
-            {
-                FindBrightnessMonitor(monitorId)?.SetLastConfirmed(target);
-            }
-
             PostBrightnessAction(() => ApplyBrightnessWriteResult(
                 monitorId,
                 version,
@@ -660,63 +655,65 @@ public sealed class RoutePanelViewModel : INotifyPropertyChanged, IDisposable
         }
     }
 
-    private async Task SetBrightnessWithRetryAsync(string monitorId, double percent)
+    private async Task SetBrightnessWithRetryAsync(string monitorId, double percent, long version)
     {
         Exception? lastFailure = null;
         for (var attempt = 0; attempt < 2; attempt++)
         {
-            var cancellation = new CancellationTokenSource();
-            var write = _brightnessController!.SetBrightnessAsync(monitorId, percent, cancellation.Token);
-            var disposeWhenComplete = false;
+            using var cancellation = new CancellationTokenSource();
             try
             {
-                await write.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+                var write = _brightnessController!.SetBrightnessAsync(monitorId, percent, cancellation.Token);
+                try
+                {
+                    await write.WaitAsync(TimeSpan.FromSeconds(2)).ConfigureAwait(false);
+                }
+                catch (TimeoutException) when (!write.IsCompleted)
+                {
+                    cancellation.Cancel();
+                    PostBrightnessAction(() => ReportSlowBrightnessWrite(monitorId));
+                    await write.ConfigureAwait(false);
+                }
+
                 return;
             }
-            catch (TimeoutException)
+            catch (Exception exception) when (cancellation.IsCancellationRequested)
             {
-                cancellation.Cancel();
-                disposeWhenComplete = true;
-                _ = DisposeCancellationWhenCompleteAsync(write, cancellation);
-                lastFailure = new TimeoutException("显示器亮度写入超时");
-                break;
+                throw new TimeoutException("显示器亮度写入超时", exception);
             }
             catch (Exception exception)
             {
                 lastFailure = exception;
             }
-            finally
-            {
-                if (!disposeWhenComplete)
-                {
-                    cancellation.Dispose();
-                }
-            }
 
             if (attempt == 0)
             {
                 await Task.Delay(100).ConfigureAwait(false);
+                lock (_brightnessWritesLock)
+                {
+                    if (_disposed || _brightnessWriteVersions.GetValueOrDefault(monitorId) != version)
+                    {
+                        break;
+                    }
+                }
             }
         }
 
         throw lastFailure ?? new InvalidOperationException("显示器亮度写入失败");
     }
 
-    private static async Task DisposeCancellationWhenCompleteAsync(
-        Task operation,
-        CancellationTokenSource cancellation)
+    private void ReportSlowBrightnessWrite(string monitorId)
     {
-        try
+        var monitor = FindBrightnessMonitor(monitorId);
+        if (monitor is null || _disposed)
         {
-            await operation.ConfigureAwait(false);
+            return;
         }
-        catch (Exception)
-        {
-        }
-        finally
-        {
-            cancellation.Dispose();
-        }
+
+        monitor.RetryTarget = null;
+        monitor.Percent = monitor.LastConfirmedValue;
+        monitor.SetStatus("亮度写入失败：响应超时，等待屏幕恢复");
+        monitor.IsWritePending = false;
     }
 
     private void ApplyBrightnessWriteResult(
@@ -749,7 +746,6 @@ public sealed class RoutePanelViewModel : INotifyPropertyChanged, IDisposable
             return;
         }
 
-        monitor.IsWritePending = false;
         if (failure is null)
         {
             monitor.Percent = target;
@@ -762,6 +758,7 @@ public sealed class RoutePanelViewModel : INotifyPropertyChanged, IDisposable
             monitor.SetStatus($"亮度写入失败：{failure.Message}");
         }
 
+        monitor.IsWritePending = false;
         SetMasterBrightnessDisplay(BrightnessDeltaCalculator.CalculateAverage(GetBrightnessStates()));
     }
 

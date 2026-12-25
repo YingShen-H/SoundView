@@ -254,6 +254,9 @@ internal static class NativeMethods
     internal const int DisplayDeviceMirroringDriver = 0x00000008;
     internal const byte VcpBrightnessCode = 0x10;
     internal const uint QueryDisplayConfigOnlyActivePaths = 0x00000002;
+    internal const uint DisplayConfigOutputTechnologyLvds = 6;
+    internal const uint DisplayConfigOutputTechnologyDisplayPortEmbedded = 11;
+    internal const uint DisplayConfigOutputTechnologyUdiEmbedded = 13;
     internal const uint DisplayConfigOutputTechnologyMiracast = 15;
     internal const uint DisplayConfigOutputTechnologyIndirectWired = 16;
     internal const uint DisplayConfigOutputTechnologyIndirectVirtual = 17;

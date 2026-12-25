@@ -226,6 +226,43 @@ public sealed class RouteBrightnessTests
     }
 
     [Fact]
+    public async Task TimedOutWriteDrainsBeforeLatestTargetAndDoesNotBlockOtherScreens()
+    {
+        var controller = new FakeBrightnessController([State("a", 59), State("b", 66)])
+        {
+            HangWrites = true
+        };
+        using var panel = CreatePanel(controller);
+        await panel.RefreshBrightnessAsync();
+        var screen = panel.MonitorBrightness.Single(monitor => monitor.Id == "a");
+        var other = panel.MonitorBrightness.Single(monitor => monitor.Id == "b");
+        try
+        {
+            screen.SetUserValue(54);
+            await WaitForAsync(() => !screen.IsWritePending && screen.StatusMessage.Contains("超时"));
+            controller.HangWrites = false;
+            await panel.RefreshBrightnessAsync();
+            screen.SetUserValue(48);
+            other.SetUserValue(61);
+            await WaitForAsync(() => !other.IsWritePending);
+            screen.SetUserValue(43);
+            await Task.Delay(150);
+            Assert.Equal([("a", 54d), ("b", 61d)], controller.WriteAttempts);
+            Assert.Equal(61, other.Percent);
+        }
+        finally
+        {
+            controller.ReleaseHangingWrite();
+        }
+
+        await WaitForAsync(() => !screen.IsWritePending && screen.LastConfirmedValue == 43);
+        Assert.Equal([("b", 61d), ("a", 54d), ("a", 43d)], controller.Writes);
+        Assert.Equal(43, screen.Percent);
+        Assert.Empty(screen.DisplayStatusSuffix);
+        Assert.Null(screen.RetryTarget);
+    }
+
+    [Fact]
     public async Task FailedMonitorWriteIsRetriedOnTheNextRefresh()
     {
         var controller = new FakeBrightnessController([State("a", 40)])
