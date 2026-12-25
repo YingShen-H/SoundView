@@ -7,14 +7,14 @@
 在仓库根目录用 PowerShell 7，安装 .NET 8 和 .NET 10 SDK、Git、Rust MSVC（1.99 或更新）、Visual Studio C++ 构建工具与 Windows SDK：
 
 ```powershell
-pwsh -NoProfile -File scripts/Build-Installer.ps1 -Version 1.0.2
+pwsh -NoProfile -File scripts/Build-Installer.ps1 -Version 1.0.3
 ```
 
 脚本调用 `Build-Release.ps1` 从源码构建。用 `-CompilerPath` 可指定具有官方有效签名的 Inno Setup 编译器（最低 6.4.1），默认获取固定版本 7.1.1。构建工具和产物位于 `artifacts/`，不依赖开发者原有测试目录。
 
 两个发布脚本均可用 `-BatteryHubRepository` 指定本地上游 Git 仓库。未指定时先找同级 `../BatteryHub`，否则自动将[上游仓库](https://github.com/ferloom/Wireless-Device-Battery-Monitor)缓存到 `artifacts/upstream/BatteryHub`。[插件构建脚本](../plugins/wireless-device-battery/Build-Plugin.ps1)从固定提交导出源码，合入项目适配并运行测试。依赖缺失或插件校验失败会中止打包。插件按 GPL-3.0-or-later 分发，见[许可证](../plugins/wireless-device-battery/LICENSE-GPL-3.0.txt)。
 
-交付文件为 `artifacts/installer/SoundView-1.0.2-win-x64-setup.exe`。SHA256、manifest、源码差异和构建日志用于校验，应单独留存，不是安装依赖。安装后的 `app/` 是必需运行文件，不能删除。
+交付文件为 `artifacts/installer/SoundView-1.0.3-win-x64-setup.exe`。SHA256、manifest、源码差异和构建日志用于校验，应单独留存，不是安装依赖。安装后的 `app/` 是必需运行文件，不能删除。
 
 ## 安装与配置
 
@@ -29,7 +29,7 @@ pwsh -NoProfile -File scripts/Build-Installer.ps1 -Version 1.0.2
 安装标记为 `SoundView-install.ini`，schema 2 使用 `DataDirectory=data` 与独立 `InstanceId`。安装脚本入口为 `SoundView.iss`。
 
 ```powershell
-& './SoundView-1.0.2-win-x64-setup.exe' /VERYSILENT /SUPPRESSMSGBOXES /NORESTART '/DIR=D:\Applications\SoundView' /TASKS=desktopicon /NORUN
+& './SoundView-1.0.3-win-x64-setup.exe' /VERYSILENT /SUPPRESSMSGBOXES /NORESTART '/DIR=D:\Applications\SoundView' /TASKS=desktopicon /NORUN
 ```
 
 `/TASKS=` 不创建桌面入口，省略则沿用该套选择或首次默认值。`/NORUN` 禁止完成后启动，静默安装默认不启动。

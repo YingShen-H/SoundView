@@ -6,7 +6,7 @@
   </ItemGroup>
   <PropertyGroup>
     <AssemblyName>SoundView</AssemblyName>
-    <Version>1.0.2</Version>
+    <Version>1.0.3</Version>
     <PackageId>SoundView</PackageId>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
